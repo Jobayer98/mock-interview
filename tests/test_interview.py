@@ -250,11 +250,14 @@ def test_transition_is_spoken_but_never_graded():
     assert lead_in and lead_in not in llm.prompts[0]
 
 
-def test_last_question_is_announced():
+def test_question_count_and_last_question_are_not_announced():
     qs = [q for q in QUESTIONS if q["id"] in ("tech_hashmap", "tech_unit_tests")]
     io = ScriptedIO(["first answer words here", "second answer words here"])
     session(Router([4]), io, qs).run()
-    assert voice.LAST_QUESTION_CUE in [line for line in io.said if qs[1]["question"] in line][0]
+    assert io.said[0] == voice.opening()
+    assert "questions" not in io.said[0].lower()
+    assert any(qs[1]["question"] in line for line in io.said)
+    assert not any("last question" in line.lower() for line in io.said)
 
 
 def test_closing_invites_questions_and_replies_honestly():
@@ -507,7 +510,7 @@ def test_depth_follow_up_is_limited_to_one_per_question():
 
 
 def test_the_interviewer_never_breaks_character_unprompted():
-    lines = [voice.opening(5), voice.WARMUP, voice.CANDIDATE_QUESTIONS, voice.OUTRO_NO_QUESTIONS, voice.OUTRO_WITH_QUESTION, voice.REPEAT, voice.CLARIFY,
+    lines = [voice.opening(), voice.WARMUP, voice.CANDIDATE_QUESTIONS, voice.OUTRO_NO_QUESTIONS, voice.OUTRO_WITH_QUESTION, voice.REPEAT, voice.CLARIFY,
              voice.TAKE_YOUR_TIME, voice.STILL_HERE, voice.SUPPORT, voice.OUT_OF_TIME, voice.STOPPING, voice.MOVE_ON, META_REPLY, *voice.NO_PROBLEM,
              *voice.ACKNOWLEDGEMENTS, *[t for options in voice.TRANSITIONS.values() for t in options]]
     breaking = re.compile(r"\b(mock|practice|simulation|AI|bot|feedback|say skip|say stop)\b")

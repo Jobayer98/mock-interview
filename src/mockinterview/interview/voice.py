@@ -9,17 +9,16 @@ import random
 import re
 from dataclasses import dataclass, field
 
-VOICE_VERSION = "voice/0.5"
+VOICE_VERSION = "voice/0.6"
 PERSONA_NAME = "Alex"  # placeholder persona; see IMPLEMENTATION_PLAN.md section 8
 DEFAULT_ROLE_LABEL = "junior software engineer"
 
-OPENING = "Hi, thanks for joining today. I'm {name}, and I'll be interviewing you for the {role} role. We have {n} questions to get through."
+OPENING = "Hi, thanks for joining today. I'm {name}, and I'll be interviewing you for the {role} role."
 WARMUP = "To start us off, tell me a little about yourself."
 CANDIDATE_QUESTIONS = "That's all my questions. Before we wrap up, do you have any questions for me?"
 GOODBYE = "Thanks for your time today. We'll be in touch soon."
 OUTRO_NO_QUESTIONS = f"No problem. {GOODBYE}"
 OUTRO_WITH_QUESTION = f"Thanks for asking. The hiring team can give you a better answer on that. {GOODBYE}"
-LAST_QUESTION_CUE = "This is my last question."
 
 # Replies to turns that are not answers. No LLM call, and nothing here defines or hints at rubric content.
 REPEAT = "Sure. {question}"
@@ -68,8 +67,8 @@ TRANSITIONS: dict[tuple[str, str], tuple[str, ...]] = {
 _NO_QUESTIONS = re.compile(r"^(no|nope|none|nothing|not really|i don't|i do not|that's all|that's it)\b", re.IGNORECASE)
 
 
-def opening(n_questions: int, role: str = DEFAULT_ROLE_LABEL, name: str = PERSONA_NAME) -> str:
-    return OPENING.format(name=name, role=role, n=n_questions)
+def opening(role: str = DEFAULT_ROLE_LABEL, name: str = PERSONA_NAME) -> str:
+    return OPENING.format(name=name, role=role)
 
 
 def has_no_questions(reply: str) -> bool:
@@ -105,9 +104,9 @@ class Phrasing:
     def no_problem(self) -> str:
         return self._rng().choice(NO_PROBLEM)
 
-    def transition(self, previous_type: str, next_type: str, *, is_last: bool = False) -> str:
+    def transition(self, previous_type: str, next_type: str) -> str:
         options = TRANSITIONS.get((previous_type, next_type), ("Let's move on.",))
         fresh = [t for t in options if t not in self.used_transitions] or list(options)
         choice = self._rng().choice(fresh)
         self.used_transitions.append(choice)
-        return f"{choice} {LAST_QUESTION_CUE}" if is_last else choice
+        return choice

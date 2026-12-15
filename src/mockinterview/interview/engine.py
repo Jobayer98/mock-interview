@@ -230,7 +230,7 @@ class InterviewEngine:
     def _start(self) -> Iterator[Action]:
         s = self.state
         first = s.questions[0] if s.questions else {}
-        yield self._say(voice.opening(len(s.questions), first.get("role_label", voice.DEFAULT_ROLE_LABEL)), "intro")
+        yield self._say(voice.opening(first.get("role_label", voice.DEFAULT_ROLE_LABEL)), "intro")
         if s.warmup:
             s.phase = "warmup"
             yield self._say(voice.WARMUP, "warmup", question_id="warmup")
@@ -277,8 +277,7 @@ class InterviewEngine:
             yield self._say(voice.OUT_OF_TIME, "ack", question_id=q["id"])
             yield from self._begin_closing()
             return
-        is_last = len(s.questions) > 1 and s.index == len(s.questions) - 1
-        lead_in = s.phrasing.transition(s.previous_type, q["type"], is_last=is_last)
+        lead_in = s.phrasing.transition(s.previous_type, q["type"])
         s.records.append({"question_id": q["id"], "type": q["type"], "topic": q["topic"], "question": q["question"],
                           "answers": [], "followups": [], "fallback_followups": 0, "depth_followups": 0, "turn_errors": 0, "skipped": False,
                           "evaluation": None, "error": None})

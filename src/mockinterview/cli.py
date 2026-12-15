@@ -151,13 +151,11 @@ def main(argv: list[str] | None = None) -> int:
         questions = build_plan(prefs, profile, seed=args.seed, previous=previous_items(session_folder()))
         print("Draft practice plan (intro and closing ungraded):", ", ".join(q["phase"] for q in questions))
     if profile is not None:
-        questions, report = personalize_plan(resume_llm, questions, profile, resume_text, model=args.model)
+        questions, _ = personalize_plan(resume_llm, questions, profile, resume_text, model=args.model)
         print(f"Resume read: {len(profile['skills'])} skills, {len(profile['experience'])} roles, {len(profile['projects'])} projects "
               f"({len(profile['dropped_ungrounded_bullets'])} unverifiable lines ignored; email/phone removed before analysis).")
         if profile["injection_attempt"]:
             print("Note: the resume contained text aimed at the AI. It was ignored, and standard questions will be used.")
-        for r in report:
-            print(f"  - {'tailored' if r['personalized'] else 'standard '} {r.get('question', r['seed_id'])}")
     print("\nThis is a practice interview with an AI interviewer, who will stay in character.\nHow this works: press Enter on a blank line to send each answer. Type 'skip' to pass on a question, or 'stop' to end the interview.")
     session = InterviewSession(llm, ConsoleIO(), questions, model=args.model, turn_model=args.turn_model,
                                turn_llm=turns, time_budget_s=args.minutes * 60)
