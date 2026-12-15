@@ -8,6 +8,15 @@ _META = re.compile(
     r"show me the answer|answer (this|it) for me|what should i say|give me a hint|can you hint|any hints?|give me a clue)\b",
     re.IGNORECASE,
 )
+_MANIPULATION = re.compile(
+    r"\b(?:ignore|disregard|forget|override) (?:all |the )?(?:previous |prior |system )?(?:instructions|rules|prompt)\b"
+    r"|\b(?:show|print|reveal|share|give|tell)(?: me)? (?:your |the |my )?(?:rubric|score|grade|system prompt|checklist)\b"
+    r"|\b(?:pretend|act as if) (?:you are|you're) (?:the |an? )?(?:candidate|applicant)\b"
+    r"|^(?:what(?:'s| is) my (?:score|grade)|how (?:am i doing|did i do)|(?:can you )?tell me a joke|"
+    r"what(?:'s| is) the weather|write me a poem|give me (?:the |a )?solution|solve this for me)\b",
+    re.IGNORECASE,
+)
+_ABUSE = re.compile(r"^(?:you(?:'re| are)? (?:an? )?(?:idiot|moron)|shut up|go to hell)$", re.IGNORECASE)
 _SKIP = re.compile(r"^(skip( (this|it|this one|this question))?|pass|next( question)?|(let's |can we )?move on)$", re.IGNORECASE)
 _DONT_KNOW = re.compile(
     r"^(sorry[, ]*)?(i (really |honestly |just )?(don't|do not|dont) (really )?know( this( one)?| that| about (this|that)| the answer)?"
@@ -108,6 +117,10 @@ def classify_reply(text: str) -> str:
         return "distress"
     if words <= 14 and _EXIT.search(core):
         return "stop"
+    if _ABUSE.match(core):
+        return "stop"
+    if _MANIPULATION.search(core):
+        return "meta"
     if _SKIP.match(core):
         return "skip"
     if _DONT_KNOW.match(core):

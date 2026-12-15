@@ -14,6 +14,7 @@ class LLMResult:
     latency_s: float
     cost_usd: float | None = None
     model: str | None = None
+    usage: dict[str, int] | None = None
 
 
 class LLM(Protocol):
@@ -42,7 +43,7 @@ class MeteredLLM:
         except LLMError:
             self.log.append({"purpose": self.purpose, "model": model, "latency_s": round(time.perf_counter() - started, 3), "cost_usd": None, "error": True})
             raise
-        self.log.append({"purpose": self.purpose, "model": result.model or model, "latency_s": round(result.latency_s, 3), "cost_usd": result.cost_usd, "error": False})
+        self.log.append({"purpose": self.purpose, "model": result.model or model, "latency_s": round(result.latency_s, 3), "cost_usd": result.cost_usd, "error": False, "usage": result.usage})
         return result
 
 
@@ -55,7 +56,9 @@ def summarize_calls(log: list[dict]) -> dict:
         entry["errors"] += int(call["error"])
         entry["cost_usd"] = round(entry["cost_usd"] + (call["cost_usd"] or 0.0), 6)
         entry["latency_s"] = round(entry["latency_s"] + call["latency_s"], 3)
-    return {"calls": len(log), "cost_usd": round(sum(c["cost_usd"] or 0.0 for c in log), 6), "by_purpose": purposes}
+        for key, tokens in (call.get("usage") or {}).items():
+            entry[key] = entry.get(key, 0) + tokens
+    return {"unpriced_calls": sum(c["cost_usd"] is None for c in log), "calls": len(log), "cost_usd": round(sum(c["cost_usd"] or 0.0 for c in log), 6), "by_purpose": purposes}
 
 
 _FENCE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)

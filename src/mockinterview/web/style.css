@@ -1,0 +1,33 @@
+*{box-sizing:border-box}
+:root{font:16px/1.55 system-ui,sans-serif;color:#17322f;background:#f7f6f0}
+body{margin:0}
+header{display:flex;align-items:center;justify-content:space-between;gap:1rem;border-bottom:1px solid #d7ddd5;padding:1.2rem 5%}
+header span{font-size:1.45em;color:#157260}
+small{font:600 .78rem/1.5 monospace;letter-spacing:.06em;color:#31695c;text-transform:uppercase}
+main{width:min(92%,740px);margin:clamp(1.5rem,5vw,4rem) auto}
+h1{letter-spacing:-.04em;font:normal clamp(2.2rem,6vw,3.6rem)/1.06 Georgia,serif;margin:.5rem 0 1rem}
+h2{font-size:1.3rem}
+p{color:#415853;margin:.7rem 0 1.4rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem 1.3rem}
+label,legend,summary{display:block;font-weight:600;font-size:.94rem}
+input,select,textarea,button{font:inherit;color:inherit;accent-color:#10654e}
+input:not([type=checkbox]),select,textarea{display:block;width:100%;font-weight:400;border:1px solid #acbcb5;border-radius:.55rem;background:white;padding:.72rem;margin-top:.35rem}
+textarea{resize:vertical}
+fieldset,details,article,#question{margin:1.4rem 0;border:1px solid #cad5cf;background:#fff;border-radius:.8rem;padding:1.2rem}
+fieldset .grid{gap:.55rem}
+.choice,#topics label{display:flex;gap:.45rem;align-items:flex-start;font-weight:450}
+input[type=checkbox]{width:1.1rem;height:1.1rem;flex-shrink:0}
+details label{margin-top:1rem}
+summary,button{cursor:pointer}
+button{padding:.8rem 1.25rem;background:#105b4f;color:white;border:none;border-radius:.6rem;font-weight:600;margin:1rem .4rem 0 0}
+button:hover{filter:brightness(.92)}
+button:disabled{opacity:.6;cursor:wait}
+.light{background:#dceae1;color:#17463a}
+.link{background:none;color:#185b50;text-decoration:underline;padding:.2rem .6rem}
+.note{font-size:.88rem;background:#e8ece4;border-radius:.6rem;padding:1rem}
+#status{color:#833e20;font-weight:600}
+#question{font:1.45rem/1.5 Georgia,serif;white-space:pre-wrap}
+#card{overflow-wrap:anywhere}
+meter{width:100%}
+@media(max-width:520px){.grid{grid-template-columns:1fr}header small{display:none}button{padding:.75rem}}
+@media print{button,#status{display:none}article{break-inside:avoid}main{margin:0;width:100%}}

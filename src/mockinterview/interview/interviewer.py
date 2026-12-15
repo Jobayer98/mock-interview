@@ -126,14 +126,20 @@ def decide_turn(llm: LLM, question: dict, answers: list[str], followups: list[st
         except LLMError:
             return TurnDecision("advance", fallback=True)
         move = data.get("move")
-        if move not in MOVES:
+        if not isinstance(move, str) or move not in MOVES:
             return TurnDecision("advance", fallback=True)
         target = str(data.get("target") or "") or None
         remember = str(data.get("remember") or "").strip()
         verified = remember if remember and len(remember.split()) <= MAX_REMEMBER_WORDS and quote_in_answer(remember, answers[-1]) else None
         if move == "advance" or (target == "depth" and not depth_allowed):
             return TurnDecision("advance", remember=verified)
-        text = str(data.get("utterance") or "").strip().strip('"')
+        allowed = {f"s{i}" for i in range(1, len(question["expected_signals"]) + 1)} | {"red_flag", "depth", None}
+        if target not in allowed or not isinstance(data.get("utterance"), str):
+            return TurnDecision("advance", fallback=True)
+        text = data["utterance"].strip().strip('"')
+        if text.casefold() in {line.strip().casefold() for line in followups}:
+            alternative = SECOND_FALLBACK if SECOND_FALLBACK not in followups else GENERIC_FALLBACK
+            return TurnDecision("probe", alternative, fallback=True, rejected="duplicate follow-up")
         reason = _rejection_reason(text, target, str(data.get("quote") or ""), question, candidate_text)
         if reason is None:
             return TurnDecision(move, text, target, remember=verified)

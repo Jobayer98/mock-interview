@@ -5,6 +5,7 @@ import math
 import re
 from statistics import mean
 
+from mockinterview.evaluate.evaluator import answer_revision, quote_in_answer
 from mockinterview.interview.policy import strip_examples
 
 DISCLAIMER = "Practice feedback only. This is not a hiring assessment or a prediction of interview outcomes."
@@ -39,12 +40,54 @@ def _practice_next(ev: dict | None) -> str | None:
     return "Answer this again out loud and include one concrete example."
 
 
+def _checked_grade(q: dict) -> dict | None:
+    ev = q.get("evaluation")
+    if not ev or "phase" not in q:
+        return ev
+    if ev.get("answer_revision") != answer_revision(q["answers"]) or ev.get("rubric_version") != q["rubric_version"]:
+        raise ValueError("Stale assessment")
+    credited = [s for s in ev["signals"] if s["hit"]]
+    for signal in credited:
+        if not any(quote_in_answer(signal["quote"], a) for a in q["answers"]):
+            raise ValueError("Missing candidate evidence")
+    if not credited or ev["injection_attempt"] or q["skipped"]:
+        return None
+    if not 1 <= ev["score"] <= min(4, len(credited) + 1):
+        raise ValueError("Unsupported rubric level")
+    return ev
+
+
+def _roadmap(items: list[dict]) -> list[dict]:
+    drills = []
+    for item in sorted(items, key=lambda i: (i["score"] is None, i["score"] or 0)):
+        if item["score"] is None and not item["missed"]:
+            continue
+        if item["score"] == 4:
+            continue
+        topic = item["topic"].replace("_", " ")
+        priority = len(drills) + 1
+        gap = item["missed"][0] if item["missed"] else item["rationale"]
+        drills.append({"priority": priority, "topic": topic, "question_id": item["question_id"],
+                       "days": f"{priority * 2 - 1}–{priority * 2}", "criterion": gap,
+                       "exercise": f"Write a worked example for {topic}. Explain it aloud, then answer the original question again without notes.",
+                       "project": ("Build a minimal example and test one edge case." if item["type"] == "technical"
+                                   else "Write a short decision record with the context, your action and its result."),
+                       "resource": "Use the question rubric and compare each criterion with a quote from your revised answer."})
+        if len(drills) == 3:
+            break
+    return drills
+
+
 def build_scorecard(session: dict) -> dict:
     items = []
     for q in session["questions"]:
-        ev = q.get("evaluation")
+        ev = _checked_grade(q)
         words = sum(len(a.split()) for a in q["answers"])
         item = {
+            "answers": list(q["answers"]), "phase": q.get("phase"), "difficulty": q.get("difficulty"),
+            "rubric_version": q.get("rubric_version"), "weight": q.get("phase_weight"),
+            "criteria": [s["text"] for s in ev["signals"]] if ev else [],
+            "rationale": (ev.get("review_reason") or q.get("rubric", {}).get(str(ev["score"]))) if ev else None,
             "question_id": q["question_id"], "type": q["type"], "topic": q["topic"], "question": q["question"],
             "skipped": q["skipped"], "error": q["error"], "answer_words": words, "followups": len(q["followups"]),
             "score": ev["score"] if ev else None, "confidence": ev["confidence"] if ev else None,
@@ -54,25 +97,53 @@ def build_scorecard(session: dict) -> dict:
             "missed": [s["text"] for s in ev["signals"] if not s["hit"]] if ev else [],
             "gaps": ev["gaps"] if ev else [],
             "evidence": [{"signal": s["text"], "quote": s["quote"]} for s in ev["signals"] if s["hit"]] if ev else [],
-            "practice_next": _practice_next(ev), "injection_attempt": bool(ev and ev.get("injection_attempt")),
+            "practice_next": _practice_next(ev), "injection_attempt": bool((q.get("evaluation") or {}).get("injection_attempt")),
         }
+        if ev is None and q.get("evaluation") and not item["injection_attempt"] and not q["skipped"]:
+            # A failed evidence check cannot earn points. The bank criteria still support practice.
+            criteria = [s["text"] for s in q["evaluation"]["signals"]]
+            item.update(criteria=criteria, missed=criteria, signals_total=len(criteria),
+                        rationale="No verified positive evidence. Review the criteria and try another example.")
+            if criteria:
+                item["practice_next"] = "Answer again with a concrete example covering " + strip_examples(criteria[0])
         items.append(item)
     scored = [i for i in items if i["score"] is not None]
     by_type = {t: round(mean(i["score"] for i in scored if i["type"] == t), 2)
                for t in {i["type"] for i in scored}}
     ordered = sorted(scored, key=lambda i: i["score"])
+    plan = session.get("plan", [])
+    overall = round(mean(i["score"] for i in scored), 2) if scored else None
+    if plan:
+        planned = {p["question_id"]: p for p in plan}
+        if len(planned) != len(plan) or not math.isclose(sum(p["weight"] for p in plan), 1):
+            raise ValueError("Invalid assessment weights")
+        if len({i["question_id"] for i in items}) != len(items):
+            raise ValueError("Duplicate assessment")
+        for item in items:
+            p = planned[item["question_id"]]
+            if p["weight"] <= 0 or p["weight"] != item["weight"] or p["phase"] != item["phase"]:
+                raise ValueError("Assessment plan mismatch")
+        overall = round(sum(i["score"] * i["weight"] for i in scored), 2) if len(scored) == len(plan) else None
+    roadmap = _roadmap(items)
+    highlights = [i["topic"] for i in reversed(ordered) if i["score"] >= 3][:3]
     return {
-        "overall": round(mean(i["score"] for i in scored), 2) if scored else None,
+        "summary": {"strongest": highlights, "priorities": [d["topic"] for d in roadmap],
+                    "next": "Practise the first drill and repeat the same difficulty." if roadmap else
+                            "Collect more evidence on the missing topics." if overall is None else
+                            "Try a new example with a tighter constraint."},
+        "roadmap": roadmap,
+        "overall": overall, "planned": len(plan) or len(items),
+        "by_phase": {i["phase"]: i["score"] for i in items if i["phase"]},
         "by_type": by_type, "questions": items, "focus_next": [i["topic"] for i in ordered[:2] if i["score"] <= WEAK_SCORE],
         "skipped": sum(i["skipped"] for i in items), "ended_early": session["ended_early"],
-        "unscored": len(items) - len(scored), "scored": len(scored), "disclaimer": DISCLAIMER,
+        "unscored": (len(plan) or len(items)) - len(scored), "scored": len(scored), "disclaimer": DISCLAIMER,
     }
 
 
 def render_scorecard(sc: dict) -> str:
     out = ["", "=" * 64, " INTERVIEW FEEDBACK", "=" * 64]
     if sc["overall"] is None:
-        out.append("No answers were scored this session.")
+        out.append("Partial assessment. More evidence is needed for an overall level." if sc["scored"] else "No answers were scored this session.")
     else:
         plural = "answer" if sc["scored"] == 1 else "answers"
         out.append(f"Overall level: {level_band(sc['overall'])} ({sc['scored']} {plural} scored)   "
@@ -96,5 +167,7 @@ def render_scorecard(sc: dict) -> str:
             out.append("   ! Could not score this answer (technical error).")
     if sc["focus_next"]:
         out += ["", "Focus next session: " + ", ".join(sc["focus_next"])]
+    for drill in sc.get("roadmap", []):
+        out.append(f"Days {drill['days']} · {drill['topic']} — {drill['exercise']}")
     out += ["", sc["disclaimer"], ""]
     return "\n".join(out)

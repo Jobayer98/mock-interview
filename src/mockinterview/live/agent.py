@@ -22,6 +22,7 @@ from mockinterview.interview.engine import InterviewEngine
 from mockinterview.interview.session import plan_questions
 from mockinterview.live.bridge import LiveInterview, TurnTimer
 from mockinterview.llm.base import MeteredLLM
+from mockinterview.llm.anthropic import AnthropicLLM
 from mockinterview.llm.claude_cli import ClaudeCliLLM
 from mockinterview.storage import generate_report, save_completion, session_folder
 from mockinterview.resume.loaders import load_resume
@@ -100,7 +101,11 @@ def interviewer_voice() -> inference.TTS:
 
 def build_engine() -> InterviewEngine:
     """Blocking, because tailoring questions to a resume calls the model. Set MOCKINTERVIEW_RESUME to use one."""
-    grader = MeteredLLM(ClaudeCliLLM(model=GRADE_MODEL))
+    provider = os.environ.get("MOCKINTERVIEW_PROVIDER", "cli")
+    if provider not in ("api", "cli"):
+        raise ValueError("Unsupported voice model provider")
+    backend = AnthropicLLM if provider == "api" else ClaudeCliLLM
+    grader = MeteredLLM(backend(model=GRADE_MODEL))
     questions = plan_questions(load_questions())
     resume = os.environ.get("MOCKINTERVIEW_RESUME")
     if resume:
@@ -109,7 +114,7 @@ def build_engine() -> InterviewEngine:
         profile = extract_profile(resume_llm, text, model=GRADE_MODEL)
         questions, _ = personalize_plan(resume_llm, questions, profile, text, model=GRADE_MODEL)
     return InterviewEngine.new(grader, questions, model=GRADE_MODEL, turn_model=TURN_MODEL, time_budget_s=SESSION_BUDGET_S,
-                               turn_llm=ClaudeCliLLM(model=TURN_MODEL, timeout_s=TURN_TIMEOUT_S))
+                               turn_llm=backend(model=TURN_MODEL, timeout_s=TURN_TIMEOUT_S))
 
 
 def watch_turns(session, timer: TurnTimer) -> None:
@@ -146,7 +151,7 @@ server.setup_fnc = prewarm
 
 @server.rtc_session()
 async def entrypoint(ctx: JobContext) -> None:
-    logger.warning("This agent uses claude -p and is for developer testing only. Real candidates need the API backend.")
+    logger.warning("Developer voice worker. Require consent before connecting audio.")
     live, timer = LiveInterview(await asyncio.to_thread(build_engine)), TurnTimer()
     session = AgentSession(stt=STT_MODEL, tts=interviewer_voice(), llm=NoBuiltInLLM(), vad=ctx.proc.userdata["vad"], turn_handling=session_options())
     watch_turns(session, timer)

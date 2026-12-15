@@ -43,13 +43,15 @@ def norm(text: str) -> str:
 
 
 def grounded(excerpt: str, resume_text: str) -> bool:
+    if not isinstance(excerpt, str):
+        return False
     e = norm(excerpt).strip(" .\"'")
     return bool(e) and e in norm(resume_text)
 
 
 def _clean_bullets(bullets, resume_text: str, dropped: list[str]) -> list[dict]:
     out = []
-    for b in bullets or []:
+    for b in bullets if isinstance(bullets, list) else []:
         if not isinstance(b, dict):
             continue
         text = str(b.get("text", "")).strip()
@@ -57,7 +59,7 @@ def _clean_bullets(bullets, resume_text: str, dropped: list[str]) -> list[dict]:
             if text:
                 dropped.append(text)
             continue
-        ctype = b.get("claim_type") if b.get("claim_type") in CLAIM_TYPES else "other"
+        ctype = b.get("claim_type") if str(b.get("claim_type")) in CLAIM_TYPES else "other"
         out.append({"text": text, "claim_type": ctype})
     return out
 
@@ -81,7 +83,16 @@ def _grounded_or_blank(value, resume_text: str) -> str:
     return text if grounded(text, resume_text) else ""
 
 
+def _strings(values) -> list[str]:
+    return [v for v in values if isinstance(v, str)] if isinstance(values, list) else []
+
+
 def _validate(data: dict, resume_text: str, pii: dict) -> dict:
+    for key in ("skills", "experience", "projects", "education"):
+        if not isinstance(data.get(key, []), list):
+            raise ProfileError("invalid profile collection")
+    if not isinstance(data.get("injection_attempt", False), bool):
+        raise ProfileError("invalid injection flag")
     dropped: list[str] = []
     skills = [
         {"name": str(s["name"]).strip(), "evidence": s.get("evidence", "") if grounded(s.get("evidence", ""), resume_text) else ""}
@@ -90,22 +101,29 @@ def _validate(data: dict, resume_text: str, pii: dict) -> dict:
     ]
     experience = [
         {"company": _grounded_or_blank(e.get("company"), resume_text), "title": _grounded_or_blank(e.get("title"), resume_text),
-         "dates": str(e.get("dates", "")), "bullets": _clean_bullets(e.get("bullets"), resume_text, dropped)}
+         "dates": _grounded_or_blank(e.get("dates"), resume_text), "bullets": _clean_bullets(e.get("bullets"), resume_text, dropped)}
         for e in data.get("experience", []) if isinstance(e, dict)
     ]
     projects = [
-        {"name": _grounded_or_blank(p.get("name"), resume_text), "stack": [str(x) for x in p.get("stack", [])],
+        {"name": _grounded_or_blank(p.get("name"), resume_text), "stack": [x for x in _strings(p.get("stack")) if grounded(x, resume_text)],
          "bullets": _clean_bullets(p.get("bullets"), resume_text, dropped)}
         for p in data.get("projects", []) if isinstance(p, dict)
     ]
+    experience = [e for e in experience if e["company"] or e["title"] or e["bullets"]]
+    projects = [p for p in projects if p["name"] or p["bullets"]]
+    education = [{key: _grounded_or_blank(e.get(key), resume_text) for key in ("institution", "degree")}
+                 for e in data.get("education", []) if isinstance(e, dict)]
     if not skills and not experience and not projects:
         raise ProfileError("no grounded content extracted from resume")
     seniority = data.get("seniority") if isinstance(data.get("seniority"), dict) else {}
+    level = seniority.get("level")
+    if level not in ("intern", "junior", "mid", "senior"):
+        level = "unknown"
     return {
         "version": PROFILE_VERSION, "pii_redacted": pii, "dropped_ungrounded_bullets": dropped,
-        "seniority": {"level": seniority.get("level", "junior"), "reasons": [str(r) for r in seniority.get("reasons", [])][:3]},
+        "seniority": {"level": level, "reasons": [r for r in _strings(seniority.get("reasons")) if grounded(r, resume_text)][:3]},
         "skills": skills, "experience": experience, "projects": projects,
-        "education": [e for e in data.get("education", []) if isinstance(e, dict)],
+        "education": [e for e in education if any(e.values())],
         "injection_attempt": bool(data.get("injection_attempt", False)),
     }
 

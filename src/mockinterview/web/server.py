@@ -1,0 +1,165 @@
+"""Loopback only. The local OS account is the data owner."""
+from __future__ import annotations
+
+import base64
+import hashlib
+from http.cookies import SimpleCookie
+import json
+import os
+import tempfile
+import time
+from collections import deque
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Lock
+from secrets import token_hex
+
+from mockinterview.interview.planning import Preferences, build_plan
+from mockinterview.interview.recovery import Checkpoint, SequenceError
+from mockinterview.llm.anthropic import AnthropicLLM
+from mockinterview.llm.base import LLM, LLMError, MeteredLLM
+from mockinterview.report.history import previous_items
+from mockinterview.resume.loaders import MAX_BYTES, load_resume
+from mockinterview.resume.profile import ProfileError, extract_profile
+from mockinterview.resume.questions import personalize_plan
+from mockinterview.storage import delete_session, generate_report, session_folder, session_path
+
+
+class LocalApp:
+    def __init__(self, folder: Path, grader: LLM, turns: LLM):
+        self.folder, self.grader, self.turns = folder, grader, turns
+        self.lock = Lock()
+        self.requests = deque()
+
+    def dispatch(self, route: str, data: dict):
+        # A single local writer owns the checkpoint, including retries after reload.
+        with self.lock:
+            now = time.monotonic()
+            while self.requests and self.requests[0] < now - 60:
+                self.requests.popleft()
+            if len(self.requests) >= 60:
+                raise SequenceError("Slow down")
+            self.requests.append(now)
+            sid = data["session_id"]
+            path = session_path(self.folder, sid)
+            saved = Checkpoint(self.folder, sid, self.grader, self.turns)
+            if route == "/start":
+                if data.get("consent") is not True:
+                    raise ValueError("Consent required")
+                if path.exists() or saved.path.exists():
+                    return saved.current()
+                return self._start(sid, data)
+            if route == "/current":
+                return saved.current()
+            if route == "/answer":
+                return saved.answer(data["seq"], data["text"])
+            if route == "/delete":
+                delete_session(self.folder, sid)
+                return {"deleted": True}
+            if route == "/report":
+                return generate_report(path)
+            raise ValueError("Unknown operation")
+
+    def _start(self, sid, data):
+        prefs = Preferences(**data["preferences"])
+        grade = MeteredLLM(self.grader)
+        profile = None
+        if data.get("resume"):
+            upload = data["resume"]
+            suffix = upload["suffix"]
+            if suffix not in (".pdf", ".docx", ".txt"):
+                raise ValueError("Unsupported document")
+            raw = base64.b64decode(upload["content"], validate=True)
+            if len(raw) > MAX_BYTES:
+                raise ValueError("Resume too large")
+            with tempfile.TemporaryDirectory() as directory:
+                file = Path(directory) / ("resume" + suffix)
+                file.write_bytes(raw)
+                text, _ = load_resume(file)
+            profile = extract_profile(grade.for_purpose("resume"), text)
+        questions = build_plan(prefs, profile, previous=previous_items(self.folder))
+        if profile:
+            questions, _ = personalize_plan(grade.for_purpose("resume"), questions, profile, text)
+        return Checkpoint(self.folder, sid, grade, self.turns).start(questions, prefs.minutes)
+
+
+ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
+          "/style.css": ("style.css", "text/css")}
+
+
+def make_server(app: LocalApp, port=8765):
+    class Handler(BaseHTTPRequestHandler):
+        def setup(self):
+            super().setup()
+            self.connection.settimeout(15)
+
+        def log_message(self, *args):
+            pass
+
+        def owner(self):
+            cookies = SimpleCookie()
+            cookies.load(self.headers.get("Cookie", ""))
+            item = cookies.get("practice_owner")
+            return item.value if item and len(item.value) == 64 and item.value.isalnum() else None
+
+        def send(self, code, value, mime="application/json"):
+            body = value if isinstance(value, bytes) else json.dumps(value).encode()
+            self.send_response(code)
+            if self.path == "/" and code == 200 and not self.owner():
+                self.send_header("Set-Cookie", f"practice_owner={token_hex(32)}; SameSite=Strict; HttpOnly; Path=/")
+            self.send_header("Content-Type", mime + "; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def local(self):
+            return self.headers.get("Host") == f"127.0.0.1:{self.server.server_port}"
+
+        def do_GET(self):
+            if not self.local() or self.path not in ASSETS:
+                return self.send(404, {})
+            name, mime = ASSETS[self.path]
+            self.send(200, Path(__file__).with_name(name).read_bytes(), mime)
+
+        def do_POST(self):
+            if not self.local() or self.headers.get("Origin") != "http://" + self.headers["Host"]:
+                return self.send(403, {})
+            if self.headers.get_content_type() != "application/json":
+                return self.send(415, {})
+            try:
+                size = int(self.headers["Content-Length"])
+                if not 0 < size <= 8 * 1024 * 1024:
+                    return self.send(413, {})
+                data = json.loads(self.rfile.read(size))
+                session_path(app.folder, data["session_id"])
+                owner = self.owner()
+                if not owner:
+                    return self.send(403, {})
+                # A public browser ID alone cannot open another browser's local interview.
+                data["session_id"] = hashlib.sha256((owner + data["session_id"]).encode()).hexdigest()[:32]
+                value = app.dispatch(self.path, data)
+            except SequenceError:
+                return self.send(409, {"error": "Refresh to resume the last saved turn."})
+            except (LLMError, ProfileError):
+                return self.send(503, {"error": "Could not analyze the resume. Retry or remove the file."})
+            except (KeyError, ValueError, TypeError, AttributeError, RecursionError, FileNotFoundError):
+                return self.send(400, {"error": "Check the session, selected duration and resume format."})
+            except Exception:
+                return self.send(500, {"error": "Request failed. Reload to recover the last saved turn."})
+            self.send(200, value)
+
+    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+
+
+def main():
+    try:
+        app = LocalApp(session_folder(), AnthropicLLM(os.getenv("MOCKINTERVIEW_GRADE_MODEL", "claude-sonnet-5-5")),
+                       AnthropicLLM(os.getenv("MOCKINTERVIEW_TURN_MODEL", "claude-haiku-5-5"), timeout_s=30))
+    except LLMError as error:
+        raise SystemExit(str(error)) from None
+    with make_server(app) as server:
+        print(f"Local practice app at http://127.0.0.1:{server.server_port}")
+        server.serve_forever()

@@ -11,6 +11,7 @@ dist/
 # Secrets (I15)
 .env
 .env.*
+!.env.example
 
 # Personal data from real candidates: never commit (I4)
 data/sessions/*

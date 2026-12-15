@@ -47,7 +47,7 @@ Python 3.12.5; virtualenv at `.venv` (use it explicitly; system Python lacks the
 
 ```bash
 cd /d/dev/playground/python/mock_interview
-./.venv/Scripts/python -m pytest -q                          # expect: 463 passed
+./.venv/Scripts/python -m pytest -q                          # expect: 505 passed
 ./.venv/Scripts/python -m pip install -e .                   # after adding modules/dependencies
 ./.venv/Scripts/python -m mockinterview.cli --help
 ./.venv/Scripts/python -m mockinterview.cli --resume evals/resumes/junior_backend_01.txt --seed 1
@@ -270,7 +270,7 @@ Format: **ID — title** · status · depends. *Files* · *Acceptance* (objectiv
 
 ## 6. Next up (do in this order; stop and report after each)
 
-**TODO** Follow [the current task list](todo.md), starting with **M2.1** (candidate profile and configuration). M0 and M1 are complete. M0–M6 here refer to product delivery milestones, separate from the older grading experiments in DESIGN.md.
+**TODO** Follow [the current task list](todo.md), starting with **M2.2** independent bank and tailored-question review. [Release evidence](docs/release-check.md) records completed local checks and external gates. M0–M6 here refer to product delivery milestones, separate from the older grading experiments in DESIGN.md.
 
 Earlier queue for reference, now mapped to the delivery milestones
 
@@ -348,3 +348,4 @@ Assumptions that are **not** decisions (verify before relying): V1 = P0 + P1a + 
 - 2026-12-15 — M1.1 and M1.2 DONE. Queued continuations are merged before grading. Repeated independent messages keep their full text. Verified 432 tests including LiveKit text mode with fake models. Audio, late corrections and reconnects remain open. Next is M1.3.
 - 2026-12-15 — M1.3 DONE. Isolated each CLI invocation, normalized provider failures, removed raw output from diagnostics and handled failed resume analysis in the CLI. Verified 455 tests with fake providers. Next is M1.4.
 - 2026-12-15 — M1.4–1.6 DONE. UUID sessions under MOCKINTERVIEW_HOME or ~/.mockinterview, offline report retry, explicit local cleanup, packaged bank and uv.lock. Core and live wheels tested in temporary environments. 463 tests passed. MIT chosen by owner. Benchmark cap US$5 total.
+- 2026-12-15 — M2–M6 local preview verified with 505 tests, clean core/live wheels and Chrome journeys. See docs/release-check.md and todo.md for benchmark cost, incomplete first-pass grades and remaining human, API, live speech and deployment gates.

@@ -1,0 +1,16 @@
+name: Tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv python install 3.12
+      - run: uv sync --python 3.12 --locked --extra dev --extra live
+      - run: uv run --locked --extra dev --extra live python -m pytest -q
+      - run: uv build --wheel
+      - run: uv run --locked --extra dev python tests/check_wheel.py
+      - run: uv run --no-project --with playwright python tests/check_browser.py

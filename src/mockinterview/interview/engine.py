@@ -16,7 +16,7 @@ from dataclasses import asdict, dataclass, field
 from threading import Lock
 from uuid import uuid4
 
-from mockinterview.evaluate.evaluator import EVALUATOR_VERSION, RUBRIC_VERSION, Evaluation, EvaluationError, evaluate_exchange
+from mockinterview.evaluate.evaluator import EVALUATOR_VERSION, RUBRIC_VERSION, Evaluation, EvaluationError, answer_revision, evaluate_exchange
 from mockinterview.llm.base import LLM, MeteredLLM, summarize_calls
 from mockinterview.privacy import redact_answer
 
@@ -113,6 +113,7 @@ class SessionState:
     llm_calls: list[dict] = field(default_factory=list)
     started_at: float = 0.0
     started_clock: float = 0.0
+    phase_started_s: float = 0.0
     schema_version: int = STATE_SCHEMA_VERSION
     session_id: str = field(default_factory=lambda: uuid4().hex)
 
@@ -200,7 +201,7 @@ class InterviewEngine:
     # --- speaking and logging ---
 
     def _log(self, type_: str, **data) -> None:
-        self.state.events.append({"t": round(time.time(), 3), "type": type_, **data})
+        self.state.events.append({"seq": len(self.state.events) + 1, "t": round(time.time(), 3), "type": type_, **data})
 
     def _say(self, text: str, kind: str, question_id: str | None = None, **extra) -> Say:
         located = {} if question_id is None else {"question_id": question_id}
@@ -281,6 +282,13 @@ class InterviewEngine:
         s.records.append({"question_id": q["id"], "type": q["type"], "topic": q["topic"], "question": q["question"],
                           "answers": [], "followups": [], "fallback_followups": 0, "depth_followups": 0, "turn_errors": 0, "skipped": False,
                           "evaluation": None, "error": None})
+        if "phase" in q:
+            s.phase_started_s = self._elapsed()
+            s.records[-1].update({k: q[k] for k in ("phase", "phase_weight", "difficulty", "competency",
+                                                      "requested_difficulty", "phase_budget_s", "plan_version")})
+            s.records[-1]["rubric"] = {str(k): v for k, v in q["rubric"].items()}
+            s.records[-1]["rubric_version"] = q["rubric_version"]
+            self._log("phase_started", phase=q["phase"], question_id=q["id"])
         s.phase, s.active_question, s.meta_replies, s.non_answers = "question", q["question"], 0, 0
         yield self._say(f"{lead_in} {q['question']}", "question", question_id=q["id"], transition=lead_in)
         yield Wait()
@@ -320,7 +328,7 @@ class InterviewEngine:
                 self._log("candidate", text=text, question_id=q["id"], reply_kind="continuation")
             if parts:
                 rec["answers"][-1] = " ".join([reply, *parts])
-        if decision is None:
+        if decision is None or ("phase_budget_s" in q and self._elapsed() - s.phase_started_s >= q["phase_budget_s"]):
             yield from self._close_question()
         else:
             yield from self._apply_turn(q, rec, decision)
@@ -342,10 +350,12 @@ class InterviewEngine:
         """One light-model call decides the next move; code keeps the limits (I7)."""
         s = self.state
         followups_left = s.max_followups - len(rec["followups"])
+        if "phase_budget_s" in q and self._elapsed() - s.phase_started_s >= q["phase_budget_s"]:
+            return None
         if followups_left <= 0 or not followups_allowed(self._elapsed(), s.time_budget_s):
             return None
         return decide_turn(self._turn_llm, q, rec["answers"], rec["followups"], followups_left=followups_left,
-                           depth_allowed=rec["depth_followups"] < MAX_DEPTH_FOLLOWUPS, model=s.turn_model,
+                           depth_allowed=q.get("requested_difficulty") != "foundation" and rec["depth_followups"] < MAX_DEPTH_FOLLOWUPS, model=s.turn_model,
                            earlier=[quote for question_id, quote in s.memory if question_id != q["id"]],
                            resume_claim=(q.get("personalized_from") or {}).get("quote"), avoid_openers=list(s.recent_openers))
 
@@ -357,6 +367,12 @@ class InterviewEngine:
             rec["turn_errors"] += int(decision.fallback)
             yield from self._close_question()
             return
+        if "phase" in q:
+            rec.setdefault("adaptations", []).append({
+                "answer": len(rec["answers"]),
+                "action": "deepen" if decision.target == "depth" else "verify" if decision.target == "red_flag" else "clarify",
+                "target": decision.target,
+            })
         rec["followups"].append(decision.utterance)
         rec["fallback_followups"] += int(decision.fallback)
         rec["depth_followups"] += int(decision.target == "depth")
@@ -409,7 +425,9 @@ class InterviewEngine:
             self._pool = None
         first = s.questions[0] if s.questions else {}
         yield Finished({
-            "session_id": s.session_id,
+            "session_id": s.session_id, "role": first.get("role_label", voice.DEFAULT_ROLE_LABEL),
+            "plan": [{"phase": q["phase"], "weight": q["phase_weight"], "question_id": q["id"],
+                      "difficulty": q["difficulty"], "rubric_version": q["rubric_version"]} for q in s.questions if "phase" in q],
             "versions": {"rubric": first.get("rubric_version", RUBRIC_VERSION), "evaluator": EVALUATOR_VERSION, "interviewer": INTERVIEWER_VERSION,
                          "voice": voice.VOICE_VERSION, "model": s.model, "turn_model": s.turn_model},
             "started_at": s.started_at, "duration_s": round(time.time() - s.started_at, 1), "feedback_wait_s": feedback_wait_s,
@@ -439,6 +457,7 @@ class InterviewEngine:
         rec = self.state.records[index]
         try:
             rec["evaluation"] = evaluation_to_dict(fetch_evaluation())
+            rec["evaluation"]["answer_revision"] = answer_revision(rec["answers"])
         except EvaluationError:
             rec["error"] = "Evaluation failed after retry."
         self.state.pending_grades.remove(index)

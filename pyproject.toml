@@ -1,7 +1,8 @@
 [project]
 name = "mockinterview"
 version = "0.0.1"
-description = "AI mock interview agent (junior software engineer, CLI)"
+description = "Local interview practice for junior software engineers, with browser, CLI and voice adapters"
+readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 dependencies = ["pyyaml>=6", "pypdf>=5", "python-docx>=1.1"]
@@ -19,6 +20,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "mockinterview.bank" = ["*.yaml"]
+"mockinterview.web" = ["*.html", "*.js", "*.css"]
 
 [project.scripts]
 mockinterview = "mockinterview.cli:main"

@@ -15,10 +15,11 @@ from .base import LLMError, LLMResult
 
 
 class ClaudeCliLLM:
-    def __init__(self, model: str | None = None, timeout_s: float = 120.0, executable: str = "claude"):
+    def __init__(self, model: str | None = None, timeout_s: float = 120.0, executable: str = "claude", *, max_budget_usd: float | None = None):
         self.model = model
         self.timeout_s = timeout_s
         self.executable = executable
+        self.max_budget_usd = max_budget_usd
 
     def complete(self, *, system: str, prompt: str, model: str | None = None) -> LLMResult:
         args = [
@@ -27,6 +28,8 @@ class ClaudeCliLLM:
             "--no-session-persistence", "--disable-slash-commands",
             "--strict-mcp-config", "--setting-sources", "",
         ]
+        if self.max_budget_usd is not None:
+            args += ["--max-budget-usd", str(self.max_budget_usd)]
         chosen = model or self.model
         if chosen:
             args += ["--model", chosen]

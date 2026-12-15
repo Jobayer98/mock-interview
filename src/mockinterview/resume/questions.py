@@ -10,6 +10,7 @@ import re
 from mockinterview.llm.base import LLM, LLMError, escape_tags, extract_json
 from mockinterview.interview.voice import DEFAULT_ROLE_LABEL
 
+from .fit import fits, match_claims
 from .profile import grounded, norm, probe_targets
 
 SYSTEM_PROMPT = """You write ONE tailored interview question for a {role} candidate.
@@ -88,6 +89,11 @@ def personalize_question(llm: LLM, seed: dict, target: dict, resume_text: str, *
     reason = validate_question(question, quote, resume_text, seed["question"])
     if reason:
         return None, reason
+    if "phase" in seed:
+        if not grounded(quote, target["text"]) or question.count("?") != 1:
+            return None, "claim or question mismatch"
+        if not fits(llm, seed, question, target["text"], model):
+            return None, "fit check failed"
     personalized = {**seed, "id": seed["id"] + "+p", "question": question, "seed_id": seed["id"],
                     "personalized_from": {"quote": target["text"], "where": target["where"], "kind": target["kind"]}}
     return personalized, None
@@ -102,8 +108,8 @@ def personalize_plan(llm: LLM, plan: list[dict], profile: dict, resume_text: str
         return plan, [{"seed_id": q["id"], "personalized": False, "reason": "resume contains embedded instructions"} for q in plan]
     targets = probe_targets(profile)
     pairs = [(_score_target(t, q), -ti, qi, ti) for qi, q in enumerate(plan) for ti, t in enumerate(targets)]
-    chosen: dict[int, int] = {}
-    used_targets: set[int] = set()
+    chosen = match_claims(llm, plan, targets, model) if plan and "phase" in plan[0] else {}
+    used_targets = set(chosen.values())
     for score, _, qi, ti in sorted(pairs, reverse=True):
         if score == 0 or qi in chosen or ti in used_targets:
             continue

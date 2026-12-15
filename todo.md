@@ -21,32 +21,32 @@ P0 protects correctness or gates release. P1 delivers core functionality. P2 fol
 
 ## M2 · Candidate and interview intelligence
 
-- [ ] 2.1 P1 · After 1.5, extend the grounded profile with role, level, optional JD, goals, difficulty, duration and phase selection. Reject unsupported combinations and fall back safely on unverified claims.
-- [ ] 2.2 P1 · After 2.1, version the bank and phase plan. Validate objectives, competencies, weights, time limits and unique questions for each supported configuration. Expand and review bank content (P0-17/19/20).
-- [ ] 2.3 P1 · After 2.2, extend engine snapshots and adaptive decisions. Simulate strong, incomplete, contradictory and struggling answers. Replay must preserve limits and transitions (P0-18/21).
+- [x] 2.1 P1 · After 1.5, extend the grounded profile with role, level, optional JD, goals, difficulty, duration and phase selection. Reject unsupported combinations and fall back safely on unverified claims.
+- [!] 2.2 P1 · After 2.1, version the bank and phase plan. Validate objectives, competencies, weights, time limits and unique questions for each supported configuration. Expand and review bank content (P0-17/19/20).
+- [x] 2.3 P1 · After 2.2, extend engine snapshots and adaptive decisions. Simulate strong, incomplete, contradictory and struggling answers. Replay must preserve limits and transitions (P0-18/21).
 
 ## M3 · Voice and recovery
 
-- [ ] 3.1 P0 · After 1.3 and 1.5, add production LLM and speech adapters, deadlines, cancellation and usage accounting (P1a-09). Run common contract tests and remeasure P0-14 within an approved budget.
-- [ ] 3.2 P0 · After 1.4, 2.3 and 3.1, build candidate setup, AI disclosure, consent and browser voice flow. Test microphone refusal, silence, corrections, barge-in, lost network, replay and reconnect without double processing.
-- [ ] 3.3 P1 · After 3.2, benchmark English technical vocabulary, substantive response latency, acknowledgement latency and session cost separately. Compare to V1 gates.
+- [!] 3.1 P0 · After 1.3 and 1.5, add production LLM and speech adapters, deadlines, cancellation and usage accounting (P1a-09). Run common contract tests and remeasure P0-14 within an approved budget.
+- [!] 3.2 P0 · After 1.4, 2.3 and 3.1, build candidate setup, AI disclosure, consent and browser voice flow. Test microphone refusal, silence, corrections, barge-in, lost network, replay and reconnect without double processing.
+- [!] 3.3 P1 · After 3.2, benchmark English technical vocabulary, substantive response latency, acknowledgement latency and session cost separately. Compare to V1 gates.
 
 ## M4 · Assessment
 
-- [ ] 4.1 P0 · After 2.2 and 1.4, enforce typed evidence, anchored competency scoring and deterministic aggregation. Reject malformed IDs, unsupported credit and stale revisions. Test sparse coverage and fairness with paired fixtures.
-- [ ] 4.2 P1 · After 4.1, add review and correction history. Rebuild affected scores reproducibly and retain the original assessment.
+- [x] 4.1 P0 · After 2.2 and 1.4, enforce typed evidence, anchored competency scoring and deterministic aggregation. Reject malformed IDs, unsupported credit and stale revisions. Test sparse coverage and fairness with paired fixtures.
+- [x] 4.2 P1 · After 4.1, add review and correction history. Rebuild affected scores reproducibly and retain the original assessment.
 - [!] 4.3 P0 · After 3.2 and 4.2, run blind human validation (P0-11/12/30). Needs consenting candidates, two labelers and reviewed resume gold. Publish metrics with sample sizes against the existing gates.
 
 ## M5 · Reporting and analytics
 
-- [ ] 5.1 P1 · After 4.2, validate summary, phase and question evidence, confidence, drills, resources and timeline. Test HTML/JSON/PDF exports, partial results and safe recovery without re-interviewing.
-- [ ] 5.2 P2 · After 5.1, build separate candidate history and trends. Test comparison by difficulty, role, rubric and coverage, completion rates and removal of deleted data.
+- [x] 5.1 P1 · After 4.2, validate summary, phase and question evidence, confidence, drills, resources and timeline. Test HTML/JSON/PDF exports, partial results and safe recovery without re-interviewing.
+- [x] 5.2 P2 · After 5.1, build separate candidate history and trends. Test comparison by difficulty, role, rubric and coverage, completion rates and removal of deleted data.
 
 ## M6 · Release
 
-- [ ] 6.1 P0 · After 3.2 and 5.1, verify isolation, authorization, retention, deletion, export, restore, rate limits, monitoring and incident handling. Exercise cross-account denial and recovery under load.
-- [ ] 6.2 P1 · After 1.6 and 3.1, publish local setup, README, sample config, environment, API, provider, test, contribution, conduct and security guides. Confirm license choice with owner before release. Verify clean setup in CI.
-- [ ] 6.3 P0 · After 3.3, 4.3, 5.2, 6.1 and 6.2, run complete candidate journeys and document gate evidence, cost, known limitations and rollback. Public release requires owner approval.
+- [!] 6.1 P0 · After 3.2 and 5.1, verify isolation, authorization, retention, deletion, export, restore, rate limits, monitoring and incident handling. Exercise cross-account denial and recovery under load.
+- [!] 6.2 P1 · After 1.6 and 3.1, publish local setup, README, sample config, environment, API, provider, test, contribution, conduct and security guides. MIT selected and included. Verify clean setup in CI.
+- [!] 6.3 P0 · After 3.3, 4.3, 5.2, 6.1 and 6.2, run complete candidate journeys and document gate evidence, cost, known limitations and rollback. Public release requires owner approval.
 
 ## Session log
 
@@ -57,3 +57,11 @@ P0 protects correctness or gates release. P1 delivers core functionality. P2 fol
 2026-12-15 · M1.3 complete. Added 23 fake subprocess tests covering isolation, cleanup, safe errors, invalid responses, metering, retry and interview fallback. Verified 455 tests passed using `.venv/Scripts/python -m pytest -p no:cacheprovider -q -rs --tb=short`. No paid model or real Claude process was used. Strict validation of individual grading signals remains in 4.1.
 
 2026-12-15 · MIT chosen by owner. Paid benchmark limit US$5 total. No Anthropic API key available in the environment. M1.4–1.6 verified. 463 tests passed. Fresh wheel installs outside the repository passed with and without live extras. Completed sessions use local UUID files before retryable report generation. Retention runs on explicit request. Redaction is best effort and raw speech still reaches STT. Next is 2.1.
+
+2026-12-15 · M2.1/2.3 implemented. 148 focused tests passed across planning, checkpoints and turn handling. M2.2 has 30 questions and six configurable scored phases. Its independent content review, new answer labels and P0-17 evaluation are pending. API benchmark needs credentials. At that checkpoint no paid calls had run.
+
+2026-12-15 · M2–M6 local verification. See [release check](docs/release-check.md) for results, costs and rollback. Added 60 draft answers, bounded claim selection, a separate fit check, adversarial routing tests, typed scoring, phased feedback, reviewer revisions, offline replay, exports and compatible history. Local setup, consent, browser speech, error recovery, cookie isolation and cleanup implemented. Hosted CI configuration added but not run remotely. MIT included. No publication.
+
+**Verified** · 505 tests passed in an isolated locked environment. Core and live wheel installs and two Chrome journeys passed. The developer CLI processed 94 synthetic answers and three runs over the original 34, with retries recorded separately. Aggregate request caps total US$4.98. No further paid calls against this approval.
+
+**Exact next task · 2.2 independent content review.** Obtain human labels for the expanded bank and at least 20 personalized question pairs. Validate level, accuracy, fairness and evidence using those labels. M3 requires an API key supplied through the environment, a fresh budget and real audio. M4.3 requires consenting participants. M6 requires hosted CI, operational and release checks. These tasks remain open. No credentials should be pasted into the tracker.

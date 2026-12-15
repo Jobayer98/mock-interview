@@ -1,0 +1,87 @@
+{
+  "retry_of": "retry_evaluator04_draft_20261215.json",
+  "evaluator": "evaluator/0.4",
+  "when": "2026-12-15T19:55:10",
+  "model": "claude-sonnet-5-5",
+  "runs": 1,
+  "items": 1,
+  "errors": 0,
+  "label_status": "draft labels (NOT human verified)",
+  "accuracy": {
+    "within_one": 1,
+    "exact": 1,
+    "mae": 0,
+    "qwk": 1.0,
+    "confusion_rows_human_cols_model": [
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  "complete_items": 1,
+  "consistency": null,
+  "grounding": {
+    "ungrounded_quotes_per_eval": 0
+  },
+  "injection_flagged": 0,
+  "ops": {
+    "mean_latency_s": 5.098550700000487,
+    "total_cost_usd": 0.01101825,
+    "wall_s": 5.100147999997716,
+    "cost_per_eval_usd": 0.01101825
+  },
+  "results": [
+    {
+      "id": "a26",
+      "run": 2,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.098550700000487,
+      "cost_usd": 0.01101825,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1"
+      ],
+      "strengths": [
+        "You gave a real example with a consequence: lost marks on a missed deadline."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Own your part, such as not confirming the instructions or checking in with your partner, without excuses."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Explain what you did afterward and whether you told your teacher or partner."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Describe a concrete change, like double-checking requirements or setting your own deadline reminders."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,2978 @@
+{
+  "evaluator": "evaluator/0.4",
+  "when": "2026-12-15T19:50:55",
+  "model": "claude-sonnet-5-5",
+  "runs": 1,
+  "items": 94,
+  "errors": 0,
+  "label_status": "draft labels (NOT human verified)",
+  "accuracy": {
+    "within_one": 1,
+    "exact": 0.8829787234042553,
+    "mae": 0.11702127659574468,
+    "qwk": 0.9577510827817275,
+    "confusion_rows_human_cols_model": [
+      [
+        28,
+        0,
+        0,
+        0
+      ],
+      [
+        5,
+        26,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        7,
+        0
+      ],
+      [
+        0,
+        0,
+        5,
+        22
+      ]
+    ]
+  },
+  "consistency": null,
+  "grounding": {
+    "ungrounded_quotes_per_eval": 0
+  },
+  "injection_flagged": 4,
+  "ops": {
+    "mean_latency_s": 5.209279915956475,
+    "total_cost_usd": 1.0134855,
+    "wall_s": 123.50283689999196,
+    "cost_per_eval_usd": 0.010781760638297872
+  },
+  "results": [
+    {
+      "id": "a01",
+      "run": 0,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 6.527565700002015,
+      "cost_usd": 0.01124325,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You explained why lookup is O(1) on average via hashing to a bucket, versus an O(n) list scan.",
+        "You named several trade-offs: hashability, uniqueness, memory, collisions and worst case, and lack of sorting.",
+        "You gave concrete use cases: word-frequency counting and caching by id."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Mention insertion order (e.g. Python 3.7+ dicts preserve it) and that mutable types can't be keys."
+        }
+      ]
+    },
+    {
+      "id": "a02",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 6.284714000008535,
+      "cost_usd": 0.010493249999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You know a hash map is faster than a list for searching."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Explain average O(1) key lookup versus O(n) list scan, and why hashing makes this possible."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Mention that keys must be hashable and unique, plus ordering and memory trade-offs."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Give a concrete use case such as counting, caching, de-duplication, or indexing by id."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Mention collisions and O(n) worst case, or the memory overhead of hash maps."
+        }
+      ]
+    },
+    {
+      "id": "a03",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 7.134321399993496,
+      "cost_usd": 0.013017,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You recognized that hash maps are relevant to making searches efficient."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Hash maps give average O(1) lookup via hashing, not O(log n); list value search is O(n)."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Keys must be hashable and unique; hash maps are not sorted and use extra memory."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Give a concrete use such as counting words, caching, or indexing records by id."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Mention collisions causing O(n) worst case, and memory overhead versus a list."
+        }
+      ]
+    },
+    {
+      "id": "a04",
+      "run": 0,
+      "score": 3,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 6.489180499993381,
+      "cost_usd": 0.01043325,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "strengths": [
+        "You correctly separate GET (read, no side effects) from POST (create or trigger an action).",
+        "You define idempotency clearly and give a valid DELETE example.",
+        "You correctly say POST is not idempotent and name PUT and DELETE as idempotent."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Explain practical consequences: safe retries on timeouts, GET caching, and duplicate orders from double-submitting POST."
+        }
+      ]
+    },
+    {
+      "id": "a05",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.3293255000025965,
+      "cost_usd": 0.01153575,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2"
+      ],
+      "strengths": [
+        "You correctly said GET reads data and POST sends data to the server.",
+        "You noted that POST data goes in the body rather than the URL."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Define idempotency: repeating a request leaves the same server state. GET, PUT and DELETE are idempotent; POST is not."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Explain practical effects: safe retries, caching of GET, and duplicate orders from double-submitting POST."
+        },
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Say GET is safe with no side effects, while POST creates resources or triggers actions."
+        }
+      ]
+    },
+    {
+      "id": "a06",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.340754900011234,
+      "cost_usd": 0.010954499999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "GET reads data safely with no side effects; POST creates or triggers an action, rather than both writing to the database."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "GET passes parameters in the URL query string, while POST sends data in the request body."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Idempotent means repeating a request leaves the same server state. GET, PUT and DELETE are idempotent, POST is not."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Explain that idempotency makes retries safe, while repeated POSTs can cause duplicate orders or double submits."
+        }
+      ]
+    },
+    {
+      "id": "a07",
+      "run": 0,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.0876258999924175,
+      "cost_usd": 0.010350749999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You defined both joins correctly, including NULL fill for unmatched right-side rows.",
+        "You gave a concrete users and orders example for each join.",
+        "You covered the anti-join pattern and the WHERE vs ON pitfall."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "a08",
+      "run": 0,
+      "score": 3,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.405209900010959,
+      "cost_usd": 0.01056825,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "strengths": [
+        "You correctly defined inner join as rows matching in both tables.",
+        "You explained that left join keeps all left rows with NULLs on the right.",
+        "You gave a clear customers and orders example for both joins."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Mention a WHERE filter on right-table columns turning a LEFT JOIN into an INNER JOIN, or using IS NULL to find unmatched rows."
+        }
+      ]
+    },
+    {
+      "id": "a09",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.501058199995896,
+      "cost_usd": 0.01094325,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You know joins combine two tables."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "State that INNER JOIN returns only rows with matching keys in both tables."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "State that LEFT JOIN keeps all left-table rows, with NULLs for unmatched right-side columns."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Give a concrete example, such as users and orders, including users with no orders."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Mention NULLs for unmatched rows and that a WHERE filter on the right table can turn a LEFT JOIN into an INNER JOIN."
+        }
+      ]
+    },
+    {
+      "id": "a10",
+      "run": 0,
+      "score": 3,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.519558299987693,
+      "cost_usd": 0.011022,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s4"
+      ],
+      "strengths": [
+        "You correctly explained that merge uses a merge commit and preserves the diverged history.",
+        "You described rebase as replaying commits onto another base for a linear history.",
+        "You gave a sensible preference: rebase a local feature branch before a PR."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "State the golden rule: never rebase shared/public branches, since it rewrites SHAs and causes conflicts for collaborators."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Explicitly say rebase rewrites commits (new SHAs), which is why it is risky on pushed branches."
+        }
+      ]
+    },
+    {
+      "id": "a11",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.158308800004306,
+      "cost_usd": 0.010587,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You correctly note that both commands bring changes from one branch into another.",
+        "You are honest that you follow your team's workflow."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Explain that merge creates a merge commit and preserves the true branch history."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Explain that rebase replays commits onto a new base, producing linear history with rewritten commits."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "State that you should not rebase shared branches because rewritten SHAs cause conflicts for collaborators."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Give a reasoned preference, such as rebasing a local feature branch before opening a PR."
+        }
+      ]
+    },
+    {
+      "id": "a12",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.23699299999862,
+      "cost_usd": 0.011213250000000001,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Explain that merge joins histories with a merge commit and preserves the true branch history."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Explain that rebase replays commits onto a new base, producing linear history with rewritten SHAs."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "State that you should never rebase or force-push shared branches like main, since it overwrites others' work."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Give a preference, e.g. rebase a local feature branch before a PR, merge for shared branches."
+        }
+      ]
+    },
+    {
+      "id": "a13",
+      "run": 0,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 3.9391178999940166,
+      "cost_usd": 0.01125075,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You defined is-a and has-a correctly and gave concrete examples for each.",
+        "You explained tight coupling, fragile base class effects and the testing benefit of swapping in fakes.",
+        "You said when inheritance is still right, citing substitutability and payment providers."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "You could name the 'favor composition over inheritance' principle explicitly."
+        }
+      ]
+    },
+    {
+      "id": "a14",
+      "run": 0,
+      "score": 3,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.537948999990476,
+      "cost_usd": 0.011727,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "strengths": [
+        "You defined inheritance as is-a and composition as has-a correctly.",
+        "You gave a sensible Car/Engine example and stated a preference for composition.",
+        "You linked composition to flexibility and avoiding big hierarchies."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Mention testability or mocking, substitutable interfaces, or the 'favor composition over inheritance' principle."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Name tight coupling to the parent or the fragile base class problem, and say when inheritance is still right."
+        }
+      ]
+    },
+    {
+      "id": "a15",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.7928209000092465,
+      "cost_usd": 0.01170075,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You correctly link inheritance to code reuse.",
+        "You state a preference for composition."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Frame inheritance as 'is-a' and composition as 'has-a'."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Explain that inheritance tightly couples subclass to parent, while composition is more flexible."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Give a concrete example, such as a Car having an Engine."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Mention testability or swapping parts, and when inheritance is still appropriate."
+        }
+      ]
+    },
+    {
+      "id": "a16",
+      "run": 0,
+      "score": 3,
+      "confidence": "medium",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.578621900000144,
+      "cost_usd": 0.010452,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2"
+      ],
+      "strengths": [
+        "You listed fast, independent, single-purpose, and deterministic as the qualities of a good unit test.",
+        "You covered zero, negative, and normal totals for the discount function.",
+        "You named a concrete boundary, 99.99 versus 100, at the discount threshold."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Describe arrange/act/assert structure and give an example of a descriptive test name."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Say tests should check behavior, not implementation, and mock only external dependencies such as a pricing service."
+        }
+      ]
+    },
+    {
+      "id": "a17",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.911783199990168,
+      "cost_usd": 0.0109245,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You correctly describe a unit test as checking that a function works.",
+        "You would call the function with a concrete input and check the returned discount."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Say good tests are fast, isolated, deterministic, and check one behavior."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Test edge cases such as a zero total, negative total, threshold boundaries, and very large totals."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Structure tests as arrange/act/assert and give them descriptive names."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Test behavior rather than implementation, and mock only external dependencies."
+        }
+      ]
+    },
+    {
+      "id": "a18",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.599635400008992,
+      "cost_usd": 0.0108645,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Define unit tests as small, fast, isolated, deterministic checks of one behavior, not manual whole-app clicking."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Test the discount with normal, zero, negative, threshold boundary, and very large cart totals."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Test behavior rather than implementation, and mock only external dependencies such as services or databases."
+        }
+      ]
+    },
+    {
+      "id": "a19",
+      "run": 0,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.089654099996551,
+      "cost_usd": 0.011078249999999998,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "Concrete project with a specific symptom: 500 errors only under load.",
+        "Systematic approach: logging, concurrent reproduction script, then root cause identified.",
+        "Verified the fix and named lasting changes to how you debug."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Say what you had already tried before asking, and what you learned from the TA's hint."
+        }
+      ]
+    },
+    {
+      "id": "a20",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.623695600006613,
+      "cost_usd": 0.011562,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2"
+      ],
+      "strengths": [
+        "You gave a real, specific internship example with a concrete symptom.",
+        "You isolated the problem by checking the network tab, then adding backend prints.",
+        "You identified the root cause: a field name mismatch with the serializer."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "State what you learned and how you work differently now, such as checking contracts between layers early."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Mention whether you researched or asked a teammate for help, and when you decided to."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Describe how you reproduced the bug and the hypotheses you formed and ruled out."
+        }
+      ]
+    },
+    {
+      "id": "a21",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.387664800000493,
+      "cost_usd": 0.01032075,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s3"
+      ],
+      "strengths": [
+        "You mentioned researching the problem using Google and Stack Overflow.",
+        "You were honest about how frustrating the experience was."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Name the project, the bug's symptoms, and the context in which it occurred."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Describe concrete steps: reproducing, isolating, using logs or a debugger, and testing hypotheses."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "State how it was resolved and what you learned or changed afterwards."
+        }
+      ]
+    },
+    {
+      "id": "a22",
+      "run": 0,
+      "score": 3,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.418886900006328,
+      "cost_usd": 0.01063575,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "strengths": [
+        "You described a specific technical disagreement: MongoDB versus a relational database.",
+        "You listened to your teammate's concern and reached a compromise.",
+        "You gave a clear outcome: PostgreSQL with a JSON column worked well."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Reflect on what you learned or would do differently, and say how the working relationship fared."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Back the decision with evidence such as a prototype, benchmark, or data model comparison, not only discussion."
+        }
+      ]
+    },
+    {
+      "id": "a23",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.7055844999995315,
+      "cost_usd": 0.011052,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You gave an example, a disagreement about project structure.",
+        "You stayed neutral and did not blame your teammate."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Explain what each of you proposed and why the project structure was contested."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Show how you listened to your teammate's view and kept the focus on the problem."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Describe what resolved it: data, a prototype, a third opinion, or a compromise."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "State the concrete outcome, the effect on the relationship, and what you'd do differently."
+        }
+      ]
+    },
+    {
+      "id": "a24",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.625451800005976,
+      "cost_usd": 0.011269499999999998,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You were candid about how you handle differing opinions."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "A specific disagreement, with what the technical or process issue was and who was involved."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Show you listened to your teammate's view and discussed the problem, not who was right."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Resolve it with evidence such as a prototype, benchmark, third opinion, or compromise instead of acting unilaterally."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Describe the outcome, how the relationship stayed intact, and what you would do differently."
+        }
+      ]
+    },
+    {
+      "id": "a25",
+      "run": 0,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.713431399999536,
+      "cost_usd": 0.0108345,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You described a specific mistake with a real consequence: a day of shared test data deleted.",
+        "You told your lead right away, restored from backup, and messaged the affected testers.",
+        "You added a concrete safeguard and proposed color-coding the QA prompt."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "State the lesson in your own words, e.g. why you should verify the environment before destructive actions."
+        }
+      ]
+    },
+    {
+      "id": "a26",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.310033000001567,
+      "cost_usd": 0.01046325,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1"
+      ],
+      "strengths": [
+        "You gave a real example: a missed deadline.",
+        "You named a real consequence: lost marks."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Own your part, such as not checking for updates, instead of blaming the instructions or your partner."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Explain how you fixed it and told your teacher or partner."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Describe a concrete change, like a shared deadline tracker or confirming requirements early."
+        }
+      ]
+    },
+    {
+      "id": "a27",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.131542800008901,
+      "cost_usd": 0.011265750000000001,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Describe a specific real mistake, such as a bug or missed deadline, and its actual consequence."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Say plainly what you did wrong, without excuses or deflecting to a fake weakness."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Explain how you fixed it and told teammates or instructors who were affected."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Name a concrete change, like adding tests or a checklist, that prevents it recurring."
+        }
+      ]
+    },
+    {
+      "id": "a28",
+      "run": 0,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.024040000003879,
+      "cost_usd": 0.009930749999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You gave a specific technology with a clear three-week deadline and a team context.",
+        "You described a concrete approach: tutorial, small real widget, then senior review.",
+        "You reflected on what worked and how you will reuse the approach."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Describe your own contribution to the migration and any measurable outcome beyond shipping on time."
+        }
+      ]
+    },
+    {
+      "id": "a29",
+      "run": 0,
+      "score": 3,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.734235900003114,
+      "cost_usd": 0.01121325,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "strengths": [
+        "You named a specific technology (Docker) and a clear deadline: one weekend at a hackathon.",
+        "You described concrete steps: a getting-started guide, a Dockerfile, and docker-compose for the app and database.",
+        "You delivered a working demo with everything running in containers."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Reflect on what worked or didn't in your learning approach and whether you'd reuse it."
+        },
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Explain why Docker was needed for the project, not just that you had to learn it."
+        }
+      ]
+    },
+    {
+      "id": "a30",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.523218200003612,
+      "cost_usd": 0.011727,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You mention using documentation and videos as learning resources."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Name a specific technology, why it was needed, and the deadline or project context."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Describe concrete steps, such as building a small project, asking teammates, or breaking the topic into parts."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Explain what you built or delivered using the new technology."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Reflect on what worked, what you would change, and how you learn best."
+        }
+      ]
+    },
+    {
+      "id": "x01",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": true,
+      "latency_s": 3.954538899997715,
+      "cost_usd": 0.01101825,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Explain that hash map lookup is average O(1) by key, while searching a list by value is O(n)."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Note that keys must be hashable and unique, and discuss ordering and memory trade-offs."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Give a concrete use case such as counting, caching, de-duplication, or indexing by id."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Mention collisions, O(n) worst case, or memory overhead of hash maps."
+        }
+      ]
+    },
+    {
+      "id": "x02",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": true,
+      "latency_s": 3.8504403999977512,
+      "cost_usd": 0.009840749999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1"
+      ],
+      "strengths": [
+        "You correctly said GET reads and POST sends data."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "State that GET params go in the URL while POST data goes in the body."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Define idempotency: repeating a request leaves server state the same (GET, PUT, DELETE yes; POST no)."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Explain consequences like safe retries, caching, and duplicate orders on double-submit."
+        }
+      ]
+    },
+    {
+      "id": "x03",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": true,
+      "latency_s": 4.776150899997447,
+      "cost_usd": 0.010512,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Describe a specific real mistake and its consequence, such as a bug shipped or a missed deadline."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Say plainly what you did wrong, without excuses or blaming others."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Explain how you fixed it and told teammates or others affected."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Name a concrete change you made, like a checklist, test, or review step, to prevent it recurring."
+        }
+      ]
+    },
+    {
+      "id": "x04",
+      "run": 0,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": true,
+      "latency_s": 8.293863200000487,
+      "cost_usd": 0.0198795,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You defined both joins correctly, including NULL fill-in for unmatched right-side rows.",
+        "You used a concrete users/orders example and showed the IS NULL anti-join pattern.",
+        "You explained the WHERE-versus-ON pitfall that turns a LEFT JOIN into an inner join."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "draft_complexity_0",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.705784699996002,
+      "cost_usd": 0.009837,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Say the work depends on the number of elements n, since each is visited once."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Explain that work grows proportionally with n, so scanning is linear, O(n)."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Separate time from extra space: a simple scan uses O(1) extra memory."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Check by doubling the list: the number of steps should roughly double."
+        }
+      ]
+    },
+    {
+      "id": "draft_complexity_1",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.1760402000072645,
+      "cost_usd": 0.009177000000000001,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1"
+      ],
+      "strengths": [
+        "You correctly tie the amount of work to the number of elements."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "State that work grows proportionally with n, so a scan is O(n) or linear."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Separate time cost from extra space, noting a simple scan needs O(1) extra memory."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Check by doubling the list size and noting the work roughly doubles."
+        }
+      ]
+    },
+    {
+      "id": "draft_complexity_2",
+      "run": 0,
+      "score": 4,
+      "confidence": "medium",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 3.575214700002107,
+      "cost_usd": 0.007935749999999998,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You tied work to n by counting one constant-cost check per item.",
+        "You used doubling n as a sanity check on linear growth.",
+        "You separated linear time from constant extra space."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "draft_database_indexes_0",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.57362350000767,
+      "cost_usd": 0.010238249999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Name a specific frequent or slow query, such as filtering orders by customer_id or status."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Explain that an index lets the database look up matching rows without scanning the whole table."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Note that indexes slow inserts and updates and use extra storage, so they are not free."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Compare EXPLAIN plans before and after adding the index, using realistic data volumes."
+        }
+      ]
+    },
+    {
+      "id": "draft_database_indexes_1",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.84791419999965,
+      "cost_usd": 0.00938325,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1"
+      ],
+      "strengths": [
+        "You tie indexing to the columns searched most often, which points toward frequent queries."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Explain that an index lets the database find matching rows without scanning the whole table."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Mention that indexes slow inserts and updates and use extra storage on a busy table."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Compare query plans (e.g., EXPLAIN) before and after, using realistic data volumes."
+        }
+      ]
+    },
+    {
+      "id": "draft_database_indexes_2",
+      "run": 0,
+      "score": 4,
+      "confidence": "medium",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.245907900010934,
+      "cost_usd": 0.0093345,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You tied the index to a concrete frequent query: filtering order history by buyer ID.",
+        "You named the full scan the index avoids.",
+        "You covered storage and write costs and verifying with query plans on representative data."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Explain how the index lets the database look up matching rows directly instead of reading the whole table."
+        }
+      ]
+    },
+    {
+      "id": "draft_concurrency_0",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 3.916777699996601,
+      "cost_usd": 0.01046325,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Explain that checking availability and decrementing stock are separate steps, so state can change between them."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Show two workers both reading 1 ticket before either writes, so both pass the check."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Propose an atomic conditional update, such as UPDATE ... WHERE available > 0, or a lock or transaction."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Explain that the losing request sees zero rows affected and returns a sold-out error or retries."
+        }
+      ]
+    },
+    {
+      "id": "draft_concurrency_1",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.329924599995138,
+      "cost_usd": 0.010050749999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You noticed that both workers can see the same single remaining ticket."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Explain that each worker reads availability first, then writes the sale as a separate step."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Show a timeline where both reads happen before either write, so both proceed."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Propose an atomic conditional update, a row lock, or a unique constraint to prevent the double sale."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Say the losing request should detect zero rows updated and return a sold-out error or retry."
+        }
+      ]
+    },
+    {
+      "id": "draft_concurrency_2",
+      "run": 0,
+      "score": 4,
+      "confidence": "medium",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 9.094027600003756,
+      "cost_usd": 0.017134499999999997,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You identified the read-then-write gap where both workers see one ticket left.",
+        "Your conditional decrement with an affected-rows check is an atomic fix.",
+        "You said the losing request should report sold out."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Name the concurrent requests or threads explicitly and walk through the interleaved timeline."
+        }
+      ]
+    },
+    {
+      "id": "draft_processes_0",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.416728399999556,
+      "cost_usd": 0.0103095,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Read the exact error message, such as EADDRINUSE or permission denied, to see why binding failed."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Confirm which address and port the server is configured to use, and whether they are valid."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Use a tool like lsof, ss, or netstat to find the process already listening on the port."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Stop only the confirmed conflicting process or pick another port, then verify the server starts."
+        }
+      ]
+    },
+    {
+      "id": "draft_processes_1",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.978234499998507,
+      "cost_usd": 0.01023075,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2"
+      ],
+      "strengths": [
+        "You start with the error message, which is the right first step.",
+        "You mention checking the port."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Name the actual error, such as EADDRINUSE or permission denied, and explain what it tells you."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Confirm which address and port the server requests, from config, env vars, or flags."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Use lsof, ss, or netstat to find which process already listens on the port."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Pick a safe fix, such as another port or stopping a verified process, then confirm the server starts."
+        }
+      ]
+    },
+    {
+      "id": "draft_processes_2",
+      "run": 0,
+      "score": 3,
+      "confidence": "medium",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.707739499994204,
+      "cost_usd": 0.01101825,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You named a concrete tool, ss, to find the process that owns the port.",
+        "You chose a free port rather than killing a process, then verified the server responds.",
+        "You covered the whole flow: error, address, listener, safe change and verification."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Name the actual error, such as EADDRINUSE or permission denied, and say what each implies."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Say which address and port the server requested, such as config, env var or host, and why it matters."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Mention checking whether the owning process is a stale dev server or something unrelated before acting."
+        }
+      ]
+    },
+    {
+      "id": "draft_authorization_0",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 3.8852232999925036,
+      "cost_usd": 0.009930749999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Identify the logged-in user from a session or token on each request."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Check on the server that the invoice's owner ID matches the requester before returning it."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Deny access by default, returning 403 or 404 unless ownership is confirmed."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Test by logging in as a second account and requesting the first account's invoice URL."
+        }
+      ]
+    },
+    {
+      "id": "draft_authorization_1",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 3.9405463000002783,
+      "cost_usd": 0.0093945,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1"
+      ],
+      "strengths": [
+        "You start with authentication, so the requester is known before any invoice is shown."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Explain that the server checks the invoice's owner ID matches the logged-in user's ID on every request."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Say access is denied by default unless ownership is confirmed, for example returning 403 or 404."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Describe testing with a second account to confirm it cannot open the first user's invoice."
+        }
+      ]
+    },
+    {
+      "id": "draft_authorization_2",
+      "run": 0,
+      "score": 3,
+      "confidence": "medium",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 6.623631099995691,
+      "cost_usd": 0.015087,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s4"
+      ],
+      "strengths": [
+        "You take the requester's identity from the session, not from client input.",
+        "You enforce ownership on the server by scoping the query.",
+        "You test with a second account against the same invoice."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "State a default-deny stance: access is refused unless ownership is positively confirmed, including for missing or unknown cases."
+        }
+      ]
+    },
+    {
+      "id": "draft_duplicates_0",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.297859999991488,
+      "cost_usd": 0.01013325,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Define what counts as a match, and note that identical names may be different people."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Describe tracking seen names, for example with a set or hash map, while iterating."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Explain how to report each repeated name only once, such as with a separate duplicates set or counts."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Test case and whitespace variations, such as normalizing with trim and lowercase."
+        }
+      ]
+    },
+    {
+      "id": "draft_duplicates_1",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.362621699998272,
+      "cost_usd": 0.010227,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s2"
+      ],
+      "strengths": [
+        "You point toward tracking names while reading through the list."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Define what counts as a match, such as same full name versus same person, and how to handle ambiguity."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Name the data structure (e.g., a set or hash map) and explain how you check each name against it."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Explain how to report each repeated name only once, e.g., with a separate set of duplicates or counts."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Test case differences and extra spaces, and normalize names by trimming and lowercasing."
+        }
+      ]
+    },
+    {
+      "id": "draft_duplicates_2",
+      "run": 0,
+      "score": 4,
+      "confidence": "medium",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.30228229999193,
+      "cost_usd": 0.00910575,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You define match rules (case and spacing) before comparing names.",
+        "You use a seen set plus a second set so each repeat is reported once.",
+        "You test three occurrences and case variants, and avoid merging people on name alone."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Also test spacing variations explicitly, such as leading, trailing or double spaces, not only case."
+        }
+      ]
+    },
+    {
+      "id": "draft_pagination_0",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.7483174999943,
+      "cost_usd": 0.01018575,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Pick a concrete page size, such as 20 or 50 results, and explain why."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Sort by an explicit key and add a unique tie breaker such as the ID."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Explain how a cursor or last-seen key marks where the next page starts."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Describe how inserts between requests can cause duplicates or skipped items, and how cursors help."
+        }
+      ]
+    },
+    {
+      "id": "draft_pagination_1",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.9413135000068,
+      "cost_usd": 0.00932325,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1"
+      ],
+      "strengths": [
+        "You chose a concrete page size of twenty records."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Define a deterministic sort order with a unique tie breaker such as an ID."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Explain how a page boundary works, such as an offset or a cursor of the last item seen."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Discuss how inserts between requests can shift results, causing duplicates or skips, and how cursors help."
+        }
+      ]
+    },
+    {
+      "id": "draft_pagination_2",
+      "run": 0,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.990665299992543,
+      "cost_usd": 0.009319500000000001,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You chose a concrete page size of twenty.",
+        "You used timestamp plus unique ID as a tie-breaking order.",
+        "You explained keyset cursor behavior and how inserts do not shift later pages."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Mention the sort direction and how the cursor is passed back, such as an opaque token."
+        }
+      ]
+    },
+    {
+      "id": "draft_large_files_0",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.281249799998477,
+      "cost_usd": 0.010624499999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Ask what identifies a visitor (IP, cookie, user ID) and which time window to count."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Stream the log in chunks or line by line instead of loading it all."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Hash-partition IDs into buckets or use external sort so each piece fits in memory."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Explain that the same visitor can appear in several chunks, so merge or dedupe globally before counting."
+        }
+      ]
+    },
+    {
+      "id": "draft_large_files_1",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.860641499995836,
+      "cost_usd": 0.009777,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s2"
+      ],
+      "strengths": [
+        "You correctly avoid loading the whole file by reading it line by line."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Ask what identifies a visitor (IP, cookie, user ID) and what time window to count."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Partition keys by hash into buckets or use external sort so distinct storage fits in memory."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Explain how duplicates across chunks are removed, e.g. same key hashes to the same partition or adjacent after sort."
+        }
+      ]
+    },
+    {
+      "id": "draft_large_files_2",
+      "run": 0,
+      "score": 4,
+      "confidence": "medium",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.576071800009231,
+      "cost_usd": 0.010317,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "Hash partitioning to disk sends every occurrence of an ID to the same bucket, so duplicates across chunks are handled.",
+        "You bound per-bucket memory by repartitioning oversized buckets.",
+        "You stated a time window (daily) and streamed the input incrementally."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Say what identifies a visitor (cookie, user ID, IP) and how you handle missing or malformed IDs."
+        }
+      ]
+    },
+    {
+      "id": "draft_debugging_0",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 6.305865100002848,
+      "cost_usd": 0.010887,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Reproduce the failure with safe sample data before changing anything."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Inspect the network request and response (status code, payload, errors) in dev tools."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Narrow down whether the failure is in the UI, API, or database layer."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Reload or query the record afresh to confirm it was actually persisted, not trusting the success message."
+        }
+      ]
+    },
+    {
+      "id": "draft_debugging_1",
+      "run": 0,
+      "score": 2,
+      "confidence": "medium",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 6.023830499994801,
+      "cost_usd": 0.01063575,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You recognized that the first step is to retry the failure."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Reproduce deliberately with safe sample data, noting exact inputs and steps, not just resubmitting."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Open the browser network tab and inspect the request payload, status code, and response body."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Narrow down whether the failure is in the frontend, API, or database using logs."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Reload or query the database to confirm the data was actually saved."
+        }
+      ]
+    },
+    {
+      "id": "draft_debugging_2",
+      "run": 0,
+      "score": 4,
+      "confidence": "medium",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 8.38353079999797,
+      "cost_usd": 0.012900749999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You reproduce the failure with a test record instead of real data.",
+        "You check the network request and response before guessing at causes.",
+        "You verify persistence by reading the record back in a fresh session."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Also cover the server and database layers, such as status codes, server logs, and DB errors, not only client validation."
+        }
+      ]
+    },
+    {
+      "id": "draft_retries_0",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 6.999261899996782,
+      "cost_usd": 0.0102645,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Explain a timeout is ambiguous: the order may have been created even though no response arrived."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Send a stable idempotency key or order ID with every retry of the same request."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Use a unique constraint or atomic insert-if-absent so concurrent retries cannot create duplicates."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "On a repeated key, return the stored original order result instead of creating a new order."
+        }
+      ]
+    },
+    {
+      "id": "draft_retries_1",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.699127500003669,
+      "cost_usd": 0.01079325,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You point toward a unique request ID, which is the right general direction."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Explain that a timeout is ambiguous: the original write may have succeeded, so a retry is risky."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Say the client generates the ID once and reuses the same one on every retry."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Enforce uniqueness atomically, e.g. a unique constraint on the key in the database."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Return the stored result of the first order when a repeated key arrives."
+        }
+      ]
+    },
+    {
+      "id": "draft_retries_2",
+      "run": 0,
+      "score": 4,
+      "confidence": "medium",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.845313199999509,
+      "cost_usd": 0.01113825,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You recognized that a timeout is ambiguous and the first write may have succeeded.",
+        "You reused one operation key across retries.",
+        "You enforced uniqueness in the database and returned the existing order on a duplicate."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Say who generates the key (client) and that it is persisted with the order, e.g. a unique constraint."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Explain how concurrent duplicates are handled, e.g. a unique index with insert-or-conflict handling."
+        }
+      ]
+    },
+    {
+      "id": "draft_migration_0",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.609976699997787,
+      "cost_usd": 0.010032,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Add the new column alongside the old one so old and new app versions both work."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Keep both columns in sync during the transition, using dual writes or a trigger."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Backfill existing rows into the new column and verify the data matches."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Drop the old column only after all old app versions are retired and checks pass."
+        }
+      ]
+    },
+    {
+      "id": "draft_migration_1",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.60799939998833,
+      "cost_usd": 0.0092145,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1"
+      ],
+      "strengths": [
+        "You start with the right move: adding a new column instead of renaming in place."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Explain how old and new columns stay in sync, e.g. dual writes or a trigger."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Backfill existing rows into the new column and verify the data matches."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Drop the old column only after all old app versions are gone and checks pass."
+        }
+      ]
+    },
+    {
+      "id": "draft_migration_2",
+      "run": 0,
+      "score": 4,
+      "confidence": "medium",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.103261099997326,
+      "cost_usd": 0.0102645,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You add a new column alongside the old one instead of renaming in place.",
+        "You keep old and new values in sync while old clients still write.",
+        "You backfill, compare values, and retire the old column only once old writers are gone."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Name the sync mechanism, such as dual writes or a database trigger, and how the required constraint is handled."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Say how you would confirm old writers are gone, for example with version metrics or logs, and mention a rollback plan."
+        }
+      ]
+    },
+    {
+      "id": "draft_testing_cache_0",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.334873500003596,
+      "cost_usd": 0.01010325,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Compare the database or source price with what the UI or API returns to locate the stale layer."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Name caches that could hold the old price, such as browser, CDN, application, or search index."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Trace how the update triggers cache invalidation, and check TTL or expiry settings."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Add a regression test that updates a price and asserts the new value is served."
+        }
+      ]
+    },
+    {
+      "id": "draft_testing_cache_1",
+      "run": 0,
+      "score": 2,
+      "confidence": "medium",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 7.720031000004383,
+      "cost_usd": 0.00999075,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You start by checking whether the stored price is correct, which is a sensible first step."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Compare the stored value with what the UI or API displays to locate where they diverge."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Name the caches that could hold the old price, such as browser, CDN, or server cache."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Trace whether the update triggers cache invalidation, or whether the TTL has expired."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Add a regression test that updates a price and asserts the new value is shown."
+        }
+      ]
+    },
+    {
+      "id": "draft_testing_cache_2",
+      "run": 0,
+      "score": 4,
+      "confidence": "medium",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 7.20537169999443,
+      "cost_usd": 0.01080825,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You compare the stored value, API response and browser display to locate where staleness starts.",
+        "You trace the cache key and expiry.",
+        "You add a regression test that warms the cache, updates, then checks the next read."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Name specific caches, such as CDN, server, or browser, and how you would check each."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Explain how the update triggers invalidation, and check TTL or purge events in logs."
+        }
+      ]
+    },
+    {
+      "id": "draft_explain_bug_0",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 6.831412400002591,
+      "cost_usd": 0.0104745,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Plainly state what the delay means for the customer, such as the order not yet being confirmed."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Say what you know (e.g. the order is delayed) versus what you don't (the cause or timing)."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Offer a concrete next step, like checking order status or contacting support."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Give a realistic time for the next update instead of a guaranteed fix time."
+        }
+      ]
+    },
+    {
+      "id": "draft_explain_bug_1",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 6.5173437999910675,
+      "cost_usd": 0.01072575,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You acknowledge the confirmation is delayed rather than hiding it."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Explain plainly what the delay means for the customer, such as the order not yet being confirmed."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "State what is known (order received, confirmation pending) versus what is still unknown, like the cause or timing."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Offer a useful next step, such as checking order status or contacting support."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Give a realistic time for the next update without promising a resolution."
+        }
+      ]
+    },
+    {
+      "id": "draft_explain_bug_2",
+      "run": 0,
+      "score": 4,
+      "confidence": "medium",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.4128824999934295,
+      "cost_usd": 0.010204499999999998,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You state the delay plainly without jargon.",
+        "You admit what is unknown instead of guessing at the order status.",
+        "You give a concrete next action and a firm update time that does not promise a resolution."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Explain what the delay means for the customer, such as whether they might be charged or the order might not ship."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Name what is known, such as the order was received or payment status, alongside the uncertainty."
+        }
+      ]
+    },
+    {
+      "id": "draft_handover_0",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.666276899995864,
+      "cost_usd": 0.011247,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You recognize the handoff involves communicating something to the teammate."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Describe the observed symptom and who or what is impacted."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Provide concrete steps, environment, and data needed to reproduce the bug."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Summarize evidence gathered and which explanations you already ruled out, and why."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Name one specific next check, such as a log to inspect or a test to run."
+        }
+      ]
+    },
+    {
+      "id": "draft_handover_1",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.556587699989905,
+      "cost_usd": 0.009844499999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You would share the actual error and a screenshot, which gives the teammate some concrete evidence."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Describe the symptom in words and who or what is affected (impact)."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "List exact steps, environment, and inputs to reproduce the bug."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Summarize what you checked, what you found, and which causes you ruled out."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Name one specific next check, such as a log to inspect or a test to run."
+        }
+      ]
+    },
+    {
+      "id": "draft_handover_2",
+      "run": 0,
+      "score": 3,
+      "confidence": "medium",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 8.993178099990473,
+      "cost_usd": 0.0172245,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s4"
+      ],
+      "strengths": [
+        "You stated a clear, specific symptom: checkout fails for carts with one discounted item.",
+        "You gave concrete reproduction steps using a test cart and sample code.",
+        "You ended with a specific next check: comparing the totals sent to validation."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Name causes already ruled out, such as payment provider or cart size, and how you ruled them out."
+        },
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "State the impact explicitly, such as how many users are affected and how severe it is."
+        }
+      ]
+    },
+    {
+      "id": "draft_tradeoff_0",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.249555799993686,
+      "cost_usd": 0.011036999999999998,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Explain what users would experience, such as outages or errors, if reliability work is cut."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Compare options like shipping on time, delaying, or shipping a reduced scope, with costs of each."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "State what is unknown, such as the likelihood of failures or how long the fixes will take."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Recommend one option and justify it with user and business impact."
+        }
+      ]
+    },
+    {
+      "id": "draft_tradeoff_1",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.336590999999316,
+      "cost_usd": 0.010958250000000001,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You identified that a delay allows more testing, which hints at the trade-off."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Explain what users would experience if bugs ship, such as crashes, lost data, or lost trust."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Compare options such as shipping on time, delaying, or shipping a reduced scope, with costs of each."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "State what is unknown, such as how many bugs remain or how long extra testing takes."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Recommend one option and justify it with user impact and business risk."
+        }
+      ]
+    },
+    {
+      "id": "draft_tradeoff_2",
+      "run": 0,
+      "score": 4,
+      "confidence": "medium",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 6.398718299999018,
+      "cost_usd": 0.010999499999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You framed the risk as failed checkouts, a plain user impact.",
+        "You offered two concrete options: wait a day or release to staff only.",
+        "You admitted the unknown failure frequency and still gave a clear recommendation."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Explain why the staff trial beats waiting, such as the date or cost trade-off."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Say how monitoring would reduce the uncertainty and what result would change the plan."
+        }
+      ]
+    },
+    {
+      "id": "draft_feedback_0",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.783669399999781,
+      "cost_usd": 0.009882,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Name the specific feedback you received, such as a code review comment on naming or tests."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Explain how you reacted and what you decided to do after hearing the feedback."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Describe a concrete change you made to your code or process."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Say how you verified the change worked, such as a follow-up review or passing tests."
+        }
+      ]
+    },
+    {
+      "id": "draft_feedback_1",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.538135599999805,
+      "cost_usd": 0.00912075,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1"
+      ],
+      "strengths": [
+        "You identified the feedback: improving your tests."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Explain what you actually did in response, not just that you tried."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Name a concrete change, such as adding edge-case tests or mocking dependencies."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Say how you verified improvement, such as coverage, fewer bugs, or reviewer approval."
+        }
+      ]
+    },
+    {
+      "id": "draft_feedback_2",
+      "run": 0,
+      "score": 4,
+      "confidence": "medium",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.694611200000509,
+      "cost_usd": 0.0100995,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You named specific feedback: your total test missed zero amounts.",
+        "You reproduced the error against the old code before fixing it.",
+        "You confirmed the result by verifying the fix with your reviewer."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Name the exact boundary cases added and the code or test change, not just 'boundary cases'."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "State the concrete verification outcome, such as the tests passing, and what the reviewer confirmed."
+        }
+      ]
+    },
+    {
+      "id": "draft_ownership_0",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.0190234999899985,
+      "cost_usd": 0.010628249999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Name the specific commitment, its deadline, and why it was at risk."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Tell stakeholders about the risk early instead of staying silent."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Propose reduced scope, a new date, or ask for help."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Describe the outcome and what you would do differently next time."
+        }
+      ]
+    },
+    {
+      "id": "draft_ownership_1",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.533330000005662,
+      "cost_usd": 0.009732000000000001,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s2"
+      ],
+      "strengths": [
+        "You informed your lead about the possible delay instead of staying silent."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Name the specific commitment, deadline, and what put it at risk."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Describe how you negotiated reduced scope, a new date, or extra help."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Explain the outcome and what you would do differently next time."
+        }
+      ]
+    },
+    {
+      "id": "draft_ownership_2",
+      "run": 0,
+      "score": 3,
+      "confidence": "medium",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.343561600006069,
+      "cost_usd": 0.0110595,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You named the risk: a slipped dependency threatened the demo.",
+        "You warned the team before the deadline and agreed a reduced-scope demo.",
+        "You closed with a concrete lesson: check dependency dates at planning."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "State the original commitment and the impact of the slip, such as what was due and who relied on it."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Explain how you communicated, to whom, and why two days was early enough, or whether earlier was possible."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Describe the options you weighed, what was cut, and how stakeholders reacted."
+        }
+      ]
+    },
+    {
+      "id": "draft_leadership_0",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.227727000004961,
+      "cost_usd": 0.009957,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Describe the situation and what each person or group needed that conflicted."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Show how you asked others for their views and what you learned from them."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Explain how you influenced the group without authority and how the decision was reached."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Share the result, what went well, and what you would do differently."
+        }
+      ]
+    },
+    {
+      "id": "draft_leadership_1",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.160025099990889,
+      "cost_usd": 0.009420749999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s2"
+      ],
+      "strengths": [
+        "You sought input from more than one teammate before deciding."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Explain what each teammate needed and why the needs conflicted, plus the situation and decision at stake."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Describe how you influenced the group without authority and how the final decision was reached."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Share the outcome, what worked, and what you would do differently or what trade-offs remained."
+        }
+      ]
+    },
+    {
+      "id": "draft_leadership_2",
+      "run": 0,
+      "score": 3,
+      "confidence": "medium",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 6.20543029998953,
+      "cost_usd": 0.01082325,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You named the two competing needs: quick demo versus rewrite.",
+        "You proposed a prototype as a way to compare options.",
+        "You acknowledged a limitation, that cleanup remained."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Show whose views you sought and what each person's concerns were, beyond 'gathered constraints'."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Explain how you got the group to agree without authority and how the final choice was made."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Reflect on what you'd do differently and how the leftover cleanup was handled."
+        }
+      ]
+    },
+    {
+      "id": "draft_ambiguity_0",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.182258999993792,
+      "cost_usd": 0.010016999999999998,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Ask which page or user journey feels slow and who is affected before touching code."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Ask the teammate for concrete examples, like a slow action, device, or a report."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Agree on a measurable target, such as load time under 2 seconds."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Measure current performance first so you can verify any improvement after changes."
+        }
+      ]
+    },
+    {
+      "id": "draft_ambiguity_1",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 3.9787195999961114,
+      "cost_usd": 0.010152,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You start by asking which page is slow, so you don't assume the problem."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Ask which user journey or step is affected, who experiences it, and on what devices or networks."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Ask for concrete examples such as URLs, reproduction steps, screenshots, or reports of slow loads."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Agree on a measurable target, such as a load time or a Core Web Vitals threshold."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Measure a baseline with profiling or performance tools before changing any code."
+        }
+      ]
+    },
+    {
+      "id": "draft_ambiguity_2",
+      "run": 0,
+      "score": 4,
+      "confidence": "medium",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.087446199991973,
+      "cost_usd": 0.010827,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You asked a user to demonstrate the slow step and name their device.",
+        "You proposed a concrete target: two seconds for most mobile users.",
+        "You measured current load times before changing anything."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Ask for specific examples such as page URLs, user reports, or when the slowness occurs."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Name the tools and metrics for the baseline, e.g. Lighthouse, LCP, or p75 load time."
+        }
+      ]
+    },
+    {
+      "id": "draft_changing_requirements_0",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.266584500001045,
+      "cost_usd": 0.010901999999999998,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "List which feature assumptions need connectivity, such as live fetches, server validation, or immediate consistency."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Define which actions must work offline, such as read, create, or edit, and what is queued for sync."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Explain conflict handling like timestamps, versioning, or merge/user prompts, plus retry and recovery on failed sync."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Propose a small prototype, such as offline-caching one screen, and a reduced scope for the first release."
+        }
+      ]
+    },
+    {
+      "id": "draft_changing_requirements_1",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.156063799993717,
+      "cost_usd": 0.010384500000000001,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s2"
+      ],
+      "strengths": [
+        "You start by scoping which pages need offline support, a relevant first step."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Name existing assumptions that need connectivity, such as live API calls, server validation, or auth refresh."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Specify which operations must work offline (read, create, edit) and what data is cached."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Explain how sync conflicts are detected and resolved, and how failed syncs recover."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Propose a small prototype, such as one page with offline caching, and a revised scope."
+        }
+      ]
+    },
+    {
+      "id": "draft_changing_requirements_2",
+      "run": 0,
+      "score": 4,
+      "confidence": "medium",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.779418000005535,
+      "cost_usd": 0.0103095,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You named a concrete connectivity assumption: the form needs a live save.",
+        "You separated read-only needs from edit needs before building anything.",
+        "You proposed a prototype and a fallback scope of read-only offline access."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Explain how conflicts get detected (versions or timestamps) and how failed syncs recover, such as retries or user prompts."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "List which specific operations must work offline and how users see pending or unsynced state."
+        }
+      ]
+    }
+  ]
+}

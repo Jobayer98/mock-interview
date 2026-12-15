@@ -17,7 +17,7 @@ def _minimize(value):
     if isinstance(value, str):
         return redact_answer(value)
     if isinstance(value, dict):
-        return {k: _minimize(v) for k, v in value.items()}
+        return {k: v if k in {"session_id", "answer_revision"} else _minimize(v) for k, v in value.items()}
     if isinstance(value, list):
         return [_minimize(item) for item in value]
     return value
@@ -61,6 +61,12 @@ def read_session(path: Path) -> dict:
 
 
 def save_completion(result: dict, folder: Path, *, timing: dict | None = None) -> Path:
+    if not isinstance(result.get("questions"), list) or type(result.get("ended_early")) is not bool:
+        raise ValueError("Invalid completion")
+    for sequence, event in enumerate(result.get("events", []), 1):
+        if (event.get("seq") != sequence or event.get("type") not in {"candidate", "interviewer", "phase_started"}
+                or not isinstance(event.get("t"), (int, float))):
+            raise ValueError("Invalid event")
     result = _minimize(result)
     path = session_path(folder, result["session_id"])
     data = {"session": result, "report_status": "suppressed" if result["ended_reason"] == "crisis" else "pending"}
@@ -80,15 +86,32 @@ def generate_report(path: Path) -> dict | None:
         return None
     if data["report_status"] == "ready":
         return data["scorecard"]
-    card = build_scorecard(data["session"])
+    from .report.review import reviewed
+    card = build_scorecard(reviewed(data))
     atomic_write(path, dict(data, report_status="ready", scorecard=card))
     return card
 
 
 def delete_session(folder: Path, session_id: str) -> None:
     path = session_path(folder, session_id)
-    read_session(path)
-    path.unlink()
+    active = folder / "active" / path.name
+    if path.exists():
+        read_session(path)
+    elif not active.exists():
+        raise FileNotFoundError("Unknown session")
+    if active.exists():
+        read_checkpoint(active)
+        active.unlink()
+    path.unlink(missing_ok=True)
+
+
+def read_checkpoint(path: Path) -> dict:
+    if path.is_symlink() or path.parent.is_symlink():
+        raise ValueError("Invalid checkpoint path")
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if data["state"]["session_id"] != path.stem or data["response"]["session_id"] != path.stem:
+        raise ValueError("Checkpoint ID mismatch")
+    return data
 
 
 def purge_expired(folder: Path, days: int, *, now: float | None = None) -> int:
@@ -97,14 +120,18 @@ def purge_expired(folder: Path, days: int, *, now: float | None = None) -> int:
         raise ValueError("Retention must be at least one day")
     cutoff = (time.time() if now is None else now) - days * 86400
     count = 0
-    for path in folder.glob("*.json"):
-        if not re.fullmatch("[0-9a-f]{32}", path.stem) or path.is_symlink():
+    for directory in (folder, folder / "active"):
+        if directory.is_symlink():
             continue
-        try:
-            started = read_session(path)["session"]["started_at"]
-        except (KeyError, ValueError, TypeError):
-            continue
-        if type(started) in (int, float) and 0 < started <= cutoff:
-            path.unlink()
-            count += 1
+        for path in directory.glob("*.json"):
+            if not re.fullmatch("[0-9a-f]{32}", path.stem) or path.is_symlink():
+                continue
+            try:
+                state = read_session(path)["session"] if directory == folder else read_checkpoint(path)["state"]
+                started = state["started_at"]
+            except (KeyError, ValueError, TypeError, FileNotFoundError):
+                continue
+            if type(started) in (int, float) and 0 < started <= cutoff:
+                path.unlink()
+                count += 1
     return count

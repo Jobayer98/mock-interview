@@ -1,0 +1,206 @@
+# Draft content pending human review. Each row belongs to the same versioned bank.
+role: software_engineer
+level: junior
+rubric_version: junior_swe_phases/0.1-draft
+topic_keywords: {}
+questions:
+  - id: "phase_complexity"
+    type: "technical"
+    phase: "technical"
+    difficulty: "foundation"
+    topic: "complexity"
+    question: "How would you estimate the work of scanning every element of a list once?"
+    expected_signals: ["Relate work to list size","Explain linear growth","Distinguish time from extra space","Use doubling as a check"]
+    red_flags: ["A single loop always takes constant time"]
+    follow_up_hints: ["What changes as the list grows?"]
+    rubric: {1: "No relevant approach or a central misconception such as \"A single loop always takes constant time\".",2: "Partial response. Begins to address \"Relate work to list size\" but lacks a workable explanation.",3: "Coherent example or approach covering \"Relate work to list size\" and \"Explain linear growth\" with a relevant supporting detail.",4: "Grounded, complete reasoning that also addresses \"Distinguish time from extra space\" and \"Use doubling as a check\"."}
+  - id: "phase_database_indexes"
+    type: "technical"
+    phase: "technical"
+    difficulty: "standard"
+    topic: "database_indexes"
+    question: "When would you add an index to a busy orders table?"
+    expected_signals: ["Identify a frequent query","Explain the lookup benefit","Account for write or storage cost","Compare query plans with realistic data"]
+    red_flags: ["Indexes make all queries faster"]
+    follow_up_hints: ["What would you measure?"]
+    rubric: {1: "No relevant approach or a central misconception such as \"Indexes make all queries faster\".",2: "Partial response. Begins to address \"Identify a frequent query\" but lacks a workable explanation.",3: "Coherent example or approach covering \"Identify a frequent query\" and \"Explain the lookup benefit\" with a relevant supporting detail.",4: "Grounded, complete reasoning that also addresses \"Account for write or storage cost\" and \"Compare query plans with realistic data\"."}
+  - id: "phase_concurrency"
+    type: "technical"
+    phase: "technical"
+    difficulty: "stretch"
+    topic: "concurrency"
+    question: "How could two workers both sell the last available ticket?"
+    expected_signals: ["Describe separate reads and writes","Explain overlapping execution","Propose an atomic conditional update or equivalent","Explain handling of the losing request"]
+    red_flags: ["A prior availability check is sufficient"]
+    follow_up_hints: ["What if both workers start together?"]
+    rubric: {1: "No relevant approach or a central misconception such as \"A prior availability check is sufficient\".",2: "Partial response. Begins to address \"Describe separate reads and writes\" but lacks a workable explanation.",3: "Coherent example or approach covering \"Describe separate reads and writes\" and \"Explain overlapping execution\" with a relevant supporting detail.",4: "Grounded, complete reasoning that also addresses \"Propose an atomic conditional update or equivalent\" and \"Explain handling of the losing request\"."}
+  - id: "phase_processes"
+    type: "technical"
+    phase: "technical"
+    difficulty: "foundation"
+    topic: "processes"
+    question: "How would you find out why a local development server cannot bind its port?"
+    expected_signals: ["Read the specific error","Check the requested address and port","Identify an existing listener with an appropriate tool","Choose a safe change and verify startup"]
+    red_flags: ["Stop unrelated processes without checking"]
+    follow_up_hints: ["Which observation would confirm your explanation?"]
+    rubric: {1: "No relevant approach or a central misconception such as \"Stop unrelated processes without checking\".",2: "Partial response. Begins to address \"Read the specific error\" but lacks a workable explanation.",3: "Coherent example or approach covering \"Read the specific error\" and \"Check the requested address and port\" with a relevant supporting detail.",4: "Grounded, complete reasoning that also addresses \"Identify an existing listener with an appropriate tool\" and \"Choose a safe change and verify startup\"."}
+  - id: "phase_authorization"
+    type: "technical"
+    phase: "technical"
+    difficulty: "standard"
+    topic: "authorization"
+    question: "How would you keep an invoice visible only to its owner?"
+    expected_signals: ["Identify the authenticated requester","Check ownership on the server","Deny by default","Test access using a second account"]
+    red_flags: ["Hiding a link controls access"]
+    follow_up_hints: ["How would you check your design?"]
+    rubric: {1: "No relevant approach or a central misconception such as \"Hiding a link controls access\".",2: "Partial response. Begins to address \"Identify the authenticated requester\" but lacks a workable explanation.",3: "Coherent example or approach covering \"Identify the authenticated requester\" and \"Check ownership on the server\" with a relevant supporting detail.",4: "Grounded, complete reasoning that also addresses \"Deny by default\" and \"Test access using a second account\"."}
+  - id: "phase_duplicates"
+    type: "technical"
+    phase: "problem_solving"
+    difficulty: "foundation"
+    topic: "duplicates"
+    question: "How would you find repeated names in a list of attendees?"
+    expected_signals: ["Clarify what counts as a match","Track previously seen names","Avoid reporting a repeat twice","Test case and spacing variations"]
+    red_flags: ["Assume identical names always identify the same person"]
+    follow_up_hints: ["How would you handle three occurrences?"]
+    rubric: {1: "No relevant approach or a central misconception such as \"Assume identical names always identify the same person\".",2: "Partial response. Begins to address \"Clarify what counts as a match\" but lacks a workable explanation.",3: "Coherent example or approach covering \"Clarify what counts as a match\" and \"Track previously seen names\" with a relevant supporting detail.",4: "Grounded, complete reasoning that also addresses \"Avoid reporting a repeat twice\" and \"Test case and spacing variations\"."}
+  - id: "phase_pagination"
+    type: "technical"
+    phase: "problem_solving"
+    difficulty: "standard"
+    topic: "pagination"
+    question: "How would you divide a large list of search results into predictable pages?"
+    expected_signals: ["Select a page size","Define a stable order with tie breaking","Explain a page boundary or cursor","Consider inserts between requests"]
+    red_flags: ["Unordered results remain stable"]
+    follow_up_hints: ["What if two items have equal rank?"]
+    rubric: {1: "No relevant approach or a central misconception such as \"Unordered results remain stable\".",2: "Partial response. Begins to address \"Select a page size\" but lacks a workable explanation.",3: "Coherent example or approach covering \"Select a page size\" and \"Define a stable order with tie breaking\" with a relevant supporting detail.",4: "Grounded, complete reasoning that also addresses \"Explain a page boundary or cursor\" and \"Consider inserts between requests\"."}
+  - id: "phase_large_files"
+    type: "technical"
+    phase: "problem_solving"
+    difficulty: "stretch"
+    topic: "large_files"
+    question: "How would you count unique visitors in a log larger than memory?"
+    expected_signals: ["Clarify the visitor identifier and time window","Read incrementally","Bound distinct key storage by partitioning or external sorting","Explain how duplicates across chunks are handled"]
+    red_flags: ["Sum per-chunk unique counts without reconciliation"]
+    follow_up_hints: ["What limits the size of your working set?"]
+    rubric: {1: "No relevant approach or a central misconception such as \"Sum per-chunk unique counts without reconciliation\".",2: "Partial response. Begins to address \"Clarify the visitor identifier and time window\" but lacks a workable explanation.",3: "Coherent example or approach covering \"Clarify the visitor identifier and time window\" and \"Read incrementally\" with a relevant supporting detail.",4: "Grounded, complete reasoning that also addresses \"Bound distinct key storage by partitioning or external sorting\" and \"Explain how duplicates across chunks are handled\"."}
+  - id: "phase_debugging"
+    type: "technical"
+    phase: "practical"
+    difficulty: "foundation"
+    topic: "debugging"
+    question: "What would you do first if a form silently failed to save?"
+    expected_signals: ["Reproduce with safe sample data","Observe the request and response","Locate the failing layer","Confirm persistence with a fresh read"]
+    red_flags: ["A success message proves persistence"]
+    follow_up_hints: ["What would you look at next?"]
+    rubric: {1: "No relevant approach or a central misconception such as \"A success message proves persistence\".",2: "Partial response. Begins to address \"Reproduce with safe sample data\" but lacks a workable explanation.",3: "Coherent example or approach covering \"Reproduce with safe sample data\" and \"Observe the request and response\" with a relevant supporting detail.",4: "Grounded, complete reasoning that also addresses \"Locate the failing layer\" and \"Confirm persistence with a fresh read\"."}
+  - id: "phase_retries"
+    type: "technical"
+    phase: "practical"
+    difficulty: "standard"
+    topic: "retries"
+    question: "How would you prevent a retry from creating a second order?"
+    expected_signals: ["Recognize an ambiguous timeout","Reuse a stable operation identifier","Enforce uniqueness atomically","Return the earlier result on repeat"]
+    red_flags: ["A timeout means the original write failed"]
+    follow_up_hints: ["What if the first attempt actually worked?"]
+    rubric: {1: "No relevant approach or a central misconception such as \"A timeout means the original write failed\".",2: "Partial response. Begins to address \"Recognize an ambiguous timeout\" but lacks a workable explanation.",3: "Coherent example or approach covering \"Recognize an ambiguous timeout\" and \"Reuse a stable operation identifier\" with a relevant supporting detail.",4: "Grounded, complete reasoning that also addresses \"Enforce uniqueness atomically\" and \"Return the earlier result on repeat\"."}
+  - id: "phase_migration"
+    type: "technical"
+    phase: "practical"
+    difficulty: "stretch"
+    topic: "migration"
+    question: "How would you rename a required database column while old app versions are still active?"
+    expected_signals: ["Introduce a compatible transitional schema","Keep both representations consistent","Backfill and check existing rows","Retire old usage only after verification"]
+    red_flags: ["Rename immediately before deploying readers"]
+    follow_up_hints: ["How would you decide when the change is safe?"]
+    rubric: {1: "No relevant approach or a central misconception such as \"Rename immediately before deploying readers\".",2: "Partial response. Begins to address \"Introduce a compatible transitional schema\" but lacks a workable explanation.",3: "Coherent example or approach covering \"Introduce a compatible transitional schema\" and \"Keep both representations consistent\" with a relevant supporting detail.",4: "Grounded, complete reasoning that also addresses \"Backfill and check existing rows\" and \"Retire old usage only after verification\"."}
+  - id: "phase_testing_cache"
+    type: "technical"
+    phase: "practical"
+    difficulty: "standard"
+    topic: "testing_cache"
+    question: "How would you investigate a product price that stays stale after an update?"
+    expected_signals: ["Compare the source and displayed values","Identify relevant caches","Trace invalidation or expiry","Add a regression test for updates"]
+    red_flags: ["Refresh the page as the only fix"]
+    follow_up_hints: ["How would you reproduce this reliably?"]
+    rubric: {1: "No relevant approach or a central misconception such as \"Refresh the page as the only fix\".",2: "Partial response. Begins to address \"Compare the source and displayed values\" but lacks a workable explanation.",3: "Coherent example or approach covering \"Compare the source and displayed values\" and \"Identify relevant caches\" with a relevant supporting detail.",4: "Grounded, complete reasoning that also addresses \"Trace invalidation or expiry\" and \"Add a regression test for updates\"."}
+  - id: "phase_explain_bug"
+    type: "behavioral"
+    phase: "communication"
+    difficulty: "foundation"
+    topic: "explain_bug"
+    question: "How would you explain a delayed order confirmation to a customer?"
+    expected_signals: ["Describe impact plainly","Separate known facts from uncertainty","Give a useful next action","Set a realistic update expectation"]
+    red_flags: ["Promise a resolution time without evidence"]
+    follow_up_hints: ["What would the customer need to know now?"]
+    rubric: {1: "No relevant approach or a central misconception such as \"Promise a resolution time without evidence\".",2: "Partial response. Begins to address \"Describe impact plainly\" but lacks a workable explanation.",3: "Coherent example or approach covering \"Describe impact plainly\" and \"Separate known facts from uncertainty\" with a relevant supporting detail.",4: "Grounded, complete reasoning that also addresses \"Give a useful next action\" and \"Set a realistic update expectation\"."}
+  - id: "phase_handover"
+    type: "behavioral"
+    phase: "communication"
+    difficulty: "standard"
+    topic: "handover"
+    question: "How would you hand an unfinished bug investigation to a teammate?"
+    expected_signals: ["State the symptom and impact","Give reproducible steps","Summarize evidence and rejected explanations","Identify a specific next check"]
+    red_flags: ["List guesses as confirmed causes"]
+    follow_up_hints: ["How could they pick up where you stopped?"]
+    rubric: {1: "No relevant approach or a central misconception such as \"List guesses as confirmed causes\".",2: "Partial response. Begins to address \"State the symptom and impact\" but lacks a workable explanation.",3: "Coherent example or approach covering \"State the symptom and impact\" and \"Give reproducible steps\" with a relevant supporting detail.",4: "Grounded, complete reasoning that also addresses \"Summarize evidence and rejected explanations\" and \"Identify a specific next check\"."}
+  - id: "phase_tradeoff"
+    type: "behavioral"
+    phase: "communication"
+    difficulty: "stretch"
+    topic: "tradeoff"
+    question: "How would you explain a reliability versus release date trade-off to a nontechnical lead?"
+    expected_signals: ["Frame the decision in user impact","Compare feasible options","Make uncertainty explicit","Offer a justified recommendation"]
+    red_flags: ["Use jargon without explaining consequences"]
+    follow_up_hints: ["What fact would change your recommendation?"]
+    rubric: {1: "No relevant approach or a central misconception such as \"Use jargon without explaining consequences\".",2: "Partial response. Begins to address \"Frame the decision in user impact\" but lacks a workable explanation.",3: "Coherent example or approach covering \"Frame the decision in user impact\" and \"Compare feasible options\" with a relevant supporting detail.",4: "Grounded, complete reasoning that also addresses \"Make uncertainty explicit\" and \"Offer a justified recommendation\"."}
+  - id: "phase_feedback"
+    type: "behavioral"
+    phase: "behavioral"
+    difficulty: "foundation"
+    topic: "feedback"
+    question: "Tell me about a change you made after receiving feedback."
+    expected_signals: ["Describe specific feedback","Describe your own response","Give a concrete change","Explain how you checked the result"]
+    red_flags: ["Discuss only what others should change"]
+    follow_up_hints: ["What was different afterward?"]
+    rubric: {1: "No relevant approach or a central misconception such as \"Discuss only what others should change\".",2: "Partial response. Begins to address \"Describe specific feedback\" but lacks a workable explanation.",3: "Coherent example or approach covering \"Describe specific feedback\" and \"Describe your own response\" with a relevant supporting detail.",4: "Grounded, complete reasoning that also addresses \"Give a concrete change\" and \"Explain how you checked the result\"."}
+  - id: "phase_ownership"
+    type: "behavioral"
+    phase: "behavioral"
+    difficulty: "standard"
+    topic: "ownership"
+    question: "Tell me how you handled a commitment you were at risk of missing."
+    expected_signals: ["Identify the commitment and risk","Communicate early","Negotiate scope or support","Reflect on the result"]
+    red_flags: ["Hide the risk until the deadline"]
+    follow_up_hints: ["How did others respond?"]
+    rubric: {1: "No relevant approach or a central misconception such as \"Hide the risk until the deadline\".",2: "Partial response. Begins to address \"Identify the commitment and risk\" but lacks a workable explanation.",3: "Coherent example or approach covering \"Identify the commitment and risk\" and \"Communicate early\" with a relevant supporting detail.",4: "Grounded, complete reasoning that also addresses \"Negotiate scope or support\" and \"Reflect on the result\"."}
+  - id: "phase_leadership"
+    type: "behavioral"
+    phase: "behavioral"
+    difficulty: "stretch"
+    topic: "leadership"
+    question: "Tell me about a time you helped a group make a difficult decision without formal authority."
+    expected_signals: ["Explain the competing needs","Seek different perspectives","Describe your influence and decision process","Reflect on the outcome and limitations"]
+    red_flags: ["Claim sole credit without explaining the contribution"]
+    follow_up_hints: ["Whose input changed the decision?"]
+    rubric: {1: "No relevant approach or a central misconception such as \"Claim sole credit without explaining the contribution\".",2: "Partial response. Begins to address \"Explain the competing needs\" but lacks a workable explanation.",3: "Coherent example or approach covering \"Explain the competing needs\" and \"Seek different perspectives\" with a relevant supporting detail.",4: "Grounded, complete reasoning that also addresses \"Describe your influence and decision process\" and \"Reflect on the outcome and limitations\"."}
+  - id: "phase_ambiguity"
+    type: "behavioral"
+    phase: "adaptability"
+    difficulty: "foundation"
+    topic: "ambiguity"
+    question: "A teammate asks you to make a page faster. How would you clarify the request?"
+    expected_signals: ["Identify the affected user journey","Ask for concrete examples","Agree on a measurable target","Establish a baseline before changing code"]
+    red_flags: ["Start optimizing without identifying a problem"]
+    follow_up_hints: ["What would success look like?"]
+    rubric: {1: "No relevant approach or a central misconception such as \"Start optimizing without identifying a problem\".",2: "Partial response. Begins to address \"Identify the affected user journey\" but lacks a workable explanation.",3: "Coherent example or approach covering \"Identify the affected user journey\" and \"Ask for concrete examples\" with a relevant supporting detail.",4: "Grounded, complete reasoning that also addresses \"Agree on a measurable target\" and \"Establish a baseline before changing code\"."}
+  - id: "phase_changing_requirements"
+    type: "behavioral"
+    phase: "adaptability"
+    difficulty: "stretch"
+    topic: "changing_requirements"
+    question: "Your team now needs offline support halfway through a feature. How would you revisit your assumptions?"
+    expected_signals: ["Identify assumptions requiring connectivity","Clarify offline operations","Consider conflicts and recovery","Propose a small experiment and revised scope"]
+    red_flags: ["Assume offline edits can always overwrite remote data"]
+    follow_up_hints: ["What would you investigate first?"]
+    rubric: {1: "No relevant approach or a central misconception such as \"Assume offline edits can always overwrite remote data\".",2: "Partial response. Begins to address \"Identify assumptions requiring connectivity\" but lacks a workable explanation.",3: "Coherent example or approach covering \"Identify assumptions requiring connectivity\" and \"Clarify offline operations\" with a relevant supporting detail.",4: "Grounded, complete reasoning that also addresses \"Consider conflicts and recovery\" and \"Propose a small experiment and revised scope\"."}

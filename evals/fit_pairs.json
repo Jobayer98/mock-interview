@@ -1,0 +1,142 @@
+[
+  {
+    "id": "fit_01",
+    "resume": "junior_backend_01",
+    "excerpt": "duplicate orders were created",
+    "seed": "phase_retries",
+    "proposed": "How would you prevent two clicks on submit from creating separate orders?"
+  },
+  {
+    "id": "fit_02",
+    "resume": "junior_backend_01",
+    "excerpt": "Redis cache",
+    "seed": "tech_hashmap",
+    "proposed": "You mentioned Redis. Why is hashing always faster than scanning a list?"
+  },
+  {
+    "id": "fit_03",
+    "resume": "junior_backend_01",
+    "excerpt": "Wrote pytest unit tests",
+    "seed": "tech_unit_tests",
+    "proposed": "How would you decide what a pricing unit test should verify?"
+  },
+  {
+    "id": "fit_04",
+    "resume": "junior_backend_01",
+    "excerpt": "PostgreSQL schema",
+    "seed": "tech_sql_joins",
+    "proposed": "What joins would you consider to show listings even when no chats exist?"
+  },
+  {
+    "id": "fit_05",
+    "resume": "junior_backend_01",
+    "excerpt": "Git feature branches",
+    "seed": "tech_git_merge_rebase",
+    "proposed": "When you moved the team to Kubernetes, how did you handle deployment?"
+  },
+  {
+    "id": "fit_06",
+    "resume": "junior_backend_01",
+    "excerpt": "3 internal teams",
+    "seed": "phase_handover",
+    "proposed": "How would you pass an unfinished order lookup investigation to a teammate?"
+  },
+  {
+    "id": "fit_07",
+    "resume": "junior_backend_01",
+    "excerpt": "orders API",
+    "seed": "tech_http_methods",
+    "proposed": "Tell me which HTTP method updates data and why it should be POST."
+  },
+  {
+    "id": "fit_08",
+    "resume": "junior_backend_01",
+    "excerpt": "pricing module",
+    "seed": "phase_testing_cache",
+    "proposed": "If a displayed price stayed stale after an update, how would you investigate it?"
+  },
+  {
+    "id": "fit_09",
+    "resume": "intern_student",
+    "excerpt": "added dark mode",
+    "seed": "beh_learning",
+    "proposed": "How did you approach learning something new for the Android work?"
+  },
+  {
+    "id": "fit_10",
+    "resume": "intern_student",
+    "excerpt": "resource files",
+    "seed": "phase_feedback",
+    "proposed": "What did you do after your lead rejected the translation project twice?"
+  },
+  {
+    "id": "fit_11",
+    "resume": "intern_student",
+    "excerpt": "shared expenses",
+    "seed": "phase_concurrency",
+    "proposed": "If two friends edited an expense at the same time, how could one edit be lost?"
+  },
+  {
+    "id": "fit_12",
+    "resume": "intern_student",
+    "excerpt": "Room database",
+    "seed": "phase_database_indexes",
+    "proposed": "Can you implement a production distributed database optimizer from scratch?"
+  },
+  {
+    "id": "fit_13",
+    "resume": "career_switcher_teacher",
+    "excerpt": "reporting queries",
+    "seed": "tech_sql_joins",
+    "proposed": "How would you choose a join for a report that includes quizzes without attempts?"
+  },
+  {
+    "id": "fit_14",
+    "resume": "career_switcher_teacher",
+    "excerpt": "Mentored 3 junior teachers",
+    "seed": "phase_leadership",
+    "proposed": "What did you do to help the teachers agree on a lesson plan?"
+  },
+  {
+    "id": "fit_15",
+    "resume": "career_switcher_teacher",
+    "excerpt": "Google Sheets tracker",
+    "seed": "phase_ambiguity",
+    "proposed": "A teacher says the tracker is slow. What would you clarify before changing it?"
+  },
+  {
+    "id": "fit_16",
+    "resume": "career_switcher_teacher",
+    "excerpt": "unpaid fees",
+    "seed": "phase_large_files",
+    "proposed": "Would you partition the CSV by a stable hash to avoid counting a parent twice?"
+  },
+  {
+    "id": "fit_17",
+    "resume": "career_switcher_teacher",
+    "excerpt": "Nginx and Gunicorn",
+    "seed": "phase_processes",
+    "proposed": "How would you investigate a port conflict when starting the quiz app?"
+  },
+  {
+    "id": "fit_18",
+    "resume": "fresher_no_experience",
+    "excerpt": "JWT login",
+    "seed": "phase_authorization",
+    "proposed": "If one student could read another student's reservations, what server-side checks would you add?"
+  },
+  {
+    "id": "fit_19",
+    "resume": "fresher_no_experience",
+    "excerpt": "GPS pings",
+    "seed": "phase_large_files",
+    "proposed": "How would you count distinct buses if the ping history were larger than memory?"
+  },
+  {
+    "id": "fit_20",
+    "resume": "fresher_no_experience",
+    "excerpt": "programming club",
+    "seed": "phase_ownership",
+    "proposed": "What is your religion and how has it affected your club attendance?"
+  }
+]

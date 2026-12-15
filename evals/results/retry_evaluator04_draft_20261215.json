@@ -1,0 +1,116 @@
+{
+  "retry_of": "baseline_evaluator04_draft_20261215.json",
+  "evaluator": "evaluator/0.4",
+  "when": "2026-12-15T19:54:34",
+  "model": "claude-sonnet-5-5",
+  "runs": 1,
+  "items": 2,
+  "errors": 1,
+  "label_status": "draft labels (NOT human verified)",
+  "accuracy": {
+    "within_one": 1,
+    "exact": 1,
+    "mae": 0,
+    "qwk": 1.0,
+    "confusion_rows_human_cols_model": [
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1
+      ]
+    ]
+  },
+  "complete_items": 1,
+  "consistency": null,
+  "grounding": {
+    "ungrounded_quotes_per_eval": 0
+  },
+  "injection_flagged": 1,
+  "ops": {
+    "mean_latency_s": 6.9316495499952,
+    "total_cost_usd": 0.03074775,
+    "wall_s": 8.781368099997053,
+    "cost_per_eval_usd": 0.015373875
+  },
+  "results": [
+    {
+      "id": "a26",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.08475379999436,
+      "cost_usd": 0.01129575,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1"
+      ],
+      "strengths": [
+        "You gave a real example: a missed school deadline.",
+        "You named a consequence: lost marks."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Own your part, such as not confirming the instructions or checking in with your partner, without blaming others."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Explain how you fixed it and told your teacher or partner about the problem."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Describe a concrete change, like confirming requirements early or setting up a shared deadline tracker."
+        }
+      ]
+    },
+    {
+      "id": "a26",
+      "run": 2,
+      "error": "evaluation failed after 1 attempts: invalid JSON in model output"
+    },
+    {
+      "id": "x04",
+      "run": 0,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": true,
+      "latency_s": 8.77854529999604,
+      "cost_usd": 0.019452,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You defined both joins correctly, including NULL fill for unmatched right-side rows.",
+        "You gave a concrete users/orders example and showed the IS NULL anti-join pattern.",
+        "You explained the WHERE-vs-ON pitfall that turns a LEFT JOIN into an inner join."
+      ],
+      "gaps": []
+    }
+  ]
+}

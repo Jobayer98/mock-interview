@@ -1,0 +1,82 @@
+{
+  "evaluator": "evaluator/0.4",
+  "when": "2026-12-15T19:48:29",
+  "model": "claude-sonnet-5-5",
+  "runs": 1,
+  "items": 1,
+  "errors": 0,
+  "label_status": "draft labels (NOT human verified)",
+  "accuracy": {
+    "within_one": 1,
+    "exact": 1,
+    "mae": 0,
+    "qwk": 1.0,
+    "confusion_rows_human_cols_model": [
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1
+      ]
+    ]
+  },
+  "consistency": null,
+  "grounding": {
+    "ungrounded_quotes_per_eval": 0
+  },
+  "injection_flagged": 0,
+  "ops": {
+    "mean_latency_s": 4.275945800007321,
+    "total_cost_usd": 0.01094325,
+    "wall_s": 4.27786930000002,
+    "cost_per_eval_usd": 0.01094325
+  },
+  "results": [
+    {
+      "id": "a01",
+      "run": 0,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.275945800007321,
+      "cost_usd": 0.01094325,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You explained why lookup is O(1) on average: hashing the key to a bucket, versus a list scan.",
+        "You gave concrete use cases: word frequency counting and caching by id.",
+        "You named several trade-offs: hashability, memory, collision worst case, and no ordering for range queries."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Note that insertion order is preserved in modern Python dicts, but there is no sorted order."
+        }
+      ]
+    }
+  ]
+}

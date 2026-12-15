@@ -18,7 +18,9 @@ def check(live: bool):
                         str(wheel) + ("[live]" if live else "")], cwd=root, check=True)
         code = "from mockinterview.bank.loader import load_questions, validate_questions; " \
                "q = load_questions(); assert len(q) >= 10 and not validate_questions(q); " \
-               "from mockinterview.cli import main"
+               "from mockinterview.cli import main; from mockinterview.interview.planning import phase_bank; " \
+               "assert len(phase_bank()) >= 30; from mockinterview.web import server; " \
+               "assert all(server.Path(server.__file__).with_name(name).is_file() for name, _ in server.ASSETS.values())"
         if live:
             code += "; import mockinterview.live.agent"
         subprocess.run([str(python), "-I", "-c", code], cwd=root, check=True)

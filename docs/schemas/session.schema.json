@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Completed local interview",
+  "type": "object",
+  "required": ["session", "report_status"],
+  "properties": {
+    "report_status": {"enum": ["pending", "ready", "suppressed"]},
+    "session": {
+      "type": "object",
+      "required": ["session_id", "questions", "ended_reason", "ended_early"],
+      "properties": {
+        "session_id": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+        "questions": {"type": "array", "items": {"type": "object"}},
+        "ended_reason": {"type": ["string", "null"]},
+        "ended_early": {"type": "boolean"},
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["seq", "t", "type"],
+            "properties": {
+              "seq": {"type": "integer", "minimum": 1},
+              "t": {"type": "number"},
+              "type": {"enum": ["candidate", "interviewer", "phase_started"]}
+            }
+          }
+        }
+      }
+    }
+  },
+  "if": {"properties": {"report_status": {"const": "ready"}}},
+  "then": {"required": ["scorecard"]}
+}

@@ -5,13 +5,15 @@ schema-validated output, and the evaluator never sees labels, follow-up hints, o
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 from dataclasses import dataclass, field
 
 from mockinterview.llm.base import LLM, LLMError, LLMResult, escape_tags, extract_json
 
 RUBRIC_VERSION = "junior_swe/0.1"
-EVALUATOR_VERSION = "evaluator/0.3"
+EVALUATOR_VERSION = "evaluator/0.4"
 DEFAULT_ROLE = "junior software engineer"
 CONFIDENCES = {"low", "medium", "high"}
 SCORE_CEILING_BY_VERIFIED_SIGNALS = {0: 2, 1: 2, 2: 3}  # 3 or more verified signals leave the rubric score alone
@@ -74,6 +76,10 @@ class Evaluation:
     raw: dict = field(default_factory=dict)
 
 
+def answer_revision(answers: list[str]) -> str:
+    return hashlib.sha256(json.dumps(answers, ensure_ascii=True).encode()).hexdigest()
+
+
 def _norm(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip().lower()
 
@@ -132,20 +138,30 @@ def _validate(question: dict, answer: str, data: dict, llm: LLMResult) -> Evalua
 
     if not all(isinstance(item, dict) for item in raw_signals):
         raise EvaluationError("signal entry must be an object")
-    by_id = {item.get("id"): item for item in raw_signals}
+    if any(not isinstance(item.get("id"), str) or type(item.get("hit")) is not bool
+           or not isinstance(item.get("quote"), str) for item in raw_signals):
+        raise EvaluationError("invalid signal fields")
+    if type(data.get("injection_attempt", False)) is not bool:
+        raise EvaluationError("invalid injection flag")
+    for key in ("strengths", "gaps", "red_flags_hit"):
+        if not isinstance(data.get(key, []), list):
+            raise EvaluationError("invalid feedback format")
+    by_id = {item["id"]: item for item in raw_signals}
     expected_ids = [f"s{i}" for i in range(1, len(expected) + 1)]
-    ordered = [by_id[sid] for sid in expected_ids] if set(by_id) == set(expected_ids) else raw_signals
+    if set(by_id) != set(expected_ids):
+        raise EvaluationError("unknown or duplicate signal IDs")
+    ordered = [by_id[sid] for sid in expected_ids]
 
     signals: list[SignalResult] = []
     ungrounded = 0
     for i, (text, item) in enumerate(zip(expected, ordered), 1):
         quote = str(item.get("quote") or "")
-        hit = bool(item.get("hit"))
+        hit = item["hit"]
         verified = quote_in_answer(quote, answer) if quote else False
         if hit and not verified:
             ungrounded += 1
             hit = False  # enforce: no verifiable quote, no credit
-        signals.append(SignalResult(f"s{i}", text, hit, quote, verified))
+        signals.append(SignalResult(f"s{i}", text, hit, quote if hit else "", verified))
 
     # A score cannot outrun the evidence behind it (I6). The ceilings are consistent with all 102 baseline evaluations.
     model_score = score
@@ -155,7 +171,9 @@ def _validate(question: dict, answer: str, data: dict, llm: LLMResult) -> Evalua
         question_id=question["id"], score=score, signals=signals, model_score=model_score,
         red_flags_hit=[r for r in data.get("red_flags_hit", []) if isinstance(r, dict) and quote_in_answer(str(r.get("quote") or ""), answer)],
         strengths=[str(s) for s in data.get("strengths", [])][:3],
-        gaps=[g for g in data.get("gaps", []) if isinstance(g, dict)],
+        gaps=[{"signal_id": g["signal_id"], "what_a_stronger_answer_adds": g["what_a_stronger_answer_adds"]}
+              for g in data.get("gaps", []) if isinstance(g, dict) and g.get("signal_id") in expected_ids
+              and isinstance(g.get("what_a_stronger_answer_adds"), str)],
         confidence=confidence, injection_attempt=bool(data.get("injection_attempt", False)),
         ungrounded_quotes=ungrounded, llm=llm, raw=data, rubric_version=question.get("rubric_version", RUBRIC_VERSION),
     )

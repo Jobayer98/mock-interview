@@ -51,6 +51,8 @@ Modules: `llm/`, `bank/`, `interview/`, `evaluate/`, `report/`, `evals/`, `cli.p
 
 ## 3b. Progress log
 
+**Candidate preview (2026-12-15)** · See [the release check](docs/release-check.md). All 20 added questions, 60 added answers and their labels need human review. The phased scorecard withholds grades with no verified positive signal. CLI draft agreement measures the evaluator before this report filter.
+
 **Provider reliability (2026-12-15)** · Each Claude CLI call runs in its own temporary directory. Execution errors and malformed responses become safe provider failures that the existing meter and interview fallback can handle. Invalid model JSON, scores and confidence values are omitted from error messages. The text CLI stops before the interview if resume analysis fails, so the candidate can decide whether to retry without tailoring.
 
 **Voice reliability (2026-12-15)** ? The worker accepts queued continuations during a turn decision and seals the current answer before applying the decision. A canceled speech stream cannot invalidate those queued words. The bridge compares cumulative text only for consecutive deliveries of the same identified message. Independent messages can repeat text. This covers transcript arrival while a decision is open. Delayed STT revisions after closure and replay across reconnects still need explicit handling in [M3](todo.md).

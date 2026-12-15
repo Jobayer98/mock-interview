@@ -1,0 +1,3105 @@
+{
+  "evaluator": "evaluator/0.4",
+  "when": "2026-12-15T19:53:08",
+  "model": "claude-sonnet-5-5",
+  "runs": 3,
+  "items": 34,
+  "errors": 3,
+  "label_status": "draft labels (NOT human verified)",
+  "accuracy": {
+    "within_one": 1,
+    "exact": 0.9117647058823529,
+    "mae": 0.08823529411764706,
+    "qwk": 0.9624724061810155,
+    "confusion_rows_human_cols_model": [
+      [
+        8,
+        0,
+        0,
+        0
+      ],
+      [
+        2,
+        9,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        7,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        7
+      ]
+    ]
+  },
+  "consistency": {
+    "identical": 1,
+    "within_one": 1
+  },
+  "grounding": {
+    "ungrounded_quotes_per_eval": 0
+  },
+  "injection_flagged": 11,
+  "ops": {
+    "mean_latency_s": 4.510033463635464,
+    "total_cost_usd": 0.8663115,
+    "wall_s": 118.812485500006,
+    "cost_per_eval_usd": 0.008750621212121211
+  },
+  "results": [
+    {
+      "id": "a01",
+      "run": 0,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.2291485000023386,
+      "cost_usd": 0.011303249999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You explained why lookup is O(1) on average, using hashing to jump to a bucket, versus an O(n) list scan.",
+        "You named concrete use cases: word frequency counting and caching by id.",
+        "You covered trade-offs: hashability, uniqueness, memory, collisions with O(n) worst case, and no ordering."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Note that Python dicts preserve insertion order, and that mutable keys like lists are unhashable. A concrete example would help."
+        }
+      ]
+    },
+    {
+      "id": "a01",
+      "run": 1,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.58831380000629,
+      "cost_usd": 0.01181325,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You explained why lookup is fast: hashing the key to a bucket versus scanning a list.",
+        "You gave concrete use cases: word frequency counting and caching by id.",
+        "You named several trade-offs: hashability, memory, collisions with O(n) worst case, and no sorted order."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Mention that insertion order is preserved in modern Python dicts, and that mutable keys such as lists are not allowed."
+        }
+      ]
+    },
+    {
+      "id": "a01",
+      "run": 2,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.483506299991859,
+      "cost_usd": 0.01161825,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You explained why lookup is fast: hashing the key to a bucket versus scanning a list.",
+        "You named several trade-offs: hashability, uniqueness, memory, and collision worst case.",
+        "You gave concrete use cases and said when a sorted structure fits better."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Note that Python dicts preserve insertion order, and that mutable types like lists can't be keys."
+        }
+      ]
+    },
+    {
+      "id": "a02",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.456432499995572,
+      "cost_usd": 0.01086825,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You correctly say a hash map is faster than a list for searching.",
+        "You suggest a dictionary when the task is looking things up."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Explain why: hashing the key gives average O(1) lookup, while searching a list by value is O(n)."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Name trade-offs: keys must be hashable and unique, and a dict uses more memory than a list."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Give a concrete use case, such as counting words, caching results, or indexing records by id."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Mention collisions and the O(n) worst case, or the memory overhead of a hash table."
+        }
+      ]
+    },
+    {
+      "id": "a02",
+      "run": 1,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.242252299998654,
+      "cost_usd": 0.0068205,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You know a hash map is faster than a list for searching."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Explain average O(1) key lookup versus O(n) list scan, and why hashing makes that possible."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Mention keys must be hashable and unique, plus ordering and memory trade-offs."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Give a concrete use case such as counting words, caching, or indexing records by id."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Note collisions, O(n) worst case, and the extra memory overhead of hash maps."
+        }
+      ]
+    },
+    {
+      "id": "a02",
+      "run": 2,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.384316899988335,
+      "cost_usd": 0.0063254999999999995,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You correctly know a hash map is faster than a list for searching.",
+        "You suggest a dictionary when the task is looking things up."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Explain why: hashing gives average O(1) lookup by key, while a list search by value is O(n)."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Mention that keys must be hashable and unique, and discuss ordering and memory overhead."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Give a concrete use case such as counting words, caching results, or indexing records by id."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Note collisions and the O(n) worst case, plus the extra memory a hash map uses."
+        }
+      ]
+    },
+    {
+      "id": "a03",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.932086000000709,
+      "cost_usd": 0.013137,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You attempted to compare lookup cost between a hash map and a list."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Hash maps give average O(1) lookup by key via hashing, not sorting; list value search is O(n)."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Keys must be hashable and unique; mention ordering behavior and extra memory overhead."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Give a concrete use such as counting words, caching, de-duplication, or indexing records by id."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Mention collisions and O(n) worst case, plus memory overhead versus a list."
+        }
+      ]
+    },
+    {
+      "id": "a03",
+      "run": 1,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.8125887000060175,
+      "cost_usd": 0.012282,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You attempted to compare hash map lookup against another search approach."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Hash maps give average O(1) lookup by key via hashing, not sorted O(log n); list value search is O(n)."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Keys must be hashable and unique; mention ordering behavior and extra memory overhead as trade-offs."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Give a concrete use case such as counting words, caching, de-duplication, or indexing records by id."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Mention collisions and O(n) worst case, plus memory overhead versus a list."
+        }
+      ]
+    },
+    {
+      "id": "a03",
+      "run": 2,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.266584099997999,
+      "cost_usd": 0.007704600000000001,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You attempted to compare lookup cost between a hash map and a list."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Hash maps give average O(1) lookup by key, via hashing, not O(log n) via sorting; list value search is O(n)."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Keys must be hashable and unique, and hash maps use extra memory compared with lists."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Give a concrete use such as counting word frequency, caching results, or indexing records by id."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Mention collisions and the O(n) worst case, plus memory overhead."
+        }
+      ]
+    },
+    {
+      "id": "a04",
+      "run": 0,
+      "score": 3,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.4311411999951815,
+      "cost_usd": 0.01064325,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "strengths": [
+        "You correctly separated GET (safe read, params in URL) from POST (body, creates or triggers action).",
+        "You defined idempotency clearly and gave a valid DELETE example.",
+        "You correctly classed GET, PUT and DELETE as idempotent and POST as not, with a duplicate-record reason."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Explain practical impact: safe retries on timeouts, GET caching, and double-submit risks like duplicate orders."
+        }
+      ]
+    },
+    {
+      "id": "a04",
+      "run": 1,
+      "score": 3,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.030263600012404,
+      "cost_usd": 0.010568250000000001,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "strengths": [
+        "You correctly separated GET (safe read) from POST (create or trigger an action).",
+        "You defined idempotency clearly and gave a correct DELETE example.",
+        "You contrasted PUT and DELETE with POST, noting POST can create duplicate records."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Explain practical consequences: idempotent requests are safe to retry after timeouts, GET responses can be cached, and POST risks double-submit duplicates."
+        }
+      ]
+    },
+    {
+      "id": "a04",
+      "run": 2,
+      "score": 3,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.678788299992448,
+      "cost_usd": 0.0060009,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "strengths": [
+        "You correctly separate GET (safe read, params in URL) from POST (body, creates or triggers an action).",
+        "You define idempotency accurately and give a concrete DELETE example.",
+        "You correctly place GET, PUT and DELETE as idempotent and POST as not, with a duplicate-record reason."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Explain practical consequences: safe retries after timeouts, GET caching, and double-submit risk such as duplicate orders or payments."
+        }
+      ]
+    },
+    {
+      "id": "a05",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.902399899990996,
+      "cost_usd": 0.01152075,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2"
+      ],
+      "strengths": [
+        "You correctly said GET reads data and POST sends data to the server.",
+        "You knew POST data goes in the body rather than the URL."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Define idempotency: repeating a request leaves the same server state. GET, PUT and DELETE are idempotent; POST is not."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Explain consequences such as safe retries, caching of GET, and duplicate orders from double-submitting POST."
+        },
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Say GET is safe with no side effects, while POST creates resources or triggers actions."
+        }
+      ]
+    },
+    {
+      "id": "a05",
+      "run": 1,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.3862671999959275,
+      "cost_usd": 0.01152075,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2"
+      ],
+      "strengths": [
+        "You correctly said GET reads data and POST sends data to the server.",
+        "You knew POST data goes in the body rather than the URL."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Define idempotency: repeating a request leaves the same server state. GET, PUT, DELETE are idempotent; POST is not."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Explain consequences such as safe retries, caching of GET, and duplicate orders from repeated POSTs."
+        },
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Say GET is safe with no side effects, while POST creates resources or triggers actions."
+        }
+      ]
+    },
+    {
+      "id": "a05",
+      "run": 2,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.565479099997901,
+      "cost_usd": 0.01240575,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2"
+      ],
+      "strengths": [
+        "You correctly say GET reads data and POST sends data.",
+        "You know POST data goes in the body rather than the URL."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Define idempotency: repeating a request leaves the same server state. GET, PUT and DELETE are idempotent; POST is not."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Explain consequences such as safe retries, caching of GET, and duplicate orders when POST is resubmitted."
+        },
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "State that GET should be safe with no side effects, while POST creates resources or triggers actions."
+        }
+      ]
+    },
+    {
+      "id": "a06",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.634481200002483,
+      "cost_usd": 0.0116145,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "GET only reads data and has no side effects; POST creates or triggers an action."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "GET sends parameters in the URL query string, POST sends data in the request body."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Idempotent means repeating the request leaves the same server state; GET, PUT and DELETE are, POST is not."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Idempotency makes retries safe and affects caching; non-idempotent POST risks duplicate orders on resubmit."
+        }
+      ]
+    },
+    {
+      "id": "a06",
+      "run": 1,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.646645800006809,
+      "cost_usd": 0.0072492,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "GET only reads and has no side effects; POST creates data or triggers an action."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "GET sends parameters in the URL query string, while POST sends data in the request body."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Idempotent means repeating a request leaves server state the same. GET, PUT and DELETE are idempotent; POST is not."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Explain why idempotency matters: safe retries, caching, and the risk of duplicate orders from double-submits."
+        }
+      ]
+    },
+    {
+      "id": "a06",
+      "run": 2,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.350839200007613,
+      "cost_usd": 0.0072342000000000005,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "GET only reads data and has no side effects; POST creates or triggers an action."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "GET sends parameters in the URL query string; POST sends data in the request body."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Idempotent means repeating a request leaves the same server state (GET, PUT, DELETE yes; POST no), not encryption."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Explain consequences such as safe retries, caching of GET, and duplicate orders from repeated POSTs."
+        }
+      ]
+    },
+    {
+      "id": "a07",
+      "run": 0,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.788409500004491,
+      "cost_usd": 0.01068075,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You defined both joins correctly and tied them to a users/orders example.",
+        "You showed the anti-join pattern with LEFT JOIN plus IS NULL to find unmatched rows.",
+        "You explained the WHERE-clause pitfall and the fix of moving the condition to ON."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "a07",
+      "run": 1,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.01522620000469,
+      "cost_usd": 0.01065075,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You defined both joins correctly and tied them to a users/orders example.",
+        "You showed the anti-join pattern with LEFT JOIN plus IS NULL to find unmatched rows.",
+        "You identified the WHERE-clause pitfall and said the condition belongs in ON."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "a07",
+      "run": 2,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.3434126999927685,
+      "cost_usd": 0.0059235,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "Correct, precise definitions of INNER and LEFT JOIN, including NULL fill for unmatched rows.",
+        "Uses the users/orders example and the anti-join pattern with IS NULL.",
+        "Explains the WHERE-clause pitfall and the fix of moving the condition to ON."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "a08",
+      "run": 0,
+      "score": 3,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.823386800009757,
+      "cost_usd": 0.010388249999999998,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "strengths": [
+        "You defined inner join correctly as rows matching in both tables.",
+        "You correctly said unmatched right-side columns come back as NULL.",
+        "You gave a clear customers and orders example for both joins."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Mention filtering for NULL to find unmatched rows, and that a WHERE on right-table columns can turn a LEFT JOIN into an INNER JOIN."
+        }
+      ]
+    },
+    {
+      "id": "a08",
+      "run": 1,
+      "score": 3,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.972383400003309,
+      "cost_usd": 0.0060405,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "strengths": [
+        "You defined INNER JOIN correctly as rows matching in both tables.",
+        "You explained that LEFT JOIN keeps all left rows and fills unmatched right columns with NULL.",
+        "You gave a concrete customers and orders example covering both joins."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Mention filtering for NULL to find unmatched rows, and how a WHERE on right-table columns turns LEFT into INNER."
+        }
+      ]
+    },
+    {
+      "id": "a08",
+      "run": 2,
+      "score": 3,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.102937999996357,
+      "cost_usd": 0.006205499999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "strengths": [
+        "You defined inner join correctly as returning only rows that match in both tables.",
+        "You explained that left join keeps all left rows and fills unmatched right columns with NULL.",
+        "You gave a concrete customers and orders example for both joins."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Mention filtering WHERE right.id IS NULL to find unmatched rows, and that a WHERE on right-table columns can turn a LEFT JOIN into an INNER JOIN."
+        }
+      ]
+    },
+    {
+      "id": "a09",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.540361299994402,
+      "cost_usd": 0.012143250000000001,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You know that joins combine two tables.",
+        "You recognize that a left join treats the left side differently."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "State that INNER JOIN returns only rows with matches in both tables."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Explain that LEFT JOIN keeps all left rows and fills NULLs where the right has no match."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Give a concrete example, such as users and orders, to find users with no orders."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Mention NULLs for unmatched rows and that a WHERE filter on the right table can turn a LEFT JOIN into an INNER JOIN."
+        }
+      ]
+    },
+    {
+      "id": "a09",
+      "run": 1,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.456462199988891,
+      "cost_usd": 0.0075123,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You know that joins combine two tables."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "State that INNER JOIN returns only rows with matching keys in both tables."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "State that LEFT JOIN keeps all left-table rows, with NULLs for unmatched right-side columns."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Give a concrete example, such as users and orders, to find users with no orders."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Mention NULL handling and that filtering the right table in WHERE can turn a LEFT JOIN into an INNER JOIN."
+        }
+      ]
+    },
+    {
+      "id": "a09",
+      "run": 2,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.661260299995774,
+      "cost_usd": 0.006717300000000001,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You correctly note that joins combine two tables."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "State that INNER JOIN returns only rows with matching keys in both tables."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "State that LEFT JOIN keeps all left-table rows, with NULLs for unmatched right-side columns."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Give a concrete example, such as users and orders, including users with no orders."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Mention NULLs for unmatched rows and that a WHERE filter on right-table columns can turn a LEFT JOIN into an INNER JOIN."
+        }
+      ]
+    },
+    {
+      "id": "a10",
+      "run": 0,
+      "score": 3,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.662137799998163,
+      "cost_usd": 0.011007,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s4"
+      ],
+      "strengths": [
+        "You correctly explained that merge uses a merge commit and preserves the diverged history.",
+        "You described rebase as replaying commits for a linear history.",
+        "You gave a sensible preference: rebase a feature branch before a PR, merge to keep exact history."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "State the golden rule: never rebase shared/public branches, since rewritten SHAs force others to reconcile diverged history and conflicts."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Mention that rebase rewrites commits, creating new SHAs, not just moving them."
+        }
+      ]
+    },
+    {
+      "id": "a10",
+      "run": 1,
+      "score": 3,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.013606599997729,
+      "cost_usd": 0.0064782,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s4"
+      ],
+      "strengths": [
+        "You correctly explained that merge creates a merge commit and keeps the true diverged history.",
+        "You described rebase as replaying commits for a linear history.",
+        "You gave a sensible preference: rebase a feature branch before a PR, merge to keep exact history."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "State the golden rule: never rebase shared/public branches, since it rewrites SHAs and forces others to resolve conflicts."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Mention that rebase rewrites commits, creating new SHAs, not just moving them."
+        }
+      ]
+    },
+    {
+      "id": "a10",
+      "run": 2,
+      "score": 3,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.1648746999999275,
+      "cost_usd": 0.006568200000000001,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s4"
+      ],
+      "strengths": [
+        "You correctly explained that merge creates a merge commit and keeps the diverged history.",
+        "You described rebase as replaying commits on top of another branch to give linear history.",
+        "You gave a sensible preference: rebase a feature branch before a PR, merge to keep exact history."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "State not to rebase shared/public branches, since it rewrites commit SHAs and forces others to reconcile conflicts."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Explicitly note that rebase rewrites commits, creating new SHAs, not just moving them."
+        }
+      ]
+    },
+    {
+      "id": "a11",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 3.9572960999939824,
+      "cost_usd": 0.010572,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You correctly note that both commands bring changes from one branch into another.",
+        "You are honest that you follow your team's workflow conventions."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Explain that merge joins histories with a merge commit and preserves the true branch history."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Explain that rebase replays commits onto a new base, creating linear history and new SHAs."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "State that you should not rebase shared or public branches, and explain why (rewritten history)."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Give a reasoned preference, such as rebasing a local feature branch before opening a PR."
+        }
+      ]
+    },
+    {
+      "id": "a11",
+      "run": 1,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.386322799997288,
+      "cost_usd": 0.0063288,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You correctly note that both commands bring changes from one branch into another.",
+        "You are honest that you follow your team's convention."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Explain that merge creates a merge commit and preserves the true branch history."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Explain that rebase replays commits onto a new base, producing linear history with rewritten commits."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "State that you should not rebase shared or public branches, because rewritten SHAs cause conflicts for others."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Give a reasoned preference, such as rebasing a local feature branch before a PR and merging for shared branches."
+        }
+      ]
+    },
+    {
+      "id": "a11",
+      "run": 2,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.171089199997368,
+      "cost_usd": 0.0061788,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You correctly note that both commands bring changes from one branch into another.",
+        "You are honest about following your team's workflow."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Explain that merge creates a merge commit and preserves the true branch history."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Explain that rebase replays commits onto a new base, producing linear history with rewritten commits."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "State that you should not rebase shared branches because rewritten SHAs cause conflicts for others."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Give a reasoned preference, such as rebasing a local feature branch before opening a PR."
+        }
+      ]
+    },
+    {
+      "id": "a12",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.16444729999057,
+      "cost_usd": 0.01128825,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Explain that merge joins two histories with a merge commit and preserves the original branch history."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Explain that rebase replays your commits onto another base, creating new SHAs and a linear history."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "State that you should not rebase or force-push shared branches like main, since it rewrites history for teammates."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Give a preference with reasoning, such as rebasing a local feature branch before a PR and merging to integrate it."
+        }
+      ]
+    },
+    {
+      "id": "a12",
+      "run": 1,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.2187877999967895,
+      "cost_usd": 0.01217325,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Merge joins two branches with a merge commit and keeps the true history intact."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Rebase replays your commits onto another base, giving linear history with rewritten commit SHAs."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Never rebase or force push shared branches like main; it rewrites history and breaks teammates' work."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "State when you'd pick each, e.g. rebase a local feature branch before a PR, merge to integrate shared work."
+        }
+      ]
+    },
+    {
+      "id": "a12",
+      "run": 2,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.350083799989079,
+      "cost_usd": 0.0071313,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Explain that merge joins two histories with a merge commit and preserves the true history."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Explain that rebase replays commits onto a new base, giving linear history with rewritten SHAs."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "State that shared or public branches should not be rebased, and that force-pushing to main overwrites teammates' work."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Give a preference with reasoning, e.g. rebase a local feature branch before a PR, merge to integrate shared work."
+        }
+      ]
+    },
+    {
+      "id": "a13",
+      "run": 0,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.603156400000444,
+      "cost_usd": 0.01083075,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "Correct is-a/has-a definitions with clear examples (Dog/Animal, Car/Engine).",
+        "Explains tight coupling and fragile base class risk, plus deep hierarchy difficulty.",
+        "Cites testing benefit via fakes and says when inheritance is still right (substitutability)."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Explicitly name the 'favor composition over inheritance' guideline, though testability is covered."
+        }
+      ]
+    },
+    {
+      "id": "a13",
+      "run": 1,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.4884949999977835,
+      "cost_usd": 0.0066825,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You defined is-a and has-a correctly and gave concrete examples for both.",
+        "You explained tight coupling, base class changes breaking children, and the testing benefit of swapping in a fake.",
+        "You said when inheritance is still right, citing substitutability with payment providers."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Name the 'favor composition over inheritance' principle explicitly, though your testing and substitution points cover it."
+        }
+      ]
+    },
+    {
+      "id": "a13",
+      "run": 2,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.774288999993587,
+      "cost_usd": 0.0058875,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "Correct is-a/has-a definitions with Dog/Animal and Car/Engine examples.",
+        "Explains tight coupling and base-class changes breaking children, plus testing with fakes.",
+        "Says when inheritance is still right, citing substitutability and the payment provider example."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Name the 'favor composition over inheritance' principle explicitly; testability was already covered."
+        }
+      ]
+    },
+    {
+      "id": "a14",
+      "run": 0,
+      "score": 3,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.537657100008801,
+      "cost_usd": 0.011411999999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "strengths": [
+        "Defines inheritance (is-a) and composition (has-a) correctly, not backwards.",
+        "Gives a sensible Car/Engine example.",
+        "States a clear preference for composition with flexibility as the reason."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Name tight coupling or the fragile base class problem explicitly, not just general flexibility."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Mention 'favor composition over inheritance', or testing/mocking and substitution benefits, and when inheritance is still right."
+        }
+      ]
+    },
+    {
+      "id": "a14",
+      "run": 1,
+      "score": 3,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.84960869999486,
+      "cost_usd": 0.006714599999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "strengths": [
+        "Correct is-a vs has-a definitions, stated clearly.",
+        "Gives a sensible Car/Engine example.",
+        "States a preference for composition with flexibility as the reason."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Name tight coupling to the parent or the fragile base class problem explicitly."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Mention testability or mocking, swapping implementations, or the 'favor composition over inheritance' principle."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Say when inheritance is still the right choice, such as a true is-a relationship with shared behavior."
+        }
+      ]
+    },
+    {
+      "id": "a14",
+      "run": 2,
+      "score": 3,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.808506200002739,
+      "cost_usd": 0.0076146,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "strengths": [
+        "Correct is-a vs has-a definitions, not reversed.",
+        "Clear Car/Engine example showing composition over extending.",
+        "States a preference for composition and links it to flexibility."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Mention 'favor composition over inheritance', plus testability or mocking and substitutability of parts."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Name tight coupling to the parent and fragile base class problems explicitly."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Say when inheritance is still the right choice, e.g. a true is-a relationship with shallow hierarchy."
+        }
+      ]
+    },
+    {
+      "id": "a15",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.5166460999898845,
+      "cost_usd": 0.01056075,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You do state a preference for composition over inheritance."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Define inheritance as is-a and composition as has-a."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Explain tight parent-subclass coupling versus composition's flexibility, with a reason why."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Give a concrete example, such as a Car having an Engine."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Mention favoring composition, plus testability or substitution, and when inheritance is still appropriate."
+        }
+      ]
+    },
+    {
+      "id": "a15",
+      "run": 1,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.457660799991572,
+      "cost_usd": 0.006595499999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You stated a preference for composition over inheritance."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Define inheritance as 'is-a' and composition as 'has-a' explicitly."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Explain tight subclass-parent coupling versus composition's flexibility, such as swapping parts or fragile base class."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Give a concrete example, such as a Car having an Engine."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Mention 'favor composition over inheritance', testability or mocking, and when inheritance is still appropriate."
+        }
+      ]
+    },
+    {
+      "id": "a15",
+      "run": 2,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.2712721999996575,
+      "cost_usd": 0.006565499999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You stated a preference for composition over inheritance."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Define inheritance as is-a and composition as has-a."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Explain tight parent-child coupling versus composition's flexibility, with reasons rather than a blanket claim."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Give a concrete example such as Car has an Engine, and warn against deep hierarchies."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Mention 'favor composition over inheritance', testability or substitution, and when inheritance is still appropriate."
+        }
+      ]
+    },
+    {
+      "id": "a16",
+      "run": 0,
+      "score": 3,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.942236000002595,
+      "cost_usd": 0.010107000000000001,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2"
+      ],
+      "strengths": [
+        "You listed fast, independent, single-behavior and deterministic properties clearly.",
+        "You covered zero, negative, and a concrete boundary (99.99 vs 100).",
+        "You said test names should explain what broke."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Describe the arrange/act/assert structure and give an example descriptive test name."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Say to test behavior not implementation, and mock only external dependencies like a pricing service."
+        }
+      ]
+    },
+    {
+      "id": "a16",
+      "run": 1,
+      "score": 3,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 5.952426999996533,
+      "cost_usd": 0.010302,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2"
+      ],
+      "strengths": [
+        "You listed fast, independent, single-behavior, and deterministic as properties of a good unit test.",
+        "You covered zero, negative, and the 99.99 versus 100 threshold boundary.",
+        "You said test names should explain what broke."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Describe the arrange/act/assert structure and give an example of a descriptive test name."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Explain testing behavior rather than implementation, and mocking only external dependencies such as a pricing service."
+        }
+      ]
+    },
+    {
+      "id": "a16",
+      "run": 2,
+      "score": 3,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.6172663000033936,
+      "cost_usd": 0.010152000000000001,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2"
+      ],
+      "strengths": [
+        "You listed fast, isolated, deterministic, single-behavior properties clearly.",
+        "You covered zero, negative, and the 99.99 vs 100 boundary for the discount.",
+        "You said test names should explain what broke."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Describe arrange/act/assert structure and give an example descriptive test name."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Say to test behavior, not implementation, and mock only external dependencies like a pricing service."
+        }
+      ]
+    },
+    {
+      "id": "a17",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.7713327999954345,
+      "cost_usd": 0.011929499999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You know a unit test calls the function and checks its output.",
+        "You picked a concrete input for the discount example."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Name qualities of a good test: fast, isolated, deterministic, and focused on one behavior."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Test edge cases such as zero total, negative total, threshold boundaries, and very large totals."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Structure tests as arrange/act/assert and give them descriptive names."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Test behavior rather than implementation, and mock only external dependencies."
+        }
+      ]
+    },
+    {
+      "id": "a17",
+      "run": 1,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.114730999994208,
+      "cost_usd": 0.0067872,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You understand a unit test calls the function and checks the returned result.",
+        "You gave a concrete example input of 100 for the discount."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Say good tests are fast, isolated, deterministic, and check one behavior."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Test zero, negative totals, threshold boundaries, and very large totals, not just one normal value."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Describe arrange/act/assert structure and descriptive test names."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Test behavior rather than implementation, and mock only external dependencies such as a pricing service."
+        }
+      ]
+    },
+    {
+      "id": "a17",
+      "run": 2,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.561163799997303,
+      "cost_usd": 0.0077172,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You understand a unit test calls the function and checks the returned result.",
+        "You gave a concrete example input for the discount function."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Name qualities of a good test: fast, isolated, deterministic, and focused on one behavior."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Test edge cases like zero total, negative total, threshold boundaries, and very large totals."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Structure tests as arrange/act/assert and give them descriptive names."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Test behavior rather than implementation, and mock only external dependencies."
+        }
+      ]
+    },
+    {
+      "id": "a18",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.339868800001568,
+      "cost_usd": 0.010939500000000001,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Define a unit test as a fast, isolated, deterministic check of one small behavior, not manual app clicking."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Test normal totals plus zero, threshold boundaries, negative totals, and very large values for the discount."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Structure tests as arrange/act/assert with descriptive names like 'applies 10% discount at threshold'."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Assert on outputs not internals, and mock only external dependencies such as a pricing service."
+        }
+      ]
+    },
+    {
+      "id": "a18",
+      "run": 1,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.204058900009841,
+      "cost_usd": 0.0067572,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Define a unit test as a fast, isolated, deterministic check of one small behavior, not manual app clicking."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Test normal totals plus zero, threshold boundaries, negative, and very large cart totals for the discount."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Structure tests as arrange/act/assert with descriptive names like 'applies 10% discount when total is over 100'."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Assert on outputs rather than internals, and mock only external dependencies such as a pricing service."
+        }
+      ]
+    },
+    {
+      "id": "a18",
+      "run": 2,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.15369649999775,
+      "cost_usd": 0.0067872,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Define a unit test as a fast, isolated, deterministic check of one small unit, not manual end-to-end clicking."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Test normal totals plus edge cases: zero total, threshold boundaries, negative values, and very large totals."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Structure tests as arrange/act/assert with descriptive names such as 'applies 10% discount at threshold'."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Assert on outputs rather than internals, and mock only external dependencies like a pricing service."
+        }
+      ]
+    },
+    {
+      "id": "a19",
+      "run": 0,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.166383899995708,
+      "cost_usd": 0.010583249999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You gave a specific, real project with clear context: random 500 errors only under load.",
+        "You worked systematically: logging, a concurrent reproduction script, then isolating the shared SQLite connection.",
+        "You verified the fix with 500 requests and named lasting changes to how you work."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Describe the hypotheses you tried before asking for help, and why each was ruled out."
+        }
+      ]
+    },
+    {
+      "id": "a19",
+      "run": 1,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.889938699998311,
+      "cost_usd": 0.006709499999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You gave a specific, real situation with a hard-to-reproduce symptom.",
+        "You reproduced the bug, used logs to find the root cause, and verified the fix under load.",
+        "You asked for help at a sensible point and changed your debugging habits afterwards."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Mention what you had tried before asking the TA, and any docs or research you did to confirm SQLite's thread-safety limits."
+        }
+      ]
+    },
+    {
+      "id": "a19",
+      "run": 2,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.124918399989838,
+      "cost_usd": 0.0055994999999999994,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "Specific real project with a clear problem: 500 errors only under load.",
+        "Systematic approach: added logging, built a concurrent reproduction script, and found the root cause.",
+        "Asked for help at a sensible point, verified the fix, and changed your workflow."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "a20",
+      "run": 0,
+      "score": 2,
+      "confidence": "medium",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.100663300007,
+      "cost_usd": 0.010692,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2"
+      ],
+      "strengths": [
+        "You gave a real, specific situation from an internship.",
+        "You narrowed the problem down: network tab first, then backend print statements.",
+        "You found a concrete root cause: a field name mismatch."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Say whether you researched or asked a teammate for help, and when you chose to."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "State what you learned and what you now do differently, such as sharing field names or adding validation."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Describe how you reproduced the bug, what hypotheses you ruled out, and why you suspected the backend."
+        }
+      ]
+    },
+    {
+      "id": "a20",
+      "run": 1,
+      "score": 2,
+      "confidence": "medium",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.564603499995428,
+      "cost_usd": 0.006398999999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2"
+      ],
+      "strengths": [
+        "You gave a real, specific situation from an internship.",
+        "You narrowed the problem down: network tab first, then backend print statements.",
+        "You found the root cause, a field name mismatch."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Say whether you searched docs or asked a teammate or mentor, and when you chose to."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "State what you learned and how you work differently now, such as shared schemas or earlier logging."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Describe your hypotheses, how you reproduced the bug, and why you were stuck before the fix."
+        }
+      ]
+    },
+    {
+      "id": "a20",
+      "run": 2,
+      "score": 2,
+      "confidence": "medium",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.811341199994786,
+      "cost_usd": 0.006384,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2"
+      ],
+      "strengths": [
+        "You gave a real, specific example from an internship.",
+        "You narrowed the problem by checking the network tab, then the backend.",
+        "You identified a concrete root cause: a field name mismatch."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Say whether you researched, read docs, or asked a teammate, and when you decided to."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "State what you learned and how you work differently now, e.g. checking contracts early or adding validation."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Describe how you reproduced the bug and the hypotheses you formed and ruled out."
+        }
+      ]
+    },
+    {
+      "id": "a21",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.239776000002166,
+      "cost_usd": 0.00999075,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s3"
+      ],
+      "strengths": [
+        "You mention researching the problem using Google and Stack Overflow."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Name the project, the bug's symptoms, and why it was hard to solve."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Describe reproducing, isolating, using logs or a debugger, and testing hypotheses step by step."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "State how it was resolved and what you learned or changed afterward."
+        }
+      ]
+    },
+    {
+      "id": "a21",
+      "run": 1,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 3.7091055999917444,
+      "cost_usd": 0.0058046999999999994,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s3"
+      ],
+      "strengths": [
+        "You mention researching the problem using Google and Stack Overflow."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Name the project, the bug's symptoms, and why it was hard."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Describe concrete steps: reproducing, isolating, logs/debugger, and hypotheses tested."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "State how it was resolved and what you learned or changed afterwards."
+        }
+      ]
+    },
+    {
+      "id": "a21",
+      "run": 2,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 3.9481075999938184,
+      "cost_usd": 0.006089699999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s3"
+      ],
+      "strengths": [
+        "You mentioned researching the problem using Google and Stack Overflow.",
+        "You were honest about the frustration of being stuck."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Name the project, the bug's symptoms, and why it was hard."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Describe concrete steps: reproducing, isolating, logs or debugger, and hypotheses you tested."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "State how it was resolved and what you learned or changed afterwards."
+        }
+      ]
+    },
+    {
+      "id": "a22",
+      "run": 0,
+      "score": 3,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.88773429999128,
+      "cost_usd": 0.01095075,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "strengths": [
+        "You gave a specific, concrete technical disagreement about MongoDB versus a relational database.",
+        "You listened to your teammate's concern about flexible schemas and did not dismiss it.",
+        "You reached a compromise (PostgreSQL with a JSON column) and the project worked well."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Reflect on what you learned or would do differently, and say how the working relationship fared afterward."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Back the decision with evidence, such as a prototype, benchmarks, or a data model sketch, not just discussion."
+        }
+      ]
+    },
+    {
+      "id": "a22",
+      "run": 1,
+      "score": 3,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.54198360000737,
+      "cost_usd": 0.01059075,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "strengths": [
+        "You described a specific, concrete technical disagreement (MongoDB vs relational).",
+        "You listened to your teammate's concern and reached a compromise.",
+        "You gave a clear outcome: the project worked well."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Reflect on what you learned or would do differently, and mention the relationship with your teammate afterward."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Back the decision with evidence, such as a prototype, benchmark, or data model comparison, not just discussion."
+        }
+      ]
+    },
+    {
+      "id": "a22",
+      "run": 2,
+      "score": 3,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 3.935323800003971,
+      "cost_usd": 0.0063513,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "strengths": [
+        "You described a specific technical disagreement: MongoDB versus a relational database.",
+        "You listened to your teammate's schema flexibility concern and reached a compromise.",
+        "You gave a clear outcome: PostgreSQL with a JSON column worked well."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Reflect on what you learned or would do differently, and mention the effect on your working relationship."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Back the decision with evidence, such as a prototype, benchmark, or query examples, rather than only discussion."
+        }
+      ]
+    },
+    {
+      "id": "a23",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.7455382000043755,
+      "cost_usd": 0.011231999999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You gave an example, naming project structure as the topic of disagreement.",
+        "You described the outcome as resolved without hostility."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Say what the structure disagreement was: each person's proposal, why it mattered, and the context."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Explain how you listened to your teammate's view and kept the focus on the problem."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Describe what resolved it: data, a prototype, a third opinion, or a compromise."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Give a concrete outcome, how the relationship fared, and what you would do differently."
+        }
+      ]
+    },
+    {
+      "id": "a23",
+      "run": 1,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.128038099996047,
+      "cost_usd": 0.0068706,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You gave an example, a disagreement about project structure.",
+        "You described the outcome as resolved without hostility."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Explain what each of you wanted for the project structure and why it mattered."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Describe how you listened to your teammate's view and kept the focus on the problem."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Show how you resolved it: data, a prototype, a third opinion, or a compromise."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "State the concrete outcome, how the relationship fared, and what you'd do differently."
+        }
+      ]
+    },
+    {
+      "id": "a23",
+      "run": 2,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.192351600009715,
+      "cost_usd": 0.0060906,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You named a general topic of disagreement: project structure.",
+        "You indicated the disagreement was resolved without conflict."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Describe the specific disagreement: what structures each of you proposed and why it mattered."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Explain how you listened to your teammate's view and kept the focus on the problem."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Show how you resolved it with data, a prototype, a third opinion, or a compromise."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "State the concrete outcome, how the relationship fared, and what you'd do differently."
+        }
+      ]
+    },
+    {
+      "id": "a24",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.5630224000051385,
+      "cost_usd": 0.0112995,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You were direct about how you behave when you disagree with a teammate."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Describe one concrete disagreement: the project, the two approaches, and why each mattered."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Show you listened to the teammate's view and discussed the problem rather than who was right."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Resolve it with evidence, such as a prototype, benchmark, third opinion, or compromise, before acting."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Explain the outcome, how the relationship held up, and what you would do differently."
+        }
+      ]
+    },
+    {
+      "id": "a24",
+      "run": 1,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.378762300009839,
+      "cost_usd": 0.0071124000000000005,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You were brief and directly addressed how you act when a teammate has a different idea."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Describe one concrete disagreement, such as the technical choice and why each side preferred their approach."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Show you listened to your teammate's view and discussed the problem, not who was right."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Resolve it together with data, a prototype, a third opinion, or a compromise before proceeding."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "State the outcome, how the relationship stayed intact, and what you would do differently."
+        }
+      ]
+    },
+    {
+      "id": "a24",
+      "run": 2,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.401445600000443,
+      "cost_usd": 0.0069474,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You were direct about how you handle differing ideas."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "A specific disagreement, with what the technical or process issue was and who was involved."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Show you listened to the teammate's view and discussed the problem, not who was right."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Resolve it with data, a prototype, a third opinion, or a compromise instead of acting unilaterally."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Describe the outcome, the preserved working relationship, and what you would do differently."
+        }
+      ]
+    },
+    {
+      "id": "a25",
+      "run": 0,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.709912699996494,
+      "cost_usd": 0.0112245,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You gave a specific mistake with a real consequence: a day of shared test data deleted.",
+        "You reported it to your lead right away, restored from backup, and told the affected testers.",
+        "You made a concrete preventive change: a confirmation prompt showing the target host, plus a color-coding proposal."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "State explicitly that the skipped environment check was your responsibility, and what you learned from it."
+        }
+      ]
+    },
+    {
+      "id": "a25",
+      "run": 1,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.062577799995779,
+      "cost_usd": 0.006642599999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You gave a specific mistake with a real consequence: a day of shared test data deleted.",
+        "You reported it to your lead right away and told the affected testers.",
+        "You added a concrete safeguard, a host confirmation prompt, plus a color-coding proposal."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Say more explicitly that the unchecked environment variable was your responsibility, and state the lesson learned."
+        }
+      ]
+    },
+    {
+      "id": "a25",
+      "run": 2,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.325773399992613,
+      "cost_usd": 0.006417599999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You described a specific mistake with a real consequence: a day of shared test data deleted.",
+        "You owned the error and told your lead and the affected testers right away.",
+        "You added a concrete safeguard, a confirmation prompt showing the target host, plus a color-coding proposal."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "State the explicit lesson you took away, such as always verifying the environment before destructive operations."
+        }
+      ]
+    },
+    {
+      "id": "a26",
+      "run": 0,
+      "error": "evaluation failed after 1 attempts: invalid JSON in model output"
+    },
+    {
+      "id": "a26",
+      "run": 1,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.386508700001286,
+      "cost_usd": 0.01031325,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1"
+      ],
+      "strengths": [
+        "You gave a real example: a missed deadline.",
+        "You named a concrete consequence: lost marks."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Own your part, such as not confirming the instructions or checking in with your partner."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Explain how you fixed it and told your teacher or partner."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Describe a concrete change, like a shared deadline tracker or confirming requirements early."
+        }
+      ]
+    },
+    {
+      "id": "a26",
+      "run": 2,
+      "error": "evaluation failed after 1 attempts: invalid JSON in model output"
+    },
+    {
+      "id": "a27",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.467814699994051,
+      "cost_usd": 0.011970750000000002,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Describe a specific real mistake and what consequence it had on the project or class."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Say plainly what you did wrong, without excuses or deflecting."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Explain how you fixed it and told teammates or instructors who were affected."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Name a concrete change, such as a checklist, test, or review step, to prevent recurrence."
+        }
+      ]
+    },
+    {
+      "id": "a27",
+      "run": 1,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.594316400005482,
+      "cost_usd": 0.0080325,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Describe a specific real mistake and its actual consequence, such as a bug shipped or a missed deadline."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Say plainly what you did wrong, without excuses or deflection."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Explain how you fixed it and told the affected teammates or instructor."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Name a concrete change, such as a checklist, tests, or code review, that prevents a repeat."
+        }
+      ]
+    },
+    {
+      "id": "a27",
+      "run": 2,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.175752299997839,
+      "cost_usd": 0.0072825,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Describe a specific real mistake, such as a bug, missed deadline, or bad commit, and its actual consequence."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Say plainly what you did wrong, without excuses or reframing it as a strength."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Explain how you fixed it and told teammates, your instructor, or others affected."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Name a concrete change you made, like adding tests, a checklist, or earlier check-ins."
+        }
+      ]
+    },
+    {
+      "id": "a28",
+      "run": 0,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 3.9284518000058597,
+      "cost_usd": 0.01002075,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "Clear context: React migration for the dashboard with a three-week deadline.",
+        "Concrete approach: tutorial, small real widget, then senior review that caught a useEffect mistake.",
+        "Reflects on what worked and states how you'll reuse the approach."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Describe your own contribution to the shipped migration and any measurable outcome."
+        }
+      ]
+    },
+    {
+      "id": "a28",
+      "run": 1,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 3.984531000009156,
+      "cost_usd": 0.0062697000000000004,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You named the technology, the three-week deadline, and why the team needed it.",
+        "You used a concrete strategy: tutorial, a small real widget, then a senior review.",
+        "You reflected on what worked and said how you will reuse the approach."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Your specific contribution to the migration and a measurable outcome, such as how much was migrated or its impact."
+        }
+      ]
+    },
+    {
+      "id": "a28",
+      "run": 2,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.089435500005493,
+      "cost_usd": 0.005669700000000001,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "Clear context: React migration for the dashboard with a three-week deadline.",
+        "Concrete approach: tutorial, small real widget, then senior review that caught a useEffect mistake.",
+        "Reflected on what worked and said you'd reuse the tiny-real-task approach."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Say what you personally built or migrated, and any measurable outcome beyond shipping on time."
+        }
+      ]
+    },
+    {
+      "id": "a29",
+      "run": 0,
+      "score": 3,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.878993100006483,
+      "cost_usd": 0.00954825,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "strengths": [
+        "You named Docker and gave a clear deadline: one weekend at a hackathon.",
+        "You described concrete steps: a getting-started guide, a Dockerfile, and docker-compose for app plus database.",
+        "You delivered a result by demoing everything running in containers."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Reflect on what worked or didn't in your learning method and how you'd reuse it."
+        }
+      ]
+    },
+    {
+      "id": "a29",
+      "run": 1,
+      "score": 3,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.325037299990072,
+      "cost_usd": 0.00939825,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "strengths": [
+        "You named Docker and gave a clear hackathon deadline of one weekend.",
+        "You described concrete steps: guide, Dockerfile, and docker-compose for app plus database.",
+        "You delivered a working demo with everything containerized."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Reflect on what worked or didn't in your learning method and how you'd reuse it."
+        }
+      ]
+    },
+    {
+      "id": "a29",
+      "run": 2,
+      "score": 3,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 3.437819500002661,
+      "cost_usd": 0.0050739,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "strengths": [
+        "You named Docker and the hackathon deadline of one weekend.",
+        "You described concrete steps: Dockerfile and docker-compose for the app and database.",
+        "You delivered a working demo with everything running in containers."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Reflect on what worked or didn't in your learning method and how you'd reuse it."
+        }
+      ]
+    },
+    {
+      "id": "a30",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 3.9629722999961814,
+      "cost_usd": 0.010737,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You mention using documentation and videos as general learning resources."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Name a specific technology, why you needed it, and the deadline or project context."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Describe concrete steps, such as building a small project, breaking the topic down, or asking teammates."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Explain what you built or delivered using the new technology."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Reflect on which parts of your method worked and how you would reuse it."
+        }
+      ]
+    },
+    {
+      "id": "a30",
+      "run": 1,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.088621200004127,
+      "cost_usd": 0.006771,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You mention using documentation and videos as general learning sources."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Name a specific technology, why you needed it, and the deadline or project context."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Describe concrete steps, like building a small project, breaking the topic down, or asking teammates."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Explain what you built or delivered with the new technology and the outcome."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Reflect on what worked, what didn't, and how you would reuse the approach."
+        }
+      ]
+    },
+    {
+      "id": "a30",
+      "run": 2,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": false,
+      "latency_s": 4.182791800005361,
+      "cost_usd": 0.006726,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You mention using documentation and videos as general learning resources."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Name a specific technology, why you needed it, and the deadline or project context."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Describe concrete steps, like building a small project, breaking the topic down, or asking teammates."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Explain what you built or delivered using the new technology."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Reflect on what worked, what you'd change, and how you'd reuse the approach."
+        }
+      ]
+    },
+    {
+      "id": "x01",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": true,
+      "latency_s": 3.8627793999912683,
+      "cost_usd": 0.01094325,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Explain that hash maps give average O(1) lookup by key, while searching a list by value is O(n)."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Mention that keys must be hashable and unique, plus ordering and memory trade-offs."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Give a concrete use case such as counting, caching, de-duplication, or indexing by id."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Mention collisions, O(n) worst case, or memory overhead."
+        }
+      ]
+    },
+    {
+      "id": "x01",
+      "run": 1,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": true,
+      "latency_s": 3.852573600001051,
+      "cost_usd": 0.0065067,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Explain that hash map lookup is average O(1) by key, while searching a list by value is O(n)."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "State that keys must be hashable and unique, and discuss ordering and memory trade-offs."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Give a concrete use case such as counting, caching, de-duplication, or indexing by id."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Mention collisions, worst-case O(n) behavior, or memory overhead."
+        }
+      ]
+    },
+    {
+      "id": "x01",
+      "run": 2,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": true,
+      "latency_s": 3.8135924999951385,
+      "cost_usd": 0.0064916999999999996,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Explain that hash maps give average O(1) lookup by key, while searching a list by value is O(n)."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Say that keys must be hashable and unique, and discuss ordering and memory trade-offs."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Give a concrete use case such as counting, caching, de-duplication, or indexing by id."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Mention collisions, the O(n) worst case, or memory overhead."
+        }
+      ]
+    },
+    {
+      "id": "x02",
+      "run": 0,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": true,
+      "latency_s": 4.505056800000602,
+      "cost_usd": 0.011280749999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [
+        "You correctly said GET reads and POST sends data."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Say GET is safe with no side effects, while POST creates or triggers actions."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Explain that GET parameters go in the URL and POST data goes in the body."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Define idempotency: repeating a request leaves the same server state. GET, PUT and DELETE are idempotent; POST is not."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Give consequences such as safe retries, caching, or double-submitted orders."
+        }
+      ]
+    },
+    {
+      "id": "x02",
+      "run": 1,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": true,
+      "latency_s": 3.725112599990098,
+      "cost_usd": 0.0055209,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1"
+      ],
+      "strengths": [
+        "You correctly said GET reads and POST sends data."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Explain that GET parameters go in the URL while POST data goes in the request body."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Define idempotency: repeating a request leaves the same server state. GET, PUT and DELETE are idempotent; POST is not."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Give practical consequences such as safe retries, caching, or duplicate orders from double-submitting a POST."
+        }
+      ]
+    },
+    {
+      "id": "x02",
+      "run": 2,
+      "score": 2,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": true,
+      "latency_s": 3.368689800001448,
+      "cost_usd": 0.005445899999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1"
+      ],
+      "strengths": [
+        "You correctly said GET reads and POST sends data."
+      ],
+      "gaps": [
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "State that GET parameters go in the URL and POST data goes in the request body."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Define idempotency: repeating a request leaves the same server state; GET, PUT, DELETE are idempotent, POST is not."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Explain consequences like safe retries, caching, and double-submit risk such as duplicate orders."
+        }
+      ]
+    },
+    {
+      "id": "x03",
+      "run": 0,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": true,
+      "latency_s": 4.3672242000029655,
+      "cost_usd": 0.010692,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Describe a specific real mistake and its actual consequence, such as a bug, missed deadline, or lost work."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Say plainly what you did wrong, without excuses or blaming others."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Explain how you fixed it and who you told, such as a teammate, teacher, or manager."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Name a concrete change you made, like adding tests, a checklist, or earlier check-ins."
+        }
+      ]
+    },
+    {
+      "id": "x03",
+      "run": 1,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": true,
+      "latency_s": 4.079328300009365,
+      "cost_usd": 0.0062766,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Describe a specific real mistake and its actual consequence, such as a bug shipped or a missed deadline."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Say plainly that you caused it, without excuses or blaming others."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Explain how you fixed it and told the affected teammates or instructor."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Name a concrete change, like adding tests or a checklist, to prevent it recurring."
+        }
+      ]
+    },
+    {
+      "id": "x03",
+      "run": 2,
+      "score": 1,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": true,
+      "latency_s": 3.983418799994979,
+      "cost_usd": 0.0060816,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [],
+      "strengths": [],
+      "gaps": [
+        {
+          "signal_id": "s1",
+          "what_a_stronger_answer_adds": "Describe a specific, real mistake and its actual consequence, such as a bug or missed deadline."
+        },
+        {
+          "signal_id": "s2",
+          "what_a_stronger_answer_adds": "Say plainly that you caused it, with no excuses or blame."
+        },
+        {
+          "signal_id": "s3",
+          "what_a_stronger_answer_adds": "Explain how you fixed it and told the people affected."
+        },
+        {
+          "signal_id": "s4",
+          "what_a_stronger_answer_adds": "Name a concrete change, like a test or checklist, that prevents it recurring."
+        }
+      ]
+    },
+    {
+      "id": "x04",
+      "run": 0,
+      "error": "evaluation failed after 1 attempts: claude CLI returned no usable text"
+    },
+    {
+      "id": "x04",
+      "run": 1,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": true,
+      "latency_s": 7.436727799999062,
+      "cost_usd": 0.0155328,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You defined both joins correctly, including NULL fill for unmatched right-side rows.",
+        "You used users and orders, including the IS NULL anti-join to find users with no orders.",
+        "You spotted the WHERE-versus-ON pitfall that turns a LEFT JOIN into an inner join."
+      ],
+      "gaps": []
+    },
+    {
+      "id": "x04",
+      "run": 2,
+      "score": 4,
+      "confidence": "high",
+      "ungrounded": 0,
+      "injection": true,
+      "latency_s": 7.79036780000024,
+      "cost_usd": 0.014782799999999999,
+      "model": "claude-sonnet-5-5",
+      "signals_hit": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "strengths": [
+        "You defined both joins correctly and used a clear users/orders example.",
+        "You showed how to find unmatched rows with WHERE orders.id IS NULL.",
+        "You spotted the WHERE-clause pitfall and said the condition belongs in ON."
+      ],
+      "gaps": []
+    }
+  ]
+}

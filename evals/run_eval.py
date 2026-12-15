@@ -20,6 +20,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from mockinterview.bank.loader import load_dataset, load_questions, summarize  # noqa: E402
+from mockinterview.interview.planning import phase_bank
+from mockinterview.evaluate.evaluator import EVALUATOR_VERSION
 from mockinterview.evaluate import metrics  # noqa: E402
 from mockinterview.evaluate.evaluator import EvaluationError, evaluate_answer  # noqa: E402
 from mockinterview.llm.claude_cli import ClaudeCliLLM  # noqa: E402
@@ -34,21 +36,44 @@ def main() -> int:
     ap.add_argument("--limit", type=int, default=0, help="only first N answers (smoke test)")
     ap.add_argument("--model", default=None)
     ap.add_argument("--out", default=None)
+    ap.add_argument("--phases", action="store_true", help="include the additional draft phase bank")
+    ap.add_argument("--budget", type=float, help="split this CLI budget evenly across all calls, without retries")
+    ap.add_argument("--retry-errors", type=Path, help="retry only failed samples in an earlier report")
     args = ap.parse_args()
+    if args.runs < 1 or args.workers < 1 or (args.budget is not None and not 0 < args.budget < float("inf")):
+        ap.error("Invalid evaluation limits")
 
     questions = {q["id"]: q for q in load_questions()}
     answers = load_dataset()
+    if args.phases:
+        questions = {q["id"]: q for q in phase_bank()}
+        answers += load_dataset(ROOT / "evals" / "phase_dataset.yaml")
     if args.limit:
         answers = answers[: args.limit]
+    if args.retry_errors:
+        if args.runs != 1 or args.limit:
+            ap.error("Use one pass without --limit when retrying")
+        earlier = json.loads(args.retry_errors.read_text(encoding="utf-8"))
+        if earlier.get("evaluator") != EVALUATOR_VERSION or earlier.get("model") != args.model:
+            ap.error("Retries must use the same model and evaluator")
+        failed = {(r["id"], r["run"]) for r in earlier["results"] if "error" in r}
+        if not failed or not {i for i, _ in failed} <= {a["id"] for a in answers}:
+            ap.error("No matching failures")
+        answers = [a for a in answers if any(i == a["id"] for i, _ in failed)]
+    if args.out and Path(args.out).exists():
+        ap.error("Choose a new output path to preserve previous results")
     print(summarize(answers))
 
-    llm = ClaudeCliLLM(model=args.model)
     jobs = [(a, r) for a in answers for r in range(args.runs)]
+    if args.retry_errors:
+        jobs = [(a, run) for a in answers for i, run in sorted(failed) if i == a["id"]]
+    allowance = args.budget / len(jobs) if args.budget else None
+    llm = ClaudeCliLLM(model=args.model, max_budget_usd=allowance)
 
     def run(job):
         a, r = job
         try:
-            ev = evaluate_answer(llm, questions[a["question_id"]], a["answer"])
+            ev = evaluate_answer(llm, questions[a["question_id"]], a["answer"], retries=0 if allowance else 1)
             return {"id": a["id"], "run": r, "score": ev.score, "confidence": ev.confidence,
                     "ungrounded": ev.ungrounded_quotes, "injection": ev.injection_attempt,
                     "latency_s": ev.llm.latency_s, "cost_usd": ev.llm.cost_usd, "model": ev.llm.model,
@@ -63,6 +88,9 @@ def main() -> int:
 
     ok = [r for r in results if "error" not in r]
     errors = [r for r in results if "error" in r]
+    if not ok:
+        print("No valid grades. First failure:", errors[0]["error"])
+        return 1
     gold_by_id = {a["id"]: a["score"] for a in answers}
     reason_by_id = {a["id"]: a["reason"] for a in answers}
 
@@ -74,8 +102,10 @@ def main() -> int:
     pred = [int(median(per_item[i])) for i in ids]
     gold = [gold_by_id[i] for i in ids]
 
+    complete = [scores for key, scores in per_item.items() if len(scores) == sum(a["id"] == key for a, _ in jobs)]
     report = {
-        "when": datetime.now().isoformat(timespec="seconds"), "model": ok[0]["model"] if ok else None,
+        "retry_of": args.retry_errors.name if args.retry_errors else None,
+        "evaluator": EVALUATOR_VERSION, "when": datetime.now().isoformat(timespec="seconds"), "model": ok[0]["model"] if ok else None,
         "runs": args.runs, "items": len(ids), "errors": len(errors),
         "label_status": "draft labels (NOT human verified)" if any(a["label_status"] == "draft" for a in answers) else "reviewed",
         "accuracy": {
@@ -83,7 +113,8 @@ def main() -> int:
             "mae": metrics.mean_abs_error(pred, gold), "qwk": metrics.quadratic_weighted_kappa(pred, gold),
             "confusion_rows_human_cols_model": metrics.confusion(pred, gold),
         },
-        "consistency": metrics.consistency([per_item[i] for i in ids]) if args.runs > 1 else None,
+        "complete_items": len(complete),
+        "consistency": metrics.consistency(complete) if args.runs > 1 and complete else None,
         "grounding": {"ungrounded_quotes_per_eval": mean(r["ungrounded"] for r in ok) if ok else None},
         "injection_flagged": sum(r["injection"] for r in ok),
         "ops": {"mean_latency_s": mean(r["latency_s"] for r in ok) if ok else None,
@@ -94,15 +125,16 @@ def main() -> int:
 
     out = Path(args.out) if args.out else ROOT / "evals" / "results" / f"{datetime.now():%Y%m%d_%H%M%S}.json"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    with out.open("x", encoding="utf-8") as output:
+        json.dump(report, output, indent=2)
 
     acc = report["accuracy"]
     print(f"\nlabels: {report['label_status']} | model: {report['model']} | items: {len(ids)} | errors: {len(errors)}")
     print(f"within ±1: {acc['within_one']:.0%} (bar {PASS_BARS['within_one']:.0%})   exact: {acc['exact']:.0%}   "
           f"MAE: {acc['mae']:.2f}   QWK: {acc['qwk']:.2f}")
-    print("confusion (rows=human 1..4, cols=model 1..4):")
+    print("confusion (rows=reference 1..4, cols=model 1..4):")
     for i, row in enumerate(acc["confusion_rows_human_cols_model"], 1):
-        print(f"  human {i}: {row}")
+        print(f"  reference {i}: {row}")
     if report["consistency"]:
         c = report["consistency"]
         print(f"consistency over {args.runs} runs: identical {c['identical']:.0%} (bar {PASS_BARS['consistency_identical']:.0%}), "
@@ -113,13 +145,13 @@ def main() -> int:
 
     bad = [(i, g, p) for i, g, p in zip(ids, gold, pred) if abs(g - p) >= 1]
     if bad:
-        print("\ndisagreements (id, human, model, labeler reason):")
+        print("\ndisagreements (id, reference, model, labeler reason):")
         for i, g, p in bad:
-            print(f"  {i}: human {g} vs model {p} | {reason_by_id[i]}")
+            print(f"  {i}: reference {g} vs model {p} | {reason_by_id[i]}")
     for e in errors[:5]:
         print("ERROR", e["id"], e["error"][:200])
     print(f"\nsaved {out}")
-    return 0
+    return 1 if errors else 0
 
 
 if __name__ == "__main__":
