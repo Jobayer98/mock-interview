@@ -1,0 +1,53 @@
+# Mock Interview AI delivery plan
+
+Candidate preparation and self-assessment, English first. Start with junior software engineering. Recruiter tooling, organization accounts and hiring decisions are outside this release.
+
+[ ] Not started · [~] In progress · [x] Completed after verification · [!] Blocked
+P0 protects correctness or gates release. P1 delivers core functionality. P2 follows the core path. Dependencies refer to the IDs below. Existing gate thresholds and experiment records live in [the implementation plan](IMPLEMENTATION_PLAN.md).
+
+## M0 · Repository audit and blueprint
+
+- [x] 0.1 P0 · Inventory code, docs, tests, fixtures and saved reports. No dependencies. Check baseline and reproduce audit findings with fakes.
+- [x] 0.2 P0 · After 0.1, publish [architecture, gap analysis and migration order](docs/07-candidate-platform.md). Verify links, dependencies, acceptance criteria and explicit release boundaries.
+
+## M1 · Correctness and reliability
+
+- [ ] 1.1 P0 · After 0.2, finalize interrupted answers before grading. Verify a delayed advance, follow-up, last question and disconnect. Grader sees the saved text exactly once.
+- [ ] 1.2 P0 · With 1.1, scope transcript deduplication to a single utterance. Test repeated commands, identical answers, shared prefixes, cumulative input and safety controls.
+- [ ] 1.3 P0 · After 0.2, normalize provider failures and clean temporary directories. Fake missing executable, timeouts, nonzero exits and malformed envelopes. Confirm fallback, recorded failure and no raw output in errors.
+- [ ] 1.4 P0 · After 1.1–1.3, assign stable IDs and save completion atomically, before report generation. Test parallel saves, interrupted writes, failed rendering and idempotent report retry from disk.
+- [ ] 1.5 P0 · After 1.4, minimize data at intake, in logs, persisted errors and exports. Run synthetic PII and injection fixtures across all paths including voice. Check deletion and retention boundaries.
+- [ ] 1.6 P1 · After 0.2, ship bank resources, separate writable application data, lock dependencies and verify clean wheel installs outside the checkout with and without live extras.
+
+## M2 · Candidate and interview intelligence
+
+- [ ] 2.1 P1 · After 1.5, extend the grounded profile with role, level, optional JD, goals, difficulty, duration and phase selection. Reject unsupported combinations and fall back safely on unverified claims.
+- [ ] 2.2 P1 · After 2.1, version the bank and phase plan. Validate objectives, competencies, weights, time limits and unique questions for each supported configuration. Expand and review bank content (P0-17/19/20).
+- [ ] 2.3 P1 · After 2.2, extend engine snapshots and adaptive decisions. Simulate strong, incomplete, contradictory and struggling answers. Replay must preserve limits and transitions (P0-18/21).
+
+## M3 · Voice and recovery
+
+- [ ] 3.1 P0 · After 1.3 and 1.5, add production LLM and speech adapters, deadlines, cancellation and usage accounting (P1a-09). Run common contract tests and remeasure P0-14 within an approved budget.
+- [ ] 3.2 P0 · After 1.4, 2.3 and 3.1, build candidate setup, AI disclosure, consent and browser voice flow. Test microphone refusal, silence, corrections, barge-in, lost network, replay and reconnect without double processing.
+- [ ] 3.3 P1 · After 3.2, benchmark English technical vocabulary, substantive response latency, acknowledgement latency and session cost separately. Compare to V1 gates.
+
+## M4 · Assessment
+
+- [ ] 4.1 P0 · After 2.2 and 1.4, enforce typed evidence, anchored competency scoring and deterministic aggregation. Reject malformed IDs, unsupported credit and stale revisions. Test sparse coverage and fairness with paired fixtures.
+- [ ] 4.2 P1 · After 4.1, add review and correction history. Rebuild affected scores reproducibly and retain the original assessment.
+- [!] 4.3 P0 · After 3.2 and 4.2, run blind human validation (P0-11/12/30). Needs consenting candidates, two labelers and reviewed resume gold. Publish metrics with sample sizes against the existing gates.
+
+## M5 · Reporting and analytics
+
+- [ ] 5.1 P1 · After 4.2, validate summary, phase and question evidence, confidence, drills, resources and timeline. Test HTML/JSON/PDF exports, partial results and safe recovery without re-interviewing.
+- [ ] 5.2 P2 · After 5.1, build separate candidate history and trends. Test comparison by difficulty, role, rubric and coverage, completion rates and removal of deleted data.
+
+## M6 · Release
+
+- [ ] 6.1 P0 · After 3.2 and 5.1, verify isolation, authorization, retention, deletion, export, restore, rate limits, monitoring and incident handling. Exercise cross-account denial and recovery under load.
+- [ ] 6.2 P1 · After 1.6 and 3.1, publish local setup, README, sample config, environment, API, provider, test, contribution, conduct and security guides. Confirm license choice with owner before release. Verify clean setup in CI.
+- [ ] 6.3 P0 · After 3.3, 4.3, 5.2, 6.1 and 6.2, run complete candidate journeys and document gate evidence, cost, known limitations and rollback. Public release requires owner approval.
+
+## Session log
+
+2026-12-15 · M0 complete. Inspected the tracked tree, saved results and test coverage. Baseline was 423 tests passing with one pytest cache permission warning. Reproduced consecutive skip loss and missing grading evidence locally. Checked blueprint paths and mapped the five decisions to the release plan. Next task is 1.1 together with 1.2.

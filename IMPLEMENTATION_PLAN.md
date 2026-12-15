@@ -1,7 +1,6 @@
-# Implementation Plan — single source of truth for build status
+# Implementation plan and release gates
 
-Last updated: 2026-11-08. Owner decisions live in section 8. Product vision/architecture: [PRODUCT.md](PRODUCT.md). P0 design and progress
-log: [DESIGN.md](DESIGN.md). Deep dives: [docs/](docs/). **This file says what to build next and how to know it is done.**
+Updated 2026-12-15. Follow [todo.md](todo.md) for current delivery order and [the candidate platform blueprint](docs/07-candidate-platform.md) for architecture. This file preserves the detailed backlog, gates, decisions and experiment history. Earlier vision and design are in [PRODUCT.md](PRODUCT.md) and [DESIGN.md](DESIGN.md).
 
 Status legend: `DONE` · `TODO` (ready, dependencies met) · `BLOCKED-USER` (needs input from the user, do not guess) ·
 `BLOCKED-DEP` (waiting on another task) · `LATER` (not yet expanded into tasks).
@@ -43,7 +42,7 @@ Status legend: `DONE` · `TODO` (ready, dependencies met) · `BLOCKED-USER` (nee
 
 ## 2. Environment and commands (verified 2026-11-08)
 
-Project root: `D:\dev\playground\python\mock_interview` (Windows 11, Git Bash and PowerShell available; local git repo on `main`, no remote). `data/sessions/`, `data/users/` and `data/testers/` are git-ignored because they hold real candidates' data.
+Project root: `D:\dev\playground\python\mock_interview` (Windows 11, Git Bash and PowerShell available, local git repo on `main` tracking `origin/main`). Candidate files under `data/sessions/`, `data/users/` and `data/testers/` are git-ignored.
 Python 3.12.5; virtualenv at `.venv` (use it explicitly; system Python lacks the deps).
 
 ```bash
@@ -271,6 +270,10 @@ Format: **ID — title** · status · depends. *Files* · *Acceptance* (objectiv
 
 ## 6. Next up (do in this order; stop and report after each)
 
+**TODO** Follow [the current task list](todo.md), starting with M1.1 and M1.2. M0 is complete. M0–M6 here refer to product delivery milestones, separate from the older grading experiments in DESIGN.md.
+
+Earlier queue for reference, now mapped to the delivery milestones
+
 1. **P1a-09** `AnthropicLLM` backend with the user's API key, then re-measure **P0-14** on it.
 2. Expand the rest of V1 with the user before coding it: browser join page, live agent on the API backend, speech vendor choice, consent screen (P1a-03, P1a-04, P1a-06, P1a-08, P1b spikes, including speech recognition of technical terms).
 3. Alongside these: **P0-19** expand the question bank (flag everything `draft`), **P0-18** adversarial/safety suite, **P0-20** no-repeat history, **P0-21** event schema and replay, **P0-17** question-fit judge.
@@ -294,6 +297,8 @@ Format: **ID — title** · status · depends. *Files* · *Acceptance* (objectiv
 | Language of marketing, support and legal notices (product and interviews are English-only) | P1a-01, P1a-08 | Confirm English-only or allow Bangla for non-product copy |
 
 ## 8. Decisions log
+
+2026-12-15 · The owner requested an open-source candidate preparation platform, deterministic orchestration, evidence-linked assessment, recovery of reports independently from completion, interchangeable providers and transparent feedback. Defer hiring workflows. Prioritize reliability before the API migration.
 
 | Date | Decision | Source | Consequence |
 |---|---|---|---|
@@ -339,3 +344,4 @@ Assumptions that are **not** decisions (verify before relying): V1 = P0 + P1a + 
 - 2026-11-08 — First real voice run of P1b-01 by the user: the worker connected and the agent spoke, but it felt scripted and too fast. The session log showed why: one spoken sentence was cut into two turns after a 0.5 s pause, so a fragment was accepted as the warm-up and the rest as the answer to the first question. Fixes: the turn now ends after 2 s of silence (6 s maximum), slower voice, shorter opening (`voice/0.4`). A second voice run is needed to confirm them. A fixed pause still cuts anyone who stops for longer than 2 s and makes every turn at least 2 s; the semantic turn detector comparison belongs to spike S2.
 - 2026-11-08 — Second voice run: the `slow` speed setting slurred the voice and the user left before answering, so the 2 s turn fix is still unconfirmed. Speed is now 0.9 on Cartesia's 0.6-1.5 scale, with English set. The interviewer now stays in character as a real interviewer (`voice/0.5`, `interviewer/0.6`, I18 rewritten), with the AI disclosure moved before the session and an honest answer if the candidate asks.
 - 2026-11-08 — P1b-01 done: the developer completed a full voice interview (9 min, 5 questions, 12 turn calls, 5 grades, $0.18 list cost). First audio after speech: median 1.6 s, which is the instant acknowledgement. The substantive reply took about 6 s more per turn because of `claude -p`. The real transcript exposed bugs fixed the same day: words spoken during the wait were taken as new answers and used up unheard follow-ups, and spoken phrasing such as "Could you please repeat?" or "Sorry. Skip it. I don't know." was graded as an answer. Still open from that session: technical words misheard by speech recognition (for example "idempotent"), and a fallback follow-up that confused the candidate. One developer session is not evidence of natural feel.
+- 2026-12-15 — M0 DONE. Reviewed tracked code and artifacts, reproduced two voice bugs with fakes, recorded candidate-first architecture and acceptance criteria in docs/07-candidate-platform.md and todo.md. Baseline 423 tests passed. Human validation remains open.
