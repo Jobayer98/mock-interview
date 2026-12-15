@@ -123,6 +123,21 @@ def test_the_latest_candidate_message_is_found():
     assert latest_user_text(llm.ChatContext.empty()) == ""
 
 
+def test_message_identity_distinguishes_retries_from_repeated_answers():
+    async def run():
+        live = live_interview(Fake())
+        live.opening()
+        agent = InterviewAgent(live)
+        context = llm.ChatContext.empty()
+        for index in range(2):
+            context.add_message(role="user", content="Please repeat the question.")
+            assert [part async for part in agent.llm_node(context, [], None)]
+            assert [part async for part in agent.llm_node(context, [], None)] == []
+            assert live._engine.state.non_answers == index + 1
+
+    asyncio.run(run())
+
+
 class Event:
     def __init__(self, old_state, new_state):
         self.old_state, self.new_state = old_state, new_state

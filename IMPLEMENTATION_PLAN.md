@@ -47,7 +47,7 @@ Python 3.12.5; virtualenv at `.venv` (use it explicitly; system Python lacks the
 
 ```bash
 cd /d/dev/playground/python/mock_interview
-./.venv/Scripts/python -m pytest -q                          # expect: 423 passed
+./.venv/Scripts/python -m pytest -q                          # expect: 432 passed
 ./.venv/Scripts/python -m pip install -e .                   # after adding modules/dependencies
 ./.venv/Scripts/python -m mockinterview.cli --help
 ./.venv/Scripts/python -m mockinterview.cli --resume evals/resumes/junior_backend_01.txt --seed 1
@@ -270,7 +270,7 @@ Format: **ID — title** · status · depends. *Files* · *Acceptance* (objectiv
 
 ## 6. Next up (do in this order; stop and report after each)
 
-**TODO** Follow [the current task list](todo.md), starting with M1.1 and M1.2. M0 is complete. M0–M6 here refer to product delivery milestones, separate from the older grading experiments in DESIGN.md.
+**TODO** Follow [the current task list](todo.md), starting with **M1.3** (Claude CLI failure handling and temporary directory cleanup). M0, M1.1 and M1.2 are complete. M0–M6 here refer to product delivery milestones, separate from the older grading experiments in DESIGN.md.
 
 Earlier queue for reference, now mapped to the delivery milestones
 
@@ -345,3 +345,4 @@ Assumptions that are **not** decisions (verify before relying): V1 = P0 + P1a + 
 - 2026-11-08 — Second voice run: the `slow` speed setting slurred the voice and the user left before answering, so the 2 s turn fix is still unconfirmed. Speed is now 0.9 on Cartesia's 0.6-1.5 scale, with English set. The interviewer now stays in character as a real interviewer (`voice/0.5`, `interviewer/0.6`, I18 rewritten), with the AI disclosure moved before the session and an honest answer if the candidate asks.
 - 2026-11-08 — P1b-01 done: the developer completed a full voice interview (9 min, 5 questions, 12 turn calls, 5 grades, $0.18 list cost). First audio after speech: median 1.6 s, which is the instant acknowledgement. The substantive reply took about 6 s more per turn because of `claude -p`. The real transcript exposed bugs fixed the same day: words spoken during the wait were taken as new answers and used up unheard follow-ups, and spoken phrasing such as "Could you please repeat?" or "Sorry. Skip it. I don't know." was graded as an answer. Still open from that session: technical words misheard by speech recognition (for example "idempotent"), and a fallback follow-up that confused the candidate. One developer session is not evidence of natural feel.
 - 2026-12-15 — M0 DONE. Reviewed tracked code and artifacts, reproduced two voice bugs with fakes, recorded candidate-first architecture and acceptance criteria in docs/07-candidate-platform.md and todo.md. Baseline 423 tests passed. Human validation remains open.
+- 2026-12-15 — M1.1 and M1.2 DONE. Queued continuations are merged before grading. Repeated independent messages keep their full text. Verified 432 tests including LiveKit text mode with fake models. Audio, late corrections and reconnects remain open. Next is M1.3.

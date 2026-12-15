@@ -13,13 +13,14 @@ import time
 from collections.abc import Callable, Iterator
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
+from threading import Lock
 
 from mockinterview.evaluate.evaluator import EVALUATOR_VERSION, RUBRIC_VERSION, Evaluation, EvaluationError, evaluate_exchange
 from mockinterview.llm.base import LLM, MeteredLLM, summarize_calls
 from mockinterview.privacy import redact_contact
 
 from . import voice
-from .interviewer import INTERVIEWER_VERSION, decide_turn
+from .interviewer import INTERVIEWER_VERSION, TurnDecision, decide_turn
 from .policy import (MAX_DEPTH_FOLLOWUPS, MAX_FOLLOWUPS, MAX_META_REPLIES, MAX_NON_ANSWERS, META_REPLY, classify_reply, followups_allowed,
                      time_is_up)
 
@@ -139,6 +140,8 @@ class InterviewEngine:
         self._grade_in_background = grade_in_background
         self._pool: ThreadPoolExecutor | None = None
         self._futures: dict[int, Future] = {}
+        self._answer_lock = Lock()
+        self._continuations: list[str] | None = None
 
     @classmethod
     def new(cls, llm: LLM, questions: list[dict], *, model: str | None = None, turn_model: str | None = None, max_followups: int = MAX_FOLLOWUPS,
@@ -174,15 +177,15 @@ class InterviewEngine:
         return handlers[self.state.phase](None if reply is None else redact_contact(reply)[0])
 
     def continue_answer(self, reply: str) -> bool:
-        """Add words spoken while the interviewer was thinking to the latest answer. Returns False if they need a proper turn."""
+        """Queue speech only during an active answer. The step worker alone writes session state."""
         text = redact_contact(reply)[0]
         if classify_reply(text) not in CONTINUATION_KINDS:
             return False
-        target = next((record for record in reversed(self.state.records) if record["answers"]), None)
-        self._log("candidate", text=text, question_id=target["question_id"] if target else "warmup", reply_kind="continuation")
-        if target is not None:
-            target["answers"][-1] = f"{target['answers'][-1]} {text}"
-        return True
+        with self._answer_lock:
+            if self._continuations is None:
+                return False
+            self._continuations.append(text)
+            return True
 
     def settle_grades(self) -> float:
         """Finish every recorded grading job, running any that no thread owns. Returns the seconds spent waiting."""
@@ -301,8 +304,24 @@ class InterviewEngine:
             yield from self._on_non_answer(kind, q, rec)
             return
         rec["answers"].append(reply)
-        yield self._acknowledge(q["id"])
-        yield from self._next_turn(q, rec)
+        parts: list[str] = []
+        with self._answer_lock:
+            self._continuations = parts
+        try:
+            yield self._acknowledge(q["id"])
+            decision = self._decide_turn(q, rec)
+        finally:
+            # Seal before any path can schedule a grade, including the last question.
+            with self._answer_lock:
+                self._continuations = None
+            for text in parts:
+                self._log("candidate", text=text, question_id=q["id"], reply_kind="continuation")
+            if parts:
+                rec["answers"][-1] = " ".join([reply, *parts])
+        if decision is None:
+            yield from self._close_question()
+        else:
+            yield from self._apply_turn(q, rec, decision)
 
     def _on_non_answer(self, kind: str, q: dict, rec: dict) -> Iterator[Action]:
         s = self.state
@@ -317,17 +336,19 @@ class InterviewEngine:
         yield self._say(line.format(question=s.active_question), say_kind, question_id=q["id"])
         yield Wait()
 
-    def _next_turn(self, q: dict, rec: dict) -> Iterator[Action]:
+    def _decide_turn(self, q: dict, rec: dict) -> TurnDecision | None:
         """One light-model call decides the next move; code keeps the limits (I7)."""
         s = self.state
         followups_left = s.max_followups - len(rec["followups"])
         if followups_left <= 0 or not followups_allowed(self._elapsed(), s.time_budget_s):
-            yield from self._close_question()
-            return
-        decision = decide_turn(self._turn_llm, q, rec["answers"], rec["followups"], followups_left=followups_left,
-                               depth_allowed=rec["depth_followups"] < MAX_DEPTH_FOLLOWUPS, model=s.turn_model,
-                               earlier=[quote for question_id, quote in s.memory if question_id != q["id"]],
-                               resume_claim=(q.get("personalized_from") or {}).get("quote"), avoid_openers=list(s.recent_openers))
+            return None
+        return decide_turn(self._turn_llm, q, rec["answers"], rec["followups"], followups_left=followups_left,
+                           depth_allowed=rec["depth_followups"] < MAX_DEPTH_FOLLOWUPS, model=s.turn_model,
+                           earlier=[quote for question_id, quote in s.memory if question_id != q["id"]],
+                           resume_claim=(q.get("personalized_from") or {}).get("quote"), avoid_openers=list(s.recent_openers))
+
+    def _apply_turn(self, q: dict, rec: dict, decision: TurnDecision) -> Iterator[Action]:
+        s = self.state
         if decision.remember:
             s.memory = [*s.memory, [q["id"], decision.remember]][-MEMORY_ITEMS:]
         if decision.move == "advance":

@@ -1,7 +1,7 @@
 """Connect the blocking step engine to asynchronous voice turns. Nothing here depends on LiveKit.
 
 A candidate can interrupt at any moment, which cancels the voice framework's task. The engine must never be left halfway through
-a step, so each step runs to completion on a worker thread while the voice side only reads what it produces.
+a step, so each step runs to completion on a worker thread. The voice side may queue more speech during a decision.
 """
 from __future__ import annotations
 
@@ -13,15 +13,17 @@ from statistics import median
 from mockinterview.interview.engine import Finished, InterviewEngine, Say
 
 
-QUESTION_KINDS = {"warmup", "question", "follow_up", "closing"}
+REPLAY_KINDS = {"warmup", "question", "follow_up", "closing", "outro"}
 
 
 class LiveInterview:
     def __init__(self, engine: InterviewEngine):
         self._engine = engine
         self._running: asyncio.Future | None = None
+        self._steps = asyncio.Lock()
+        self._last_message_id: str | None = None
         self._last_transcript = ""
-        self._last_question: Say | None = None
+        self._replay: Say | None = None
         self.result: dict | None = None
 
     def opening(self) -> list[Say]:
@@ -33,16 +35,20 @@ class LiveInterview:
             for action in self._engine.step(reply):
                 if isinstance(action, Finished):
                     self.result = action.session
-                elif isinstance(action, Say) and action.kind in QUESTION_KINDS:
-                    self._last_question = action
+                elif isinstance(action, Say) and action.kind in REPLAY_KINDS:
+                    self._replay = action
                 emit(action)
         finally:
             emit(None)
 
-    def _new_part(self, transcript: str) -> str:
-        """If an interrupted turn is sent again with more words, only the new words are a new reply."""
+    def _new_part(self, transcript: str, message_id: str | None) -> str:
+        """Only the same identified message can be a cumulative transcript."""
         text = transcript.strip()
-        previous, self._last_transcript = self._last_transcript, text
+        if not text:
+            return ""
+        previous = self._last_transcript if message_id and message_id == self._last_message_id else ""
+        self._last_message_id = message_id
+        self._last_transcript = text if message_id else ""
         return text[len(previous):].strip() if previous and text.startswith(previous) else text
 
     async def _finish_running_step(self) -> None:
@@ -59,25 +65,30 @@ class LiveInterview:
             except RuntimeError:  # the event loop has closed; the engine still finishes its step
                 pass
 
+        self._replay = None
         self._running = loop.run_in_executor(None, self._pump, reply, emit)
         return queue
 
-    async def reply(self, transcript: str) -> AsyncIterator[Say]:
+    async def reply(self, transcript: str, *, message_id: str | None = None) -> AsyncIterator[Say]:
         """Yield what the interviewer says, as each line becomes ready.
 
         Words that arrive while the interviewer is still thinking finish the previous answer. Being a new turn, they also cut off
         the line that was being prepared, so it is said again.
         """
-        still_thinking = self._running is not None and not self._running.done()
-        await self._finish_running_step()
-        text = self._new_part(transcript)
+        text = self._new_part(transcript, message_id)
         if self.result is not None or not text:
             return
-        if still_thinking and self._engine.continue_answer(text):
-            if self._last_question is not None:
-                yield self._last_question
+        # Register before awaiting the worker. It may close and grade the question.
+        if self._running is not None and not self._running.done() and self._engine.continue_answer(text):
+            await self._finish_running_step()
+            if self._replay is not None:
+                yield self._replay
             return
-        queue = self._start_step(text)
+        async with self._steps:
+            await self._finish_running_step()
+            if self.result is not None:
+                return
+            queue = self._start_step(text)
         while (action := await queue.get()) is not None:
             if isinstance(action, Say):
                 yield action
@@ -85,11 +96,12 @@ class LiveInterview:
 
     async def close(self) -> dict | None:
         """The candidate has gone: finish grading what they answered. Safe to call more than once."""
-        await self._finish_running_step()
-        if self.result is None and self._engine.state.phase != "new":
-            queue = self._start_step(None)
-            while await queue.get() is not None:
-                pass
+        async with self._steps:
+            await self._finish_running_step()
+            if self.result is None and self._engine.state.phase != "new":
+                self._start_step(None)
+                await self._finish_running_step()
+            self._last_transcript = ""
         return self.result
 
 

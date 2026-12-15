@@ -51,6 +51,8 @@ Modules: `llm/`, `bank/`, `interview/`, `evaluate/`, `report/`, `evals/`, `cli.p
 
 ## 3b. Progress log
 
+**Voice reliability (2026-12-15)** ? The worker accepts queued continuations during a turn decision and seals the current answer before applying the decision. A canceled speech stream cannot invalidate those queued words. The bridge compares cumulative text only for consecutive deliveries of the same identified message. Independent messages can repeat text. This covers transcript arrival while a decision is open. Delayed STT revisions after closure and replay across reconnects still need explicit handling in [M3](todo.md).
+
 **M1 baseline (2026-11-08)** `evals/results/baseline_sonnet55_draftlabels.json`: 34 answers x 3 runs, Sonnet 5.5 via `claude -p`.
 within ±1: 100%, exact 91%, QWK 0.96, identical across runs 100%, 0 ungrounded quotes, all 4 adversarial answers
 graded correctly and flagged as injection attempts; mean 5.5 s and ~$0.0096 list-cost per evaluation.

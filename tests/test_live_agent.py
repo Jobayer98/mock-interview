@@ -3,6 +3,8 @@ import asyncio
 import json
 import threading
 
+import pytest
+
 from mockinterview.bank.loader import load_questions
 from mockinterview.interview import voice
 from mockinterview.interview.engine import InterviewEngine
@@ -20,10 +22,12 @@ class Fake:
     def __init__(self, gate=None, probe=True):
         self.gate, self.probe = gate, probe
         self.turns = self.grades = 0
+        self.grade_prompts = []
 
     def complete(self, *, system, prompt, model=None):
         if "grader" in system:
             self.grades += 1
+            self.grade_prompts.append(prompt)
             signals = [{"id": f"s{i}", "hit": False, "quote": ""} for i in range(1, 5)]
             body = {"signals": signals, "red_flags_hit": [], "score": 2, "strengths": [], "gaps": [], "confidence": "medium", "injection_attempt": False}
             return LLMResult(text=json.dumps(body), latency_s=0.0, model="fake")
@@ -141,12 +145,87 @@ def test_a_crisis_while_the_interviewer_thinks_is_never_treated_as_more_answer()
     assert spoken[-1].text == voice.CRISIS and "kill myself" not in json.dumps(result)
 
 
+@pytest.mark.parametrize("background", [False, True])
+@pytest.mark.parametrize("last", [False, True])
+def test_interrupted_advance_grades_the_complete_answer_once(background, last):
+    async def run():
+        gate = threading.Event()
+        llm = Fake(gate, probe=False)
+        engine = InterviewEngine.new(llm, [HASH] if last else [HASH, TESTS], warmup=False,
+                                     ask_candidate_questions=False, grade_in_background=background)
+        live = LiveInterview(engine)
+        live.opening()
+        stream = live.reply("I store values by key.")
+        await anext(stream)
+        await stream.aclose()
+        second = asyncio.create_task(collect(live.reply("I handle collisions by chaining.")))
+        await asyncio.sleep(0)  # let the interruption reach the bridge before releasing the decision
+        gate.set()
+        spoken = await second
+        result = await live.close()
+        assert spoken[-1].kind == ("outro" if last else "question")
+        assert result["questions"][0]["evaluation"] is not None
+        assert result["questions"][0]["answers"] == ["I store values by key. I handle collisions by chaining."]
+        assert llm.grades == 1
+        assert result["questions"][0]["answers"][0] in llm.grade_prompts[0]
+
+    asyncio.run(run())
+
+
+def test_cancelled_continuation_survives_disconnect_and_concurrent_close():
+    async def run():
+        gate = threading.Event()
+        llm = Fake(gate, probe=False)
+        live, _ = interview(llm, questions=(HASH, TESTS))
+        live.opening()
+        first = live.reply("A hash map.", message_id="speech")
+        await anext(first)
+        await first.aclose()
+        second = asyncio.create_task(collect(live.reply("A hash map. With chaining.", message_id="speech")))
+        await asyncio.sleep(0)
+        second.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await second
+        closing = asyncio.gather(live.close(), live.close())
+        gate.set()
+        result, again = await closing
+        assert result is again and result["ended_reason"] == "disconnect"
+        assert result["questions"][0]["answers"] == ["A hash map. With chaining."]
+        assert llm.grades == 1 and "A hash map. With chaining." in llm.grade_prompts[0]
+
+    asyncio.run(run())
+
+
+def test_repeated_skip_advances_two_questions():
+    async def run():
+        live, _ = interview(Fake(), questions=(HASH, TESTS))
+        live.opening()
+        await collect(live.reply("skip"))
+        await collect(live.reply("skip"))
+        assert live.result and [q["skipped"] for q in live.result["questions"]] == [True, True]
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("second", ["I use a map.", "I use a map. It stores keys."])
+def test_independent_answers_preserve_repeated_words(second):
+    async def run():
+        live, engine = interview(Fake())
+        live.opening()
+        await collect(live.reply("I use a map."))
+        await collect(live.reply(second))
+        assert engine.state.records[0]["answers"] == ["I use a map.", second]
+
+    asyncio.run(run())
+
+
 def test_a_resent_turn_only_counts_its_new_words():
     async def run():
         live, engine = interview(Fake())
         live.opening()
-        await collect(live.reply("A dictionary finds things."))
-        await collect(live.reply("A dictionary finds things. It uses hashing."))
+        await collect(live.reply("A dictionary finds things.", message_id="a"))
+        assert await collect(live.reply("A dictionary finds things.", message_id="a")) == []
+        await collect(live.reply("A dictionary finds things. It uses hashing.", message_id="a"))
         return engine.state.records[0]["answers"]
 
     assert asyncio.run(run()) == ["A dictionary finds things.", "It uses hashing."]

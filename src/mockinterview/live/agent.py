@@ -51,11 +51,15 @@ class NoBuiltInLLM(llm.LLM):
         raise RuntimeError("InterviewAgent.llm_node replaces the built-in LLM")
 
 
-def latest_user_text(chat_ctx: llm.ChatContext) -> str:
+def latest_user_message(chat_ctx: llm.ChatContext) -> tuple[str, str | None]:
     for item in reversed(chat_ctx.items):
         if item.type == "message" and item.role == "user":
-            return item.text_content or ""
-    return ""
+            return item.text_content or "", item.id
+    return "", None
+
+
+def latest_user_text(chat_ctx: llm.ChatContext) -> str:
+    return latest_user_message(chat_ctx)[0]
 
 
 class InterviewAgent(Agent):
@@ -70,7 +74,8 @@ class InterviewAgent(Agent):
             self.session.say(line.text)
 
     async def llm_node(self, chat_ctx, tools, model_settings):
-        async for line in self._live.reply(latest_user_text(chat_ctx)):
+        text, message_id = latest_user_message(chat_ctx)
+        async for line in self._live.reply(text, message_id=message_id):
             yield f"{line.text} "
             if line.kind == "ack":
                 yield FlushSentinel()  # send the acknowledgement to speech now, while the model is still thinking
