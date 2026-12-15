@@ -1,4 +1,4 @@
-# Mock Interview AI delivery plan
+﻿# Mock Interview AI delivery plan
 
 Candidate preparation and self-assessment, English first. Start with junior software engineering. Recruiter tooling, organization accounts and hiring decisions are outside this release.
 
@@ -49,6 +49,8 @@ P0 protects correctness or gates release. P1 delivers core functionality. P2 fol
 - [!] 6.3 P0 · After 3.3, 4.3, 5.2, 6.1 and 6.2, run complete candidate journeys and document gate evidence, cost, known limitations and rollback. Public release requires owner approval.
 
 ## Session log
+
+- [x] Browser developer mode · Verified --provider cli with no API key in tests. 29 focused tests passed and the local CLI page returned HTTP 200.
 
 2026-12-15 · M0 complete. Inspected the tracked tree, saved results and test coverage. Baseline was 423 tests passing with one pytest cache permission warning. Reproduced consecutive skip loss and missing grading evidence locally. Checked blueprint paths and mapped the five decisions to the release plan. Architecture commit `4750d22`.
 

@@ -126,3 +126,20 @@ def test_parallel_submission_burst_commits_one_turn(tmp_path):
     active = Checkpoint(tmp_path, sid, Fake())
     assert active.current() == replies[0]
     assert len([e for e in read_checkpoint(active.path)["state"]["events"] if e["type"] == "candidate"]) == 1
+
+
+def test_web_cli_override_without_key(monkeypatch):
+    from mockinterview.web import server
+    from unittest.mock import MagicMock
+
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setenv("MOCKINTERVIEW_PROVIDER", "api")
+    factory = MagicMock()
+    monkeypatch.setattr(server, "make_server", factory)
+    with pytest.raises(SystemExit, match="--provider cli"):
+        server.main([])
+    server.main(["--provider", "cli"])
+    app = factory.call_args.args[0]
+    assert isinstance(app.grader, server.ClaudeCliLLM)
+    assert isinstance(app.turns, server.ClaudeCliLLM)
+    assert app.turns.timeout_s == 30

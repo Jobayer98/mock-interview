@@ -9,7 +9,7 @@ The process reads environment variables directly. See [the example](../.env.exam
 | ANTHROPIC_API_KEY | Browser and API-mode LLM access |
 | MOCKINTERVIEW_HOME | Parent of the private sessions directory |
 | MOCKINTERVIEW_GRADE_MODEL, MOCKINTERVIEW_TURN_MODEL | Browser model IDs. Verify access in your account. CLI equivalents are --model and --turn-model. |
-| MOCKINTERVIEW_PROVIDER | LiveKit worker backend. Choose api for API access or cli for developer experiments. |
+| MOCKINTERVIEW_PROVIDER | Browser and LiveKit backend. Choose api for API access or cli for developer experiments. The browser flag --provider takes precedence. |
 | LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET | Developer voice worker connection |
 | MOCKINTERVIEW_STT, MOCKINTERVIEW_TTS, MOCKINTERVIEW_TTS_SPEED | LiveKit recognition, synthesis and speed overrides |
 | MOCKINTERVIEW_RESUME | Optional local document for the developer voice worker. Never share one worker across candidates with this setting. |

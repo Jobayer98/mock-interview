@@ -23,6 +23,14 @@ The default CLI invokes a locally authenticated Claude CLI for development. For 
 
 ## Browser practice
 
+For private developer testing with a signed-in Claude CLI, run the following without an API key.
+
+```sh
+uv run --locked python -m mockinterview.web --provider cli
+```
+
+For API mode, set ANTHROPIC_API_KEY and run the default command.
+
 ```sh
 uv run --locked python -m mockinterview.web
 ```

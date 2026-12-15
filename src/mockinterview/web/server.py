@@ -1,6 +1,7 @@
 """Loopback only. The local OS account is the data owner."""
 from __future__ import annotations
 
+import argparse
 import base64
 import hashlib
 from http.cookies import SimpleCookie
@@ -17,6 +18,7 @@ from secrets import token_hex
 from mockinterview.interview.planning import Preferences, build_plan
 from mockinterview.interview.recovery import Checkpoint, SequenceError
 from mockinterview.llm.anthropic import AnthropicLLM
+from mockinterview.llm.claude_cli import ClaudeCliLLM
 from mockinterview.llm.base import LLM, LLMError, MeteredLLM
 from mockinterview.report.history import previous_items
 from mockinterview.resume.loaders import MAX_BYTES, load_resume
@@ -122,7 +124,10 @@ def make_server(app: LocalApp, port=8765):
             if not self.local() or self.path not in ASSETS:
                 return self.send(404, {})
             name, mime = ASSETS[self.path]
-            self.send(200, Path(__file__).with_name(name).read_bytes(), mime)
+            body = Path(__file__).with_name(name).read_bytes()
+            if name == "index.html" and isinstance(app.grader, ClaudeCliLLM):
+                body = body.replace(b"AI practice uses", b"Developer testing only. This session uses your signed-in Claude CLI. AI practice uses")
+            self.send(200, body, mime)
 
         def do_POST(self):
             if not self.local() or self.headers.get("Origin") != "http://" + self.headers["Host"]:
@@ -154,12 +159,19 @@ def make_server(app: LocalApp, port=8765):
     return ThreadingHTTPServer(("127.0.0.1", port), Handler)
 
 
-def main():
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Local interview practice")
+    parser.add_argument("--provider", choices=("api", "cli"), default=os.getenv("MOCKINTERVIEW_PROVIDER", "api"),
+                        help="Use cli for private developer testing with Claude Code")
+    provider = parser.parse_args(argv).provider
+    if provider not in ("api", "cli"):
+        parser.error("MOCKINTERVIEW_PROVIDER must be api or cli")
+    backend = ClaudeCliLLM if provider == "cli" else AnthropicLLM
     try:
-        app = LocalApp(session_folder(), AnthropicLLM(os.getenv("MOCKINTERVIEW_GRADE_MODEL", "claude-sonnet-5-5")),
-                       AnthropicLLM(os.getenv("MOCKINTERVIEW_TURN_MODEL", "claude-haiku-5-5"), timeout_s=30))
+        app = LocalApp(session_folder(), backend(os.getenv("MOCKINTERVIEW_GRADE_MODEL", "claude-sonnet-5-5")),
+                       backend(os.getenv("MOCKINTERVIEW_TURN_MODEL", "claude-haiku-5-5"), timeout_s=30))
     except LLMError as error:
-        raise SystemExit(str(error)) from None
+        raise SystemExit(f"{error}. For private testing, run python -m mockinterview.web --provider cli") from None
     with make_server(app) as server:
-        print(f"Local practice app at http://127.0.0.1:{server.server_port}")
+        print(f"Local practice app at http://127.0.0.1:{server.server_port} (provider: {provider})", flush=True)
         server.serve_forever()
