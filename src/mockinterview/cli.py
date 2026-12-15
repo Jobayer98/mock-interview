@@ -15,7 +15,7 @@ from mockinterview.llm.base import MeteredLLM
 from mockinterview.llm.claude_cli import ClaudeCliLLM
 from mockinterview.report.scorecard import build_scorecard, render_scorecard
 from mockinterview.resume.loaders import ResumeError, load_resume
-from mockinterview.resume.profile import extract_profile
+from mockinterview.resume.profile import ProfileError, extract_profile
 from mockinterview.resume.questions import personalize_plan
 
 
@@ -63,7 +63,11 @@ def main(argv: list[str] | None = None) -> int:
         for warning in resume_warnings:
             print(f"Note: {warning}")
         resume_llm = llm.for_purpose("resume")
-        profile = extract_profile(resume_llm, resume_text, model=args.model)
+        try:
+            profile = extract_profile(resume_llm, resume_text, model=args.model)
+        except ProfileError:
+            print("Could not analyze the resume. Check the model provider and retry, or run without --resume.", file=sys.stderr)
+            return 2
         questions, report = personalize_plan(resume_llm, questions, profile, resume_text, model=args.model)
         print(f"Resume read: {len(profile['skills'])} skills, {len(profile['experience'])} roles, {len(profile['projects'])} projects "
               f"({len(profile['dropped_ungrounded_bullets'])} unverifiable lines ignored; email/phone removed before analysis).")

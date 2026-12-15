@@ -14,7 +14,7 @@ P0 protects correctness or gates release. P1 delivers core functionality. P2 fol
 
 - [x] 1.1 P0 · After 0.2, finalize interrupted answers before grading. Verify a delayed advance, follow-up, last question and disconnect. Grader sees the saved text exactly once.
 - [x] 1.2 P0 · With 1.1, scope transcript deduplication to a single utterance. Test repeated commands, identical answers, shared prefixes, cumulative input and safety controls.
-- [ ] 1.3 P0 · After 0.2, normalize provider failures and clean temporary directories. Fake missing executable, timeouts, nonzero exits and malformed envelopes. Confirm fallback, recorded failure and no raw output in errors.
+- [x] 1.3 P0 · After 0.2, normalize provider failures and clean temporary directories. Fake missing executable, timeouts, nonzero exits and malformed envelopes. Confirm fallback, recorded failure and no raw output in errors.
 - [ ] 1.4 P0 · After 1.1–1.3, assign stable IDs and save completion atomically, before report generation. Test parallel saves, interrupted writes, failed rendering and idempotent report retry from disk.
 - [ ] 1.5 P0 · After 1.4, minimize data at intake, in logs, persisted errors and exports. Run synthetic PII and injection fixtures across all paths including voice. Check deletion and retention boundaries.
 - [ ] 1.6 P1 · After 0.2, ship bank resources, separate writable application data, lock dependencies and verify clean wheel installs outside the checkout with and without live extras.
@@ -54,4 +54,6 @@ P0 protects correctness or gates release. P1 delivers core functionality. P2 fol
 
 2026-12-15 · M1.1 and M1.2 complete. Before the fix the targeted suite had eight failures including the new message identity contract. Afterward 432 tests passed with ` .\.venv\Scripts\python.exe -m pytest -p no:cacheprovider -q -rs --tb=short` (cache disabled due to baseline permissions). Covered interrupted advance, final question, cancellation, concurrent disconnect, repeated words and LiveKit message identity with fake providers. No real microphone, network or paid model run. A follow-up already in generation can still reflect only the initial words. Revisit late transcript revisions and stale proposals in 3.2.
 
-**Next task · 1.3.** Add fake subprocess regressions for launch failure, timeout, invalid response shape, unsafe diagnostic text and cleanup in `llm/claude_cli.py`. Then normalize failures to safe `LLMError` values. No external input is required for this task. Human validation remains blocked as listed in 4.3.
+2026-12-15 · M1.3 complete. Added 23 fake subprocess tests covering isolation, cleanup, safe errors, invalid responses, metering, retry and interview fallback. Verified 455 tests passed using `.venv/Scripts/python -m pytest -p no:cacheprovider -q -rs --tb=short`. No paid model or real Claude process was used. Strict validation of individual grading signals remains in 4.1.
+
+**Next task · 1.4.** Add fault tests for simultaneous saves, interrupted writes and report failures, then introduce shared atomic persistence for CLI and live sessions. Verify recovery from the saved interview without another model call. Preserve the no-save option and crisis feedback suppression. No external input is required for this task. Human validation remains blocked as listed in 4.3.

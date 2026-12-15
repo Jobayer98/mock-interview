@@ -75,11 +75,13 @@ def extract_json(text: str) -> dict:
     except json.JSONDecodeError:
         start, end = cleaned.find("{"), cleaned.rfind("}")
         if start == -1 or end <= start:
-            raise LLMError(f"no JSON object in model output: {text[:200]!r}") from None
+            raise LLMError("no JSON object in model output") from None
         try:
             value = json.loads(cleaned[start : end + 1])
-        except json.JSONDecodeError as exc:
-            raise LLMError(f"invalid JSON in model output: {exc}") from exc
+        except (ValueError, RecursionError):
+            raise LLMError("invalid JSON in model output") from None
+    except (ValueError, RecursionError):
+        raise LLMError("invalid JSON in model output") from None
     if not isinstance(value, dict):
         raise LLMError("model output JSON is not an object")
     return value

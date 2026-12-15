@@ -121,10 +121,10 @@ def build_prompt(question: dict, answer: str) -> str:
 def _validate(question: dict, answer: str, data: dict, llm: LLMResult) -> Evaluation:
     score = data.get("score")
     if isinstance(score, bool) or not isinstance(score, int) or score not in (1, 2, 3, 4):
-        raise EvaluationError(f"score must be an integer 1-4, got {score!r}")
+        raise EvaluationError("score must be an integer 1-4")
     confidence = data.get("confidence", "medium")
-    if confidence not in CONFIDENCES:
-        raise EvaluationError(f"bad confidence {confidence!r}")
+    if not isinstance(confidence, str) or confidence not in CONFIDENCES:
+        raise EvaluationError("invalid confidence level")
     raw_signals = data.get("signals")
     expected = question["expected_signals"]
     if not isinstance(raw_signals, list) or len(raw_signals) != len(expected):

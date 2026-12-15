@@ -6,6 +6,7 @@ subscription. Production uses the Anthropic API behind the same `LLM` interface 
 from __future__ import annotations
 
 import json
+import math
 import subprocess
 import tempfile
 import time
@@ -18,8 +19,6 @@ class ClaudeCliLLM:
         self.model = model
         self.timeout_s = timeout_s
         self.executable = executable
-        # Run from an empty temp dir so no project instructions/memory leak into grading prompts.
-        self._cwd = tempfile.mkdtemp(prefix="mockinterview_llm_")
 
     def complete(self, *, system: str, prompt: str, model: str | None = None) -> LLMResult:
         args = [
@@ -33,25 +32,47 @@ class ClaudeCliLLM:
             args += ["--model", chosen]
         started = time.perf_counter()
         try:
-            proc = subprocess.run(
-                args, input=prompt, capture_output=True, text=True, encoding="utf-8",
-                timeout=self.timeout_s, cwd=self._cwd,
-            )
-        except subprocess.TimeoutExpired as exc:
-            raise LLMError(f"claude CLI timed out after {self.timeout_s}s") from exc
+            # Concurrent grades must never share a directory or inherit project instructions.
+            with tempfile.TemporaryDirectory(prefix="mockinterview_llm_") as cwd:
+                proc = subprocess.run(
+                    args, input=prompt, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                    text=True, encoding="utf-8", timeout=self.timeout_s, cwd=cwd,
+                )
+        except subprocess.TimeoutExpired:
+            raise LLMError(f"claude CLI timed out after {self.timeout_s}s") from None
+        except FileNotFoundError:
+            raise LLMError("claude CLI unavailable, check installation and PATH") from None
+        except (OSError, subprocess.SubprocessError, ValueError):
+            # The original exception may contain the command, prompt or local paths.
+            raise LLMError("claude CLI execution failed") from None
         latency = time.perf_counter() - started
         if proc.returncode != 0:
-            raise LLMError(f"claude CLI exit {proc.returncode}: {proc.stderr.strip()[:300]}")
+            raise LLMError(f"claude CLI exited with status {proc.returncode}")
         try:
             payload = json.loads(proc.stdout)
-        except json.JSONDecodeError as exc:
-            raise LLMError(f"claude CLI returned non-JSON: {proc.stdout[:200]!r}") from exc
+        except (ValueError, RecursionError):
+            raise LLMError("claude CLI returned invalid JSON") from None
+        if not isinstance(payload, dict) or not isinstance(payload.get("is_error", False), bool):
+            raise LLMError("claude CLI returned an invalid response")
         if payload.get("is_error"):
-            raise LLMError(f"claude CLI error: {str(payload.get('result'))[:300]}")
-        models = list((payload.get("modelUsage") or {}).keys())
+            raise LLMError("claude CLI reported a provider error")
+        result = payload.get("result")
+        if not isinstance(result, str) or not result.strip():
+            raise LLMError("claude CLI returned no usable text")
+        usage = payload.get("modelUsage", {})
+        if not isinstance(usage, dict):
+            raise LLMError("claude CLI returned invalid model usage")
+        cost = payload.get("total_cost_usd")
+        if cost is not None:
+            try:
+                valid = type(cost) in (int, float) and cost >= 0 and math.isfinite(cost)
+            except OverflowError:
+                valid = False
+            if not valid:
+                raise LLMError("claude CLI returned invalid cost")
         return LLMResult(
-            text=payload.get("result", ""),
+            text=result,
             latency_s=latency,
-            cost_usd=payload.get("total_cost_usd"),
-            model=models[0] if models else chosen,
+            cost_usd=cost,
+            model=next(iter(usage), chosen),
         )
