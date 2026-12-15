@@ -7,7 +7,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[3]
-QUESTIONS_FILE = ROOT / "data" / "questions" / "junior_swe.yaml"
+QUESTIONS_FILE = Path(__file__).with_name("junior_swe.yaml")
 DATASET_FILE = ROOT / "evals" / "dataset.yaml"
 
 SCORES = (1, 2, 3, 4)

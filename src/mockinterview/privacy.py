@@ -5,12 +5,19 @@ import re
 
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 _PHONE = re.compile(r"(?<!\w)\+?\d[\d\s().-]{7,}\d(?!\w)")
-_PROFILE_LINK = re.compile(r"(?:https?://)?(?:www\.)?(?:linkedin\.com|github\.com|facebook\.com|twitter\.com|x\.com)/[\w./%-]+", re.IGNORECASE)
+_PROFILE_LINK = re.compile(r"(?:https?://)?(?:www\.)?(?:linkedin\.com|github\.com|facebook\.com|twitter\.com|x\.com)/[^\s,;]+", re.IGNORECASE)
 _ADDRESS_PART = r"(?:House|Flat|Apartment|Apt|Road|Block|Sector|Holding)\s*(?:No\.?|#)?\s*[:\-]?\s*\d+[A-Za-z]?"
 _ADDRESS = re.compile(rf"\b{_ADDRESS_PART}(?:\s*,\s*{_ADDRESS_PART})*", re.IGNORECASE)
 _NAME_LINE = re.compile(r"^\s*((?:[A-Z][a-zA-Z.'-]+\s+){1,3}[A-Z][a-zA-Z.'-]+)")
 _NOT_A_NAME = {"resume", "curriculum", "vitae", "cv", "profile", "summary", "software", "engineer", "developer", "contact", "education"}
 MIN_PHONE_DIGITS = 10
+_INTRO = re.compile(r"(?i:\bmy name is|\bthis is me,)\s+([A-Z][\w'-]+(?: +[A-Z][\w'-]+){0,3})")
+
+
+def redact_answer(text: str) -> str:
+    text = redact_contact(text)[0]
+    text = _ADDRESS.sub("[address]", text)
+    return _INTRO.sub("My name is [name]", text)
 
 
 def _redact_phones(text: str) -> tuple[str, int]:
@@ -36,7 +43,16 @@ def redact_contact(text: str) -> tuple[str, dict[str, int]]:
 
 
 def _candidate_name(text: str) -> str | None:
-    first_line = next((line for line in text.splitlines() if line.strip()), "")
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    if not lines:
+        return None
+    for line in lines[:5]:
+        label = re.match(r"(?i)^(?:full )?name\s*[:=-]\s*([^|,;\[\d]+)", line)
+        if label and label[1].strip():
+            return label[1].strip()
+    first_line = lines[0]
+    if first_line.lower() in {"resume", "curriculum vitae", "cv"} and len(lines) > 1:
+        first_line = lines[1]
     match = _NAME_LINE.match(first_line)
     if not match:
         return None
@@ -51,5 +67,5 @@ def redact_pii(text: str) -> tuple[str, dict[str, int]]:
     name = _candidate_name(text)
     found["names"] = 0
     if name:
-        text, found["names"] = re.subn(re.escape(name), "[name]", text, flags=re.IGNORECASE)
+        text, found["names"] = re.subn(r"(?<!\w)" + re.escape(name) + r"(?!\w)", "[name]", text, flags=re.IGNORECASE)
     return text, found

@@ -3,6 +3,7 @@ name = "mockinterview"
 version = "0.0.1"
 description = "AI mock interview agent (junior software engineer, CLI)"
 requires-python = ">=3.11"
+license = "MIT"
 dependencies = ["pyyaml>=6", "pypdf>=5", "python-docx>=1.1"]
 
 [project.optional-dependencies]
@@ -10,11 +11,17 @@ dev = ["pytest>=8"]
 live = ["livekit-agents[silero]~=1.8"]
 
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"mockinterview.bank" = ["*.yaml"]
+
+[project.scripts]
+mockinterview = "mockinterview.cli:main"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

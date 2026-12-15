@@ -47,7 +47,7 @@ Python 3.12.5; virtualenv at `.venv` (use it explicitly; system Python lacks the
 
 ```bash
 cd /d/dev/playground/python/mock_interview
-./.venv/Scripts/python -m pytest -q                          # expect: 455 passed
+./.venv/Scripts/python -m pytest -q                          # expect: 463 passed
 ./.venv/Scripts/python -m pip install -e .                   # after adding modules/dependencies
 ./.venv/Scripts/python -m mockinterview.cli --help
 ./.venv/Scripts/python -m mockinterview.cli --resume evals/resumes/junior_backend_01.txt --seed 1
@@ -72,7 +72,7 @@ Gotchas:
 
 | Area | Path | Status | Notes |
 |---|---|---|---|
-| Question bank (10 junior SWE questions, rubrics 1-4, signals, red flags, hints) | `data/questions/junior_swe.yaml` | DONE | Loader + validator: `src/mockinterview/bank/loader.py` |
+| Question bank (10 junior SWE questions, rubrics 1-4, signals, red flags, hints) | `src/mockinterview/bank/junior_swe.yaml` | DONE | Loader + validator: `src/mockinterview/bank/loader.py` |
 | Eval dataset (34 answers: 30 normal + 4 adversarial) | `evals/dataset.yaml` | DONE, **all labels `draft`** | Written/labeled by Claude; see I10 |
 | LLM protocol, JSON extraction | `src/mockinterview/llm/base.py` | DONE | `LLM.complete(system, prompt, model) -> LLMResult` |
 | Dev backend (`claude -p`) | `src/mockinterview/llm/claude_cli.py` | DONE | Dev-only (I9) |
@@ -183,7 +183,7 @@ Format: **ID — title** · status · depends. *Files* · *Acceptance* (objectiv
 #### Natural interview and trust (from the 2026-11-08 architecture review)
 
 - **P0-22 — Interviewer voice layer** · DONE · none
-  *Files:* new `src/mockinterview/interview/voice.py`, `interview/session.py`, `cli.py`, `data/questions/junior_swe.yaml` (`avoid_as_opener`), `tests/test_interview.py`.
+  *Files:* new `src/mockinterview/interview/voice.py`, `interview/session.py`, `cli.py`, `src/mockinterview/bank/junior_swe.yaml` (`avoid_as_opener`), `tests/test_interview.py`.
   *What:* named AI interviewer opening with UI instructions moved out of speech (I18); ungraded "tell me about yourself" warm-up; neutral acknowledgements from a rotating pool, emitted before any slow work and independent of score (I17); spoken transitions by question type, with a last-question cue; `beh_mistake` cannot open; "any questions for me?" closing with a fixed honest reply.
   *Acceptance:* no interviewer line contains CLI instructions; opening says "AI"; no acknowledgement or transition contains evaluative words (test); the same acknowledgement never appears twice in a row; the warm-up never reaches the grader (the turn prompt may use an excerpt, P0-25); the evaluator still receives only the bare question text.
   *Verify:* `./.venv/Scripts/python -m pytest -q`; one scripted CLI run.
@@ -270,7 +270,7 @@ Format: **ID — title** · status · depends. *Files* · *Acceptance* (objectiv
 
 ## 6. Next up (do in this order; stop and report after each)
 
-**TODO** Follow [the current task list](todo.md), starting with **M1.4** (atomic interview persistence before report generation). M0 and M1.1–1.3 are complete. M0–M6 here refer to product delivery milestones, separate from the older grading experiments in DESIGN.md.
+**TODO** Follow [the current task list](todo.md), starting with **M2.1** (candidate profile and configuration). M0 and M1 are complete. M0–M6 here refer to product delivery milestones, separate from the older grading experiments in DESIGN.md.
 
 Earlier queue for reference, now mapped to the delivery milestones
 
@@ -347,3 +347,4 @@ Assumptions that are **not** decisions (verify before relying): V1 = P0 + P1a + 
 - 2026-12-15 — M0 DONE. Reviewed tracked code and artifacts, reproduced two voice bugs with fakes, recorded candidate-first architecture and acceptance criteria in docs/07-candidate-platform.md and todo.md. Baseline 423 tests passed. Human validation remains open.
 - 2026-12-15 — M1.1 and M1.2 DONE. Queued continuations are merged before grading. Repeated independent messages keep their full text. Verified 432 tests including LiveKit text mode with fake models. Audio, late corrections and reconnects remain open. Next is M1.3.
 - 2026-12-15 — M1.3 DONE. Isolated each CLI invocation, normalized provider failures, removed raw output from diagnostics and handled failed resume analysis in the CLI. Verified 455 tests with fake providers. Next is M1.4.
+- 2026-12-15 — M1.4–1.6 DONE. UUID sessions under MOCKINTERVIEW_HOME or ~/.mockinterview, offline report retry, explicit local cleanup, packaged bank and uv.lock. Core and live wheels tested in temporary environments. 463 tests passed. MIT chosen by owner. Benchmark cap US$5 total.

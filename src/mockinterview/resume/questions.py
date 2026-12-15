@@ -82,8 +82,8 @@ def personalize_question(llm: LLM, seed: dict, target: dict, resume_text: str, *
     )
     try:
         data = extract_json(llm.complete(system=SYSTEM_PROMPT.replace("{role}", seed.get("role_label", DEFAULT_ROLE_LABEL)), prompt=prompt, model=model).text)
-    except LLMError as exc:
-        return None, f"llm error: {exc}"
+    except LLMError:
+        return None, "llm error"
     question, quote = str(data.get("question", "")).strip(), str(data.get("source_quote", ""))
     reason = validate_question(question, quote, resume_text, seed["question"])
     if reason:

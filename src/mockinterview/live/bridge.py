@@ -6,6 +6,7 @@ a step, so each step runs to completion on a worker thread. The voice side may q
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import time
 from collections.abc import AsyncIterator, Callable
 from statistics import median
@@ -22,7 +23,8 @@ class LiveInterview:
         self._running: asyncio.Future | None = None
         self._steps = asyncio.Lock()
         self._last_message_id: str | None = None
-        self._last_transcript = ""
+        self._last_length = 0
+        self._last_digest = b""
         self._replay: Say | None = None
         self.result: dict | None = None
 
@@ -46,10 +48,14 @@ class LiveInterview:
         text = transcript.strip()
         if not text:
             return ""
-        previous = self._last_transcript if message_id and message_id == self._last_message_id else ""
+        offset = 0
+        if message_id and message_id == self._last_message_id:
+            if hashlib.sha256(text[:self._last_length].encode()).digest() == self._last_digest:
+                offset = self._last_length
         self._last_message_id = message_id
-        self._last_transcript = text if message_id else ""
-        return text[len(previous):].strip() if previous and text.startswith(previous) else text
+        self._last_length = len(text)
+        self._last_digest = hashlib.sha256(text.encode()).digest()
+        return text[offset:].strip()
 
     async def _finish_running_step(self) -> None:
         if self._running is not None:
@@ -101,7 +107,8 @@ class LiveInterview:
             if self.result is None and self._engine.state.phase != "new":
                 self._start_step(None)
                 await self._finish_running_step()
-            self._last_transcript = ""
+            self._last_length = 0
+            self._last_digest = b""
         return self.result
 
 

@@ -2,14 +2,11 @@
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 import textwrap
-import time
-from datetime import datetime
-from pathlib import Path
 
-from mockinterview.bank.loader import ROOT, load_questions
+from mockinterview.bank.loader import load_questions
+from mockinterview.storage import delete_session, generate_report, purge_expired, save_completion, session_folder, session_path
 from mockinterview.interview.session import InterviewSession, plan_questions
 from mockinterview.llm.base import MeteredLLM
 from mockinterview.llm.claude_cli import ClaudeCliLLM
@@ -48,9 +45,34 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--behavioral", type=int, default=2)
     ap.add_argument("--resume", default=None, help="resume to tailor questions to (PDF, .docx or .txt)")
     ap.add_argument("--no-save", action="store_true")
+    local = ap.add_mutually_exclusive_group()
+    local.add_argument("--report", metavar="SESSION_ID", help="recover or read a saved report offline")
+    local.add_argument("--delete-session", metavar="SESSION_ID", help="delete a local session and its report")
+    local.add_argument("--purge-older-than", type=int, metavar="DAYS", help="delete local sessions at least this old")
     args = ap.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
+
+    if args.delete_session or args.purge_older_than is not None:
+        try:
+            if args.delete_session:
+                delete_session(session_folder(), args.delete_session)
+                print("Deleted local session.")
+            else:
+                print(f"Deleted {purge_expired(session_folder(), args.purge_older_than)} expired sessions.")
+            return 0
+        except (ValueError, OSError, KeyError, TypeError):
+            print("Could not complete local session cleanup.", file=sys.stderr)
+            return 2
+    if args.report:
+        try:
+            card = generate_report(session_path(session_folder(), args.report))
+            if card is not None:
+                print(render_scorecard(card))
+            return 0
+        except (OSError, ValueError, KeyError, TypeError):
+            print("Cannot read or generate this report.", file=sys.stderr)
+            return 2
 
     llm = MeteredLLM(ClaudeCliLLM(model=args.model))
     questions = plan_questions(load_questions(), seed=args.seed, n_behavioral=args.behavioral, n_technical=args.technical)
@@ -78,16 +100,24 @@ def main(argv: list[str] | None = None) -> int:
     print("\nThis is a practice interview with an AI interviewer, who will stay in character.\nHow this works: press Enter on a blank line to send each answer. Type 'skip' to pass on a question, or 'stop' to end the interview.")
     session = InterviewSession(llm, ConsoleIO(), questions, model=args.model, turn_model=args.turn_model,
                                turn_llm=ClaudeCliLLM(model=args.turn_model, timeout_s=args.turn_timeout), time_budget_s=args.minutes * 60)
-    started = time.time()
     result = session.run()
-    scorecard = build_scorecard(result)
-    if result["ended_reason"] != "crisis":  # never follow a message of support with a grade report
-        print(render_scorecard(scorecard))
+    path = None
     if not args.no_save:
-        out = ROOT / "data" / "sessions" / f"{datetime.fromtimestamp(started):%Y%m%d_%H%M%S}.json"
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(json.dumps({"session": result, "scorecard": scorecard}, indent=2), encoding="utf-8")
-        print(f"Saved session to {Path(out).relative_to(ROOT)}")
+        try:
+            path = save_completion(result, session_folder())
+            print(f"Saved session {path.stem}")
+        except (OSError, ValueError):
+            print("Could not save this session. Check local storage.", file=sys.stderr)
+    if result["ended_reason"] != "crisis":
+        try:
+            card = generate_report(path) if path else build_scorecard(result)
+            print(render_scorecard(card))
+        except Exception:
+            recovery = f" Retry with --report {path.stem}" if path else ""
+            print("Report generation failed." + recovery, file=sys.stderr)
+            return 1
+    if not args.no_save and path is None:
+        return 1
     return 0
 
 

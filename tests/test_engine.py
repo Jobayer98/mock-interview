@@ -56,7 +56,7 @@ REPLIES = [
 def stable(session):
     """The result without wall-clock values."""
     data = json.loads(json.dumps(session))
-    for key in ("started_at", "duration_s", "feedback_wait_s"):
+    for key in ("session_id", "started_at", "duration_s", "feedback_wait_s"):
         data.pop(key)
     for event in data["events"]:
         event.pop("t")

@@ -8,10 +8,8 @@ per turn it proves the wiring, not how natural the interview feels. Needs LIVEKI
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
 import os
-from datetime import datetime
 from pathlib import Path
 
 from livekit.agents import Agent, AgentServer, AgentSession, JobContext, JobProcess, cli, inference, llm
@@ -19,13 +17,13 @@ from livekit.agents.types import FlushSentinel
 from livekit.agents.voice.turn import TurnHandlingOptions
 from livekit.plugins import silero
 
-from mockinterview.bank.loader import ROOT, load_questions
+from mockinterview.bank.loader import load_questions
 from mockinterview.interview.engine import InterviewEngine
 from mockinterview.interview.session import plan_questions
 from mockinterview.live.bridge import LiveInterview, TurnTimer
 from mockinterview.llm.base import MeteredLLM
 from mockinterview.llm.claude_cli import ClaudeCliLLM
-from mockinterview.report.scorecard import build_scorecard
+from mockinterview.storage import generate_report, save_completion, session_folder
 from mockinterview.resume.loaders import load_resume
 from mockinterview.resume.profile import extract_profile
 from mockinterview.resume.questions import personalize_plan
@@ -41,7 +39,6 @@ TTS_MODEL = os.environ.get("MOCKINTERVIEW_TTS", "cartesia/sonic-3")
 TTS_SPEED = os.environ.get("MOCKINTERVIEW_TTS_SPEED", "0.9")
 END_OF_TURN_PAUSE_S = 2.0
 MAX_TURN_WAIT_S = 6.0
-SESSIONS_DIR = ROOT / "data" / "sessions"
 
 
 class NoBuiltInLLM(llm.LLM):
@@ -128,11 +125,12 @@ def watch_turns(session, timer: TurnTimer) -> None:
     session.on("agent_state_changed", agent_changed)
 
 
-def save_session(result: dict, timer: TurnTimer, folder: Path = SESSIONS_DIR) -> Path:
-    """Sessions can hold a real person's answers, so this folder is git-ignored."""
-    folder.mkdir(parents=True, exist_ok=True)
-    path = folder / f"live_{datetime.now():%Y%m%d_%H%M%S}.json"
-    path.write_text(json.dumps({"session": result, "scorecard": build_scorecard(result), "turn_timing": timer.summary()}, indent=2), encoding="utf-8")
+def save_session(result: dict, timer: TurnTimer, folder: Path | None = None) -> Path:
+    path = save_completion(result, folder or session_folder(), timing=timer.summary())
+    try:
+        generate_report(path)
+    except Exception:
+        logger.warning("Report pending. Retry with --report %s", path.stem)
     return path
 
 
@@ -156,7 +154,8 @@ async def entrypoint(ctx: JobContext) -> None:
     async def finish() -> None:
         result = await live.close()
         if result is not None:
-            logger.info("saved %s; turn timing %s", save_session(result, timer), timer.summary())
+            await asyncio.to_thread(save_session, result, timer)
+            logger.info("Session saved. Turn timing %s", timer.summary())
 
     ctx.add_shutdown_callback(finish)
     await session.start(agent=InterviewAgent(live), room=ctx.room)

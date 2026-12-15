@@ -14,10 +14,11 @@ from collections.abc import Callable, Iterator
 from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
 from threading import Lock
+from uuid import uuid4
 
 from mockinterview.evaluate.evaluator import EVALUATOR_VERSION, RUBRIC_VERSION, Evaluation, EvaluationError, evaluate_exchange
 from mockinterview.llm.base import LLM, MeteredLLM, summarize_calls
-from mockinterview.privacy import redact_contact
+from mockinterview.privacy import redact_answer
 
 from . import voice
 from .interviewer import INTERVIEWER_VERSION, TurnDecision, decide_turn
@@ -113,6 +114,7 @@ class SessionState:
     started_at: float = 0.0
     started_clock: float = 0.0
     schema_version: int = STATE_SCHEMA_VERSION
+    session_id: str = field(default_factory=lambda: uuid4().hex)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -174,11 +176,11 @@ class InterviewEngine:
         handlers = {"warmup": self._on_warmup, "question": self._on_question, "closing": self._on_closing}
         if self.state.phase not in handlers:
             raise EngineStateError(f"cannot take a reply in phase {self.state.phase!r}")
-        return handlers[self.state.phase](None if reply is None else redact_contact(reply)[0])
+        return handlers[self.state.phase](None if reply is None else redact_answer(reply))
 
     def continue_answer(self, reply: str) -> bool:
         """Queue speech only during an active answer. The step worker alone writes session state."""
-        text = redact_contact(reply)[0]
+        text = redact_answer(reply)
         if classify_reply(text) not in CONTINUATION_KINDS:
             return False
         with self._answer_lock:
@@ -407,6 +409,7 @@ class InterviewEngine:
             self._pool = None
         first = s.questions[0] if s.questions else {}
         yield Finished({
+            "session_id": s.session_id,
             "versions": {"rubric": first.get("rubric_version", RUBRIC_VERSION), "evaluator": EVALUATOR_VERSION, "interviewer": INTERVIEWER_VERSION,
                          "voice": voice.VOICE_VERSION, "model": s.model, "turn_model": s.turn_model},
             "started_at": s.started_at, "duration_s": round(time.time() - s.started_at, 1), "feedback_wait_s": feedback_wait_s,
@@ -436,7 +439,7 @@ class InterviewEngine:
         rec = self.state.records[index]
         try:
             rec["evaluation"] = evaluation_to_dict(fetch_evaluation())
-        except EvaluationError as exc:
-            rec["error"] = str(exc)
+        except EvaluationError:
+            rec["error"] = "Evaluation failed after retry."
         self.state.pending_grades.remove(index)
         self._futures.pop(index, None)
