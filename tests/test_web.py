@@ -51,6 +51,17 @@ def test_candidate_journey_with_reload(tmp_path):
     assert result["finished"]
     card = app.dispatch("/report", data)
     assert card["scored"] == 6 and card["overall"] == 2
+    turns = card["conversation"]
+    assert turns[0]["speaker"] == "interviewer" and turns[0]["kind"] == "intro"
+    assert [t["text"] for t in turns if t["speaker"] == "candidate"] == ["A sample response to the question."] * 9
+    assert {"warmup", "ack", "question", "outro"} <= {t["kind"] for t in turns if t["speaker"] == "interviewer"}
+    # A report saved before the conversation existed gets it from the saved events.
+    from mockinterview.storage import atomic_write, read_session
+    path = next(tmp_path.glob("*.json"))
+    saved = read_session(path)
+    saved["scorecard"].pop("conversation")
+    atomic_write(path, saved)
+    assert LocalApp(tmp_path, Fake(), Fake()).dispatch("/report", data)["conversation"] == turns
 
 
 def test_local_http_boundary(tmp_path):
