@@ -1,28 +1,11 @@
 import type { Turn, Card } from "./types";
 import { useEffect, useRef, useState } from "react";
-import { Avatar, ConfirmDialog, Icon, Orb, interviewers, call, titleCase, useStudio } from "./shared";
+import { Avatar, ConfirmDialog, Icon, Orb, interviewers, call, useStudio } from "./shared";
 import { listen, Person } from "./meter";
 import { createSpeech } from "./speech";
 import { Subtitles } from "./Subtitles";
 import { isNative, LiveRoom, providers } from "./voice";
 
-const phaseNames: Record<string, string> = {
-  rapport: "Introduction",
-  warmup: "Introduction",
-  exploration: "Your background",
-  problem_solving: "Problem solving",
-};
-const phaseName = (phase: string) => phaseNames[phase] || titleCase(phase);
-// Adaptive interviews have no fixed question count, so progress is time, not "question 2 of 5".
-function position(turn: Turn) {
-  if (turn.finished) return "Finished";
-  if (turn.phase === "closing") return "Closing · Your questions";
-  if (turn.number) {
-    const label = phaseName(turn.topic);
-    return turn.followup ? label + " · Follow-up " + turn.followup : label;
-  }
-  return phaseName(turn.phase);
-}
 const clock = (seconds: number) =>
   String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
 // Stable elements, so the memoized tiles are not rendered again with every caption.
@@ -267,7 +250,6 @@ export default function Interview() {
         <div className="roomTitle">
           <i className="dot" aria-hidden="true" />
           <h1>{native ? "Live Interview" : "Interview"}</h1>
-          <small id="position">{position(turn)}</small>
         </div>
         <div className="roomMeta">
           <Clock done={turn.finished} />

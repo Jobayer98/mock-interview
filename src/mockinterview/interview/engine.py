@@ -493,7 +493,8 @@ class InterviewEngine:
             # Time already spent is shared by the phases still to come, so one long answer cannot crowd out the rest.
             share = (s.time_budget_s - CLOSING_RESERVE_S - self._elapsed()) / (len(s.questions) - s.index)
             q = s.questions[s.index] = {**q, "phase_budget_s": max(MIN_PHASE_S, min(q["phase_budget_s"], share))}
-        lead_in = s.phrasing.transition(s.previous_type, q["type"], q.get("phase"))
+        # Moving to another competency is the interviewer's business. The candidate just hears the next question.
+        lead_in = "" if "phase" in q else s.phrasing.transition(s.previous_type, q["type"])
         s.records.append({"question_id": q["id"], "type": q["type"], "topic": q["topic"], "question": q["question"],
                           "answers": [], "followups": [], "fallback_followups": 0, "depth_followups": 0, "turn_errors": 0, "skipped": False,
                           "evaluation": None, "error": None})
@@ -507,7 +508,7 @@ class InterviewEngine:
             s.records[-1]["rubric_version"] = q["rubric_version"]
             self._log("phase_started", phase=q["phase"], question_id=q["id"])
         s.phase, s.active_question, s.meta_replies, s.non_answers = "question", q["question"], 0, 0
-        yield self._say(f"{lead_in} {q['question']}", "question", question_id=q["id"], transition=lead_in)
+        yield self._say(f"{lead_in} {q['question']}".strip(), "question", question_id=q["id"], transition=lead_in)
         yield Wait()
 
     def _on_question(self, reply: str | None, voice_move: voice_plan.VoiceChoice | str | None = None) -> Iterator[Action]:

@@ -92,6 +92,12 @@ def test_a_full_interview_goes_through_every_stage_in_order():
     assert result["ended_reason"] is None and not result["ended_early"]
 
 
+def test_moving_to_another_stage_is_never_announced():
+    result, io = run("no")
+    for question in result["questions"]:
+        assert question["question"] in io.said  # the question alone, with no "let's turn to" before it
+
+
 def test_no_turn_asks_more_than_one_question_mark():
     _, io = run("What is the team like?", "When will I hear back?", "no")
     assert not [line for line in io.said if line.count("?") > 1]
@@ -117,7 +123,7 @@ def test_career_goals_are_not_asked_when_already_answered():
 
 def test_new_spoken_lines_stay_in_character_and_never_evaluate():
     lines = [voice.opening(phases=PHASES), *voice.GOALS, voice.HAVE_QUESTIONS, voice.MORE_QUESTIONS, voice.GO_AHEAD, voice.NEXT_STEPS, voice.GOODBYE,
-             voice.FROM_DESCRIPTION, voice.NOT_KNOWN, voice.NO_RESULTS_YET, *[t for group in voice.PHASE_TRANSITIONS.values() for t in group]]
+             voice.FROM_DESCRIPTION, voice.NOT_KNOWN, voice.NO_RESULTS_YET]
     assert not [t for t in lines if re.search(r"\b(mock|practice|simulation|AI|bot|great|excellent|good|well done)\b", t, re.I)]
 
 

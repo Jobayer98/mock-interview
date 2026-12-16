@@ -129,7 +129,9 @@ def check_native(browser, port, provider):
         page.evaluate("""receive({serverContent:{inputTranscription:{text:"I am a web developer who likes testing."}},
                         toolCall:{functionCalls:[{id:"turn1b",name:"next_turn"}]}})""")
         wait_for_event("sent.some(m=>m.toolResponse)")
-    assert len(answers) == 2 and "Your background" in page.inner_text("#position")
+    assert len(answers) == 2
+    room = page.inner_text("#interview").lower()
+    assert "background" not in page.inner_text(".roomBar").lower() and "technical ·" not in room  # stages are not shown
     example = "What did you learn from the dashboard?"
     if provider == "openai":
         page.evaluate("""receive({type:"conversation.item.input_audio_transcription.completed",

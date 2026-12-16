@@ -122,16 +122,6 @@ TRANSITIONS: dict[tuple[str, str], tuple[str, ...]] = {
     ("behavioral", "behavioral"): ("Let me ask about a different situation.",),
 }
 
-# Between phases the lead-in says what kind of conversation comes next.
-PHASE_TRANSITIONS = {
-    "technical": ("Let's move on to a technical topic.",),
-    "problem_solving": ("Let's turn to problem-solving.", "Let's talk about how you approach problems."),
-    "communication": ("Let's talk about communicating with other people.",),
-    "practical": ("Let me give you a realistic situation.", "Let's take something you might face on the job."),
-    "behavioral": ("Let's step away from the technical side. I'd like to hear about your own experience.",),
-    "adaptability": ("Let's talk about how you handle new or changing situations.",),
-}
-
 _NO_QUESTIONS = re.compile(r"^(no|nope|none|nothing|not really|i don't|i do not|that's all|that's it)\b", re.IGNORECASE)
 
 
@@ -197,10 +187,8 @@ class Phrasing:
     def exploration_lead(self) -> str:
         return self._rng().choice(EXPLORE_LEADS)
 
-    def transition(self, previous_type: str, next_type: str, phase: str | None = None) -> str:
+    def transition(self, previous_type: str, next_type: str) -> str:
         options = TRANSITIONS.get((previous_type, next_type), ("Let's move on.",))
-        if phase in PHASE_TRANSITIONS and previous_type != "start":
-            options = PHASE_TRANSITIONS[phase]
         fresh = [t for t in options if t not in self.used_transitions] or list(options)
         choice = self._rng().choice(fresh)
         self.used_transitions.append(choice)

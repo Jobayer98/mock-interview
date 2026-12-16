@@ -1267,11 +1267,6 @@ body.live main {
   background: radial-gradient(circle at 35% 30%, #c9bcff, #6a3bff);
   box-shadow: 0 0 10px #7f5cff;
 }
-#position {
-  color: var(--muted);
-  padding-left: 10px;
-  border-left: 1px solid var(--glass-line);
-}
 .roomMeta {
   display: flex;
   align-items: center;
@@ -1689,9 +1684,6 @@ summary .pill {
   .roomTitle,
   .roomMeta > * {
     padding: 6px 12px;
-  }
-  #position {
-    display: none;
   }
   .people {
     gap: 10px;
