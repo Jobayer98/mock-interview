@@ -16,6 +16,7 @@ from threading import Lock
 from secrets import token_hex
 
 from mockinterview.interview.planning import Preferences, build_plan
+from mockinterview.interview.voice import CHECK_INS
 from mockinterview.interview.recovery import Checkpoint, SequenceError
 from mockinterview.llm.anthropic import AnthropicLLM
 from mockinterview.llm.claude_cli import ClaudeCliLLM
@@ -58,6 +59,7 @@ class LocalApp:
                 if not self.live_checkpoint or self.live_checkpoint.path != saved.path:
                     self.live_checkpoint = saved
                 credentials["context"] = self.live_checkpoint.connect_voice()
+                credentials["check_ins"] = list(CHECK_INS)
                 return credentials
             if route == "/analyze":
                 if data.get("consent") is not True:

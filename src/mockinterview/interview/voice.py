@@ -80,6 +80,8 @@ CLARIFY = (
 )
 UNCLEAR = "Sorry, I didn't quite catch that. Could you say it again, in English?"
 # Live speech only: a fragment is kept and the candidate goes on, instead of it closing the question.
+# Said after a long silence in live voice. Never a new turn, and never a reason to skip the question.
+CHECK_INS = ("Take your time. I'm listening.", "I'm still here. I can repeat the question, or we can move on to the next one.")
 GO_ON = "I only caught a little of that. Please go on, I'm listening."
 ADDED = "Thanks for adding that. {question}"
 TAKE_YOUR_TIME = "Of course, take your time."

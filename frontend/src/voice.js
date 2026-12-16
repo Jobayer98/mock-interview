@@ -14,6 +14,10 @@ const UNFINISHED_MS = 4500; // longer when the sentence trails off, as in "and t
 const OPEN_MS = 3500; // transcripts put a full stop after a finished sentence, so none suggests more is coming
 const SHORT_MS = 900; // "skip", "no" and similar need no wait
 const MAX_HOLD_MS = 8000; // background noise without new words cannot hold a turn forever
+const CHECK_IN_MS = [15000, 30000]; // silence before each spoken check-in. After the last one the room only shows it is listening
+const PATIENT_MS = 7000; // when the status starts saying there is no rush
+const NO_WORDS_MS = 8000; // the candidate spoke but the provider never ended the turn
+const NO_VOICE_MS = 12000; // the provider was asked to speak and nothing came
 const UNHEARD_MS = 2500; // cut off this early, a question has not been heard
 const TRAILING =
   /(?:[,:;–-]|\.\.\.|…|\b(?:and|or|but|so|because|for|to|the|a|an|with|like|if|when|while|is|are|was|then|of|in|on|at|that|which|my|our|we|i|um+|uh+)[.]?)$/i;
@@ -39,6 +43,9 @@ export class LiveRoom {
     this.speaking = false;
     this.lastVoice = this.lastHeard = this.heldAt = 0;
     this.floor = 0.005;
+    this.loudest = 0;
+    this.promptAt = this.endedAt = 0;
+    this.checkIns = 0;
     this.loud = 0;
   }
   voiced() {
@@ -50,16 +57,48 @@ export class LiveRoom {
     let sum = 0;
     for (const s of samples) sum += (s / 32768) ** 2;
     const rms = Math.sqrt(sum / samples.length);
+    this.loudest = Math.max(this.loudest, rms);
     this.floor += (rms - this.floor) * (rms < this.floor ? 0.3 : 0.005);
     this.loud = rms > Math.max(0.01, this.floor * 3) ? this.loud + 1 : 0;
     if (this.loud >= 3) this.voiced();
   }
   // The candidate carried on talking over a question they had not heard yet: that belongs to their last answer.
   cutIn() {
-    if (this.answered && performance.now() - (this.audioAt || performance.now()) < UNHEARD_MS) this.continued = true;
+    if (this.answered && !this.checking && performance.now() - (this.audioAt || performance.now()) < UNHEARD_MS) this.continued = true;
   }
   audible() {
     this.audioAt ||= performance.now();
+    this.sounding = true;
+    this.retried = false;
+  }
+  quiet() {
+    this.sounding = false;
+    this.endedAt = performance.now();
+  }
+  // Runs every second. Silence must never leave the candidate wondering whether the interview is still working.
+  // It only ever speaks or recovers: a question is never skipped because someone was quiet.
+  beat() {
+    if (this.closed || !this.ready || this.pending || this.tool || this.muted || this.speaking || this.sounding) return;
+    if (this.transcript.trim()) return; // an answer is in progress, and stalled() watches it
+    const now = performance.now();
+    if (!this.audioAt) {
+      if (now - this.promptAt < NO_VOICE_MS) return;
+      if (this.retried) return this.fail("The interviewer’s voice did not come through.");
+      this.prompt(this.ui.question(), null, this.context);
+      this.retried = true;
+      return;
+    }
+    const idle = now - Math.max(this.lastHeard, this.endedAt);
+    if (idle < PATIENT_MS) return;
+    this.state("Listening · Take your time, there is no rush");
+    const limit = CHECK_IN_MS[this.checkIns];
+    // Someone may have just begun to speak. Constant noise cannot put the check-in off for ever.
+    if (!limit || idle < limit || (now - this.lastVoice < 3000 && idle < limit * 2)) return;
+    if (this.provider === "gemini" && this.loudest < 0.002)
+      this.ui.update({ heard: "No sound is coming from your microphone. Check that the right one is selected." });
+    const line = this.lines?.[this.checkIns];
+    this.checkIns++;
+    if (line) this.prompt(line, null, null, true);
   }
   state(text) {
     if (this.closed) return;
@@ -113,6 +152,7 @@ export class LiveRoom {
     this.ui.update({ connection: "Live" });
     this.ui.update({ heard: "Speak naturally. You can interrupt the interviewer." });
     this.setMuted(false);
+    this.pulse = setInterval(() => this.beat(), 1000);
     this.prompt(this.ui.question(), null, this.context);
   }
   setMuted(value) {
@@ -131,6 +171,7 @@ export class LiveRoom {
     clearTimeout(this.wait);
     clearTimeout(this.watch);
     clearTimeout(this.silent);
+    clearInterval(this.pulse);
     this.stream?.getTracks().forEach((t) => t.stop());
     this.pc?.close();
     if (this.audio) this.audio.srcObject = null;
@@ -157,8 +198,12 @@ export class LiveRoom {
       this.fail("Voice connection lost.");
     }
   }
-  prompt(text, tool, context) {
+  prompt(text, tool, context, checking = false) {
     if (this.closed) return;
+    if (!checking) this.checkIns = 0;
+    this.checking = checking;
+    this.promptAt = performance.now();
+    this.sounding = false;
     this.audioAt = 0;
     this.continued = false;
     const payload = { prompt: text, ...context };
@@ -192,7 +237,7 @@ export class LiveRoom {
     this.transcript += text;
     this.lastHeard = performance.now();
     clearTimeout(this.watch);
-    this.watch = setTimeout(() => this.stalled(), 20000);
+    this.watch = setTimeout(() => this.stalled(), NO_WORDS_MS);
     this.commitSoon();
   }
   // The provider heard the candidate but never called the tool. The transcript is still good evidence, so
@@ -311,6 +356,7 @@ export class LiveRoom {
         case "output_audio_buffer.stopped":
         case "output_audio_buffer.cleared":
           spoken.finish();
+          this.quiet();
           this.state();
           break;
         case "input_audio_buffer.speech_started":
@@ -359,6 +405,7 @@ export class LiveRoom {
       sdp: pc.localDescription.sdp,
     });
     this.context = result.context;
+    this.lines = result.check_ins;
     if (!this.closed) await pc.setRemoteDescription({ type: "answer", sdp: result.sdp });
   }
   async gemini() {
@@ -370,12 +417,13 @@ export class LiveRoom {
     this.speaker.connect(this.output.destination);
     listen("interviewer", this.speaker);
     this.worklet.connect(this.input.destination);
-    const { token, setup, context } = await this.ui.call("voice", {
+    const { token, setup, context, check_ins } = await this.ui.call("voice", {
       provider: this.provider,
       seq: this.ui.seq(),
       consent: true,
     });
     this.context = context;
+    this.lines = check_ins;
     if (this.closed) return;
     const ws = (this.ws = new WebSocket(
       "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=" +
@@ -397,6 +445,7 @@ export class LiveRoom {
       if (content?.interrupted) {
         this.cutIn();
         this.clearAudio();
+        this.quiet();
         spoken.finish();
       }
       if (event.toolCallCancellation?.ids?.includes(this.tool?.id)) {
@@ -445,6 +494,7 @@ export class LiveRoom {
       this.silent = setTimeout(() => {
         if (this.playing.size) return;
         spoken.finish();
+        this.quiet();
         this.state();
       }, 300);
     };

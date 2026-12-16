@@ -147,6 +147,7 @@ def check_native(browser, port, provider):
     assert example in page.inner_text("#question")
     check_people(page, provider, wait_for_event)
     check_subtitles(page, provider, wait_for_event)
+    check_silence(page, provider, answers, wait_for_event)
     check_long_answer(page, provider, answers, wait_for_event)
     # The room shows what each side said, and has no Skip button: declining is understood from the words.
     assert not page.locator("#skip").count()
@@ -235,6 +236,24 @@ def check_subtitles(page, provider, wait_for_event):
     if provider == "openai":
         page.evaluate("receive({type:'output_audio_buffer.stopped'})")
     wait_for_event(whole + " === document.querySelector('#question p:last-child').textContent")
+
+
+def check_silence(page, provider, answers, wait_for_event):
+    """A quiet candidate is reassured, first on screen and then aloud, and never loses the question."""
+    count, asked = len(answers), page.inner_text("#question")
+    page.locator("#sound.on", has_text="Take your time").wait_for(timeout=12000)
+    line = "Take your time. I'm listening."
+    deadline = time.monotonic() + 16
+    while not page.evaluate("line => sent.some(m => JSON.stringify(m).includes(line))", line):
+        assert time.monotonic() < deadline, "no spoken check-in"
+        page.wait_for_timeout(200)
+    if provider == "openai":
+        page.evaluate("receive({type:'output_audio_buffer.started'}); receive({type:'output_audio_buffer.stopped'})")
+    else:
+        assert "No sound is coming from your microphone" in page.inner_text("#heard")  # the test microphone is silent
+        page.evaluate("""receive({serverContent:{modelTurn:{parts:[
+            {inlineData:{data:btoa(String.fromCharCode(1,0).repeat(4800))}}]}}})""")
+    assert len(answers) == count and page.inner_text("#question") == asked
 
 
 def check_long_answer(page, provider, answers, wait_for_event):

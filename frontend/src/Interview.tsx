@@ -285,7 +285,7 @@ export default function Interview() {
             {avatar}
           </Person>
         </div>
-        <small id="sound" aria-live="polite">
+        <small id="sound" className={/^Listening/.test(audio) ? "on" : ""} aria-live="polite">
           {audio || (mode === "text" ? "Text mode" : "Microphone off")}
         </small>
         {tailored && (

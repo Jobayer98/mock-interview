@@ -93,6 +93,19 @@ def test_a_short_answer_is_accepted_the_second_time_and_typed_answers_are_never_
     assert typed.state.records[0]["answers"] == ["Composition"]
 
 
+@pytest.mark.parametrize("text,kind", [("I'm here", "filler"), ("Yes, I'm still here.", "filler"), ("Sorry, I'm thinking", "filler"), ("repeat", "repeat"),
+                                       ("Yes, repeat please", "repeat"), ("Yes, move on", "skip"), ("Yes", "answer"),
+                                       ("I'm here to talk about how I built the cache", "answer")])
+def test_replies_to_a_check_in_are_understood(text, kind):
+    from mockinterview.interview.policy import classify_reply
+    assert classify_reply(text) == kind
+
+
+def test_check_ins_are_supplied_by_the_server_and_stay_in_character():
+    assert len(voice.CHECK_INS) == 2
+    assert not [line for line in voice.CHECK_INS if "?" in line or "practice" in line or "AI" in line]
+
+
 def test_contact_details_in_a_continuation_are_removed():
     engine = opened()
     say(engine, LONG)

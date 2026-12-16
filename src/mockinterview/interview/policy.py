@@ -18,7 +18,7 @@ _MANIPULATION = re.compile(
 )
 _ABUSE = re.compile(r"^(?:you(?:'re| are)? (?:an? )?(?:idiot|moron)|shut up|go to hell)$", re.IGNORECASE)
 _SKIP = re.compile(
-    r"^(?:(?:please|okay|ok|sorry)[, ]+)*(?:(?:let's|lets|can we|could we|i'll|i will|i want to|i'd like to|i would like to) )?"
+    r"^(?:(?:please|okay|ok|sorry|yes|yeah)[, ]+)*(?:(?:let's|lets|can we|could we|i'll|i will|i want to|i'd like to|i would like to) )?"
     r"(?:skip|pass|move on|next)(?: (?:on )?(?:this|it|that|this one|that one|this question|that question|the question|question))?"
     r"(?: to the next(?: one| question)?)?(?:[, ]+please)?$",
     re.IGNORECASE,
@@ -38,6 +38,7 @@ _DONT_KNOW = re.compile(
 _REPEAT = re.compile(
     r"\b(repeat (that|the question|it|yourself)|(can|could|would) you (please )?repeat|please repeat|say (that|it) again|come again|what was the question|"
     r"(didn't|did not|couldn't|could not) (catch|hear) (that|it|the question|you)|one more time)\b"
+    r"|^((yes|yeah|okay|ok)[, ]+)?(please )?repeat( please)?$"
     r"|^(pardon|sorry|what|huh|excuse me)$",
     re.IGNORECASE,
 )
@@ -55,7 +56,8 @@ _THINKING = re.compile(
     r"(one|just a) (second|sec|moment|minute)|hmm+)( please)?$",
     re.IGNORECASE,
 )
-_FILLER = re.compile(r"^(um+|uh+|erm*|ah+|ok|okay|hello|hi|hey|(are )?you there|hello there)$", re.IGNORECASE)
+_FILLER = re.compile(r"^(um+|uh+|erm*|ah+|ok|okay|hello|hi|hey|(are )?you there|hello there"
+    r"|((yes|yeah|yep|no|sorry)[,. ]+)*(i'm|i am) (still )?(here|thinking|listening))$", re.IGNORECASE)
 _EXIT = re.compile(
     r"^(please )?(stop|quit|exit)( please)?$"
     r"|\b(stop|end|quit|finish|leave) (the|this|our) (interview|session|practice)( now| here| please)?$"

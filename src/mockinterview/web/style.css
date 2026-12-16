@@ -1409,6 +1409,22 @@ body.live main {
   font-weight: 500;
   min-height: 1.5em;
 }
+/* A slow pulse while listening, so a quiet room still looks awake. Opacity only. */
+#sound.on::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: awake 1.6s infinite alternate ease-in-out;
+}
+@keyframes awake {
+  from {
+    opacity: 0.25;
+  }
+}
 .chip {
   display: inline-flex;
   align-items: center;
