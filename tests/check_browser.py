@@ -124,12 +124,12 @@ def check_native(browser, port, provider):
     # The room shows what each side said, and has no Skip button: declining is understood from the words.
     assert "Your background" in page.inner_text("#position") and not page.locator("#skip").count()
     if provider == "gemini":
+        # What you say is not echoed on screen. It is kept for the report's full conversation.
         page.evaluate("receive({serverContent:{inputTranscription:{text:'and I also wrote tests'}}})")
-        page.locator("#you", has_text="also wrote tests").wait_for()
+        assert not page.locator("#you").count() and "also wrote tests" not in page.inner_text("#captions")
     # Captions can be switched off while the interviewer speaks, but never while the question cannot be heard.
     page.click("#captionsToggle")
     assert page.is_visible("#captionsOff") and not page.locator("#question").count()
-    assert not page.locator("#you").count()
     page.click("#captionsToggle")
     assert example in page.inner_text("#question")
     # Controls are icon-only with a tooltip as their name, and there is no switch to text.
@@ -254,6 +254,9 @@ def check():
                         page.locator("#reply button:enabled").first.wait_for(state="attached")
                 page.click("#complete a")
                 page.wait_for_selector("#card article")
+                page.click("#conversation summary")
+                assert "A sample response to the question." in page.inner_text("#conversation")
+                assert page.locator("#conversation li.interviewer").count() and page.locator("#conversation li.candidate").count()
                 assert page.inner_text("#sample") == "My data"
                 page.click('#report a[href="#roadmap"]')
                 page.wait_for_selector("#roadmap")

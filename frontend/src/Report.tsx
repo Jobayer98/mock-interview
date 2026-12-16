@@ -1,4 +1,4 @@
-import type { QuestionData, DrillData } from "./types";
+import type { QuestionData, DrillData, Turn_ } from "./types";
 import { useLayoutEffect, useRef } from "react";
 import { Icon, useStudio, useStored, titleCase, shortDate } from "./shared";
 
@@ -66,6 +66,21 @@ function Question({ q, focus }: { q: QuestionData; focus: boolean }) {
     </article>
   );
 }
+function Conversation({ turns }: { turns: Turn_[] }) {
+  return (
+    <details id="conversation" className="panel">
+      <summary>Full conversation · {turns.length} turns</summary>
+      <ol className="transcript">
+        {turns.map((t, i) => (
+          <li key={i} className={t.speaker + (t.kind === "ack" ? " ack" : "")}>
+            <small>{t.speaker === "interviewer" ? "Interviewer" : "You"}</small>
+            <p>{t.text}</p>
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
 export function Report() {
   const { report, remove, busy } = useStudio();
   const { row, card, topic } = report!;
@@ -105,6 +120,7 @@ export function Report() {
         {card.questions.map((q, i) => (
           <Question key={i} q={q} focus={topic === (q.phase || q.topic)} />
         ))}
+        {!!card.conversation?.length && <Conversation turns={card.conversation} />}
         {card.summary && (
           <>
             <h2>Practice plan</h2>

@@ -130,7 +130,6 @@ export class LiveRoom {
   heard(text) {
     if (!text || this.pending) return;
     this.transcript += text;
-    this.ui.update({ you: this.transcript.trim() });
     clearTimeout(this.watch);
     this.watch = setTimeout(
       () => this.fail("No turn received."),
@@ -181,7 +180,6 @@ export class LiveRoom {
           read: tool?.args?.read,
         });
         this.transcript = "";
-        this.ui.update({ you: "" });
         await this.ui.display(turn);
         if (!turn.finished && !this.closed) {
           this.pending = false;

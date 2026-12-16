@@ -125,18 +125,14 @@ export default function Interview() {
     connection: native ? "Paused" : "Connected",
     muted: false,
     heard: "Reconnect to resume microphone audio and automatic submission.",
-    you: "",
   });
   const [speech] = useState(() => createSpeech({ sound, setAnswer, setRecording, message }));
   const room = useRef<LiveRoom | null>(null);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    // A new question starts at its first line. Words you are saying stay in view.
+    // Each new question starts at its first line.
     box.current?.scrollTo({ top: 0 });
   }, [turn]);
-  useEffect(() => {
-    box.current?.scrollTo({ top: box.current.scrollHeight });
-  }, [state.you]);
   const request = (route: string, data: object = {}) =>
     call<Turn>(route, { session_id: session.id, ...data });
   const update = (patch: Partial<typeof state>) => setState((prev) => ({ ...prev, ...patch }));
@@ -145,7 +141,6 @@ export default function Interview() {
     current.current = next;
     setTurn(next);
     setAnswer("");
-    update({ you: "" });
     if (next.finished) {
       room.current?.close();
       speech.stop();
@@ -314,14 +309,6 @@ export default function Interview() {
               </div>
             </div>
           </div>
-          {native && state.you && !turn.finished && (
-            <div className="bubbleRow you">
-              <div className="bubble">
-                <p className="who you">You</p>
-                <p id="you">{state.you}</p>
-              </div>
-            </div>
-          )}
         </div>
       ) : (
         <p id="captionsOff" className="captions off">
