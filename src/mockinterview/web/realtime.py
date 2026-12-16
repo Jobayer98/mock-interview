@@ -10,7 +10,9 @@ from mockinterview.interview.voice_plan import MOVES
 KEYS = {"openai": "OPENAI_API_KEY", "gemini": "GEMINI_API_KEY"}
 INSTRUCTIONS = """You are a professional AI interviewer in a live voice interview.
 Start only when given an opening prompt. Speak the supplied prompt naturally, then listen.
-Match the candidate's language when possible. Allow thinking pauses and interruptions.
+This interview is in English only. Speak English, and treat every candidate utterance as
+English. If speech is unclear or sounds like another language, ask once for it to be
+repeated in English. Allow thinking pauses and interruptions.
 For each completed candidate utterance, including requests or clarifications, call
 next_turn exactly once. React naturally with a short neutral acknowledgement
 while the transcript arrives. The plan is provisional. The latest tool result
@@ -82,7 +84,7 @@ def negotiate(data):
         session = {
             "type": "realtime", "model": os.getenv("OPENAI_REALTIME_MODEL", "gpt-realtime-2.1"),
             "instructions": INSTRUCTIONS, "tools": [dict(TOOL, type="function")],
-            "audio": {"input": {"transcription": {"model": "gpt-4o-mini-transcribe"},
+            "audio": {"input": {"transcription": {"model": "gpt-4o-mini-transcribe", "language": "en"},
                                 "turn_detection": {"type": "server_vad", "silence_duration_ms": silence_ms,
                                                    "interrupt_response": True, "create_response": True}},
                       "output": {"voice": "marin"}},

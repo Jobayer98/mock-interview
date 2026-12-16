@@ -25,6 +25,12 @@ WARMUPS = (
 )
 # After the introduction and before any scored question: talk about their own work, as a person would.
 EXPLORE_LEADS = ("I'd like to hear a bit more about your background.", "Let's talk a little about what you've worked on.")
+# One follow-up after the background answer when nothing more specific is available. Safe on any answer.
+EXPLORE_FOLLOWUPS = (
+    "What was the most challenging part of that for you?",
+    "What did you decide or build yourself there?",
+    "What would you do differently if you did it again?",
+)
 GENERIC_EXPLORATIONS = (
     "Tell me about a project or piece of coursework you're proud of. What was your part in it?",
     "What's something you've built or worked on recently that you enjoyed? What did you do yourself?",
@@ -40,6 +46,7 @@ CLARIFY = (
     "Sure. I'm looking for your own understanding here, and it's fine if parts of it are new to you. "
     "{question} Give it your best shot, or we can move on."
 )
+UNCLEAR = "Sorry, I didn't quite catch that. Could you say it again, in English?"
 TAKE_YOUR_TIME = "Of course, take your time."
 STILL_HERE = "I'm here, take your time. Go ahead whenever you're ready."
 SUPPORT = (
@@ -117,6 +124,9 @@ class Phrasing:
 
     def no_problem(self) -> str:
         return self._rng().choice(NO_PROBLEM)
+
+    def exploration_followup(self) -> str:
+        return self._rng().choice(EXPLORE_FOLLOWUPS)
 
     def exploration_lead(self) -> str:
         return self._rng().choice(EXPLORE_LEADS)

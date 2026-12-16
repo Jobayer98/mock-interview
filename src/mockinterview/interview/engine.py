@@ -44,6 +44,7 @@ NON_ANSWER_LINES = {
     "filler": (voice.STILL_HERE, "clarify"),
     "distress": (voice.SUPPORT, "support"),
     "identity": (voice.IDENTITY, "clarify"),
+    "unclear": (voice.UNCLEAR, "clarify"),
 }
 
 
@@ -278,6 +279,11 @@ class InterviewEngine:
             yield self._say(voice.IDENTITY.format(question=s.active_question or voice.WARMUP), "clarify", question_id="warmup")
             yield Wait()
             return
+        if kind == "unclear" and s.non_answers < MAX_EXPLORATION_NON_ANSWERS:
+            s.non_answers += 1  # ask again before taking it as a decline
+            yield self._say(voice.UNCLEAR, "clarify", question_id="warmup")
+            yield Wait()
+            return
         if kind == "answer":
             s.memory.append(["warmup", " ".join(reply.split()[:WARMUP_MEMORY_WORDS])])
             yield self._acknowledge("warmup")
@@ -334,6 +340,10 @@ class InterviewEngine:
         decision = self._explore_followup(reply, voice_move) if not ex["followups"] else None
         if decision is not None and decision.read:
             ex["reads"].append(decision.read)
+        if (decision is not None and decision.move != "probe" and len(reply.split()) >= 5
+                and followups_allowed(self._elapsed(), s.time_budget_s)):
+            # A person would ask about what they just heard. When no grounded question was proposed, ask a safe one.
+            decision = TurnDecision("probe", s.phrasing.exploration_followup(), read=decision.read)
         if decision is not None and decision.move == "probe" and decision.utterance:
             ex["followups"].append(decision.utterance)
             s.active_question = decision.utterance

@@ -206,9 +206,13 @@ def test_after_the_introduction_the_interview_talks_about_their_work_before_any_
     assert engine.state.phase == "exploration" and not engine.state.records
     spoken = [a for a in actions if isinstance(a, Say)][-1]
     assert spoken.kind == "warmup" and spoken.question_id == "exploration" and engine.state.exploration["prompt"] in spoken.text
-    reply(engine, "I built a small booking site with a friend and handled the backend.")
+    actions = reply(engine, "I built a small booking site with a friend and handled the backend.")
+    # Nothing grounded was proposed, so a safe follow-up is still asked: a person would ask about what they just heard.
+    follow_up = [a for a in actions if isinstance(a, Say)][-1]
+    assert engine.state.phase == "exploration" and follow_up.kind == "follow_up" and follow_up.text in voice.EXPLORE_FOLLOWUPS
+    reply(engine, "Keeping two bookings from clashing.")
     assert engine.state.phase == "question" and engine.state.records[0]["question_id"]
-    assert engine.state.exploration["answers"] and not engine.state.exploration["followups"]
+    assert len(engine.state.exploration["answers"]) == 2
 
 
 def test_a_follow_up_in_the_conversation_is_built_on_their_own_words():
@@ -228,11 +232,21 @@ def test_a_follow_up_in_the_conversation_is_built_on_their_own_words():
     ("Tell me about the booking site.", "booking site"),  # not a question
     ("What was the weather like?", "booking site"),  # shares nothing with the anchor
 ])
-def test_an_ungrounded_or_malformed_follow_up_is_dropped_and_the_interview_moves_on(utterance, anchor):
+def test_an_ungrounded_or_malformed_follow_up_is_replaced_by_a_safe_one(utterance, anchor):
     explore = {"move": "probe", "utterance": utterance, "anchor": anchor, "read": "strong"}
     engine = interview(Scripted(explore=explore), explore=True)
     reply(engine, "I'm a student.")
     reply(engine, "I built a small booking site with a friend.")
+    asked = engine.state.exploration["followups"]
+    assert engine.state.phase == "exploration" and asked == [asked[0]] and asked[0] in voice.EXPLORE_FOLLOWUPS
+    reply(engine, "Keeping two bookings from clashing.")
+    assert engine.state.phase == "question"
+
+
+def test_a_very_short_background_answer_is_not_pressed_with_a_follow_up():
+    engine = interview(Scripted(), explore=True)
+    reply(engine, "I'm a student.")
+    reply(engine, "A website.")
     assert engine.state.phase == "question" and not engine.state.exploration["followups"]
 
 
@@ -240,7 +254,8 @@ def test_the_background_conversation_is_never_graded_or_scored():
     llm = Scripted(grade=None)
     engine = interview(llm, explore=True, phases=("technical",))
     reply(engine, "I'm a student.")
-    reply(engine, "I built a booking site.")
+    reply(engine, "I built a small booking site with a friend.")
+    reply(engine, "Keeping two bookings from clashing.")
     assert [r["question_id"] for r in engine.state.records] and len(engine.state.records) == 1
     assert not engine.state.pending_grades and "exploration" not in {r["question_id"] for r in engine.state.records}
 
@@ -254,7 +269,8 @@ def test_live_provider_can_propose_the_background_follow_up_and_code_checks_it()
     bad = interview(Scripted(), explore=True)
     reply(bad, "I'm a student.")
     reply(bad, "I built a small booking site.", voice_move=VoiceChoice("probe", "What did you learn from the payments?", "payments", "weak"))
-    assert bad.state.phase == "question" and not bad.state.exploration["followups"]
+    asked = bad.state.exploration["followups"]
+    assert asked and asked[0] in voice.EXPLORE_FOLLOWUPS and "payments" not in asked[0]
 
 
 @pytest.mark.parametrize("text,kind", [("skip", "skip"), ("I don't know", "dont_know"), ("Can we stop here?", "stop")])
@@ -278,7 +294,9 @@ def test_an_interview_in_the_background_phase_can_be_saved_and_resumed():
     engine = interview(llm, explore=True)
     reply(engine, "I'm a student.")
     restored = InterviewEngine.restore(llm, json.loads(json.dumps(engine.snapshot())), turn_llm=llm, grade_in_background=False)
-    reply(restored, "I built a booking site.")
+    reply(restored, "I built a small booking site with a friend.")
+    assert restored.state.phase == "exploration"  # the follow-up
+    reply(restored, "Keeping two bookings from clashing.")
     assert restored.state.phase == "question"
 
 
@@ -298,3 +316,54 @@ def test_the_background_question_uses_a_resume_project_or_role_only_when_it_is_p
         assert exploration_prompt(profile(projects=[{"name": name, "bullets": []}]), rng)[1] == "generic"
     flagged = profile(projects=[{"name": "Booking Portal", "bullets": []}], injection_attempt=True)
     assert exploration_prompt(flagged, rng)[1] == "generic" and exploration_prompt(None, rng)[1] == "generic"
+
+
+# --- English only ---
+
+@pytest.mark.parametrize("text", [
+    "Geht Mars zu Mars und tanzt miteinander?",
+    "Ich habe das nicht gemacht und es ist schwer",
+    "Ami ache kore na keno",
+    "আমি একটি প্রজেক্ট তৈরি করেছি",
+])
+def test_speech_that_is_not_english_is_not_taken_as_an_answer(text):
+    from mockinterview.interview.policy import classify_reply
+    assert classify_reply(text) == "unclear"
+
+
+@pytest.mark.parametrize("text", [
+    "I would use a hash map because lookups are fast and the keys are unique.",
+    "Binary search logarithmic time sorted array.",  # terse but English
+    "We used Kubernetes und Docker for deployment and I wrote the CI pipeline.",  # one stray word
+    "Sehr gut.",  # too short to judge
+    "I worked at Zu Technologies on the payments team for two years.",
+])
+def test_real_english_answers_are_never_rejected_as_another_language(text):
+    from mockinterview.interview.policy import classify_reply
+    assert classify_reply(text) == "answer"
+
+
+def test_unclear_speech_is_asked_again_without_using_a_follow_up_or_the_grader():
+    garbled = "Geht Mars zu Mars und tanzt miteinander?"
+    engine = interview(Scripted(read="weak"), phases=("technical",))
+    said = [a for a in reply(engine, garbled) if isinstance(a, Say)]
+    assert said[-1].text == voice.UNCLEAR and engine.state.phase == "question"
+    rec = engine.state.records[0]
+    assert rec["answers"] == [] and rec["followups"] == [] and not engine.state.pending_grades
+    assert not engine.state.calibration["path"]  # nothing to learn from noise
+    reply(engine)
+    assert engine.state.records[0]["answers"] == [ANSWER]
+
+
+def test_unclear_speech_in_the_introduction_and_background_is_asked_again():
+    engine = interview(Scripted(), explore=True)
+    said = [a for a in reply(engine, "Geht Mars zu Mars und tanzt miteinander?") if isinstance(a, Say)]
+    assert said[-1].text == voice.UNCLEAR and engine.state.phase == "warmup"
+    reply(engine, "I'm a student who likes building web apps.")
+    said = [a for a in reply(engine, "Ich habe das nicht gemacht und es ist schwer") if isinstance(a, Say)]
+    assert said[-1].text == voice.UNCLEAR and engine.state.phase == "exploration"
+
+
+def test_provider_is_told_the_interview_is_english_only():
+    from mockinterview.web import realtime
+    assert "Match the candidate's language" not in realtime.INSTRUCTIONS and "English only" in realtime.INSTRUCTIONS

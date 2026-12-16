@@ -113,10 +113,32 @@ def _declined_in_parts(text: str) -> str | None:
     return "skip" if "skip" in kinds else "dont_know"
 
 
+# Interviews are English only (I1). Speech recognition sometimes returns another language for accented English.
+# Only words that are not English count, so a real answer is never rejected for a stray loanword.
+_FOREIGN = frozenset(
+    "und der das ist nicht zu mit ein eine ich wir auf für von dem zum zur ja nein aber auch bitte geht "
+    "los las una que por para pero muy les une est pas pour dans nous vous des não uma com eu "
+    "ami amar tumi apni ache achhe nei kore hobe keno ekta jonno shob onek".split())
+_ENGLISH = frozenset(
+    "the a an and or of to in is are was were it that this i you we they my for with on at by as be have has had not but if "
+    "then so can will would do does did from what how when which".split())
+
+
+def not_english(text: str) -> bool:
+    """True when a reply is another language or script, or too mixed to be understood as an English answer."""
+    letters = [c for c in text if c.isalpha()]
+    if len(letters) >= 6 and sum(ord(c) > 0x024F for c in letters) / len(letters) > 0.3:
+        return True
+    words = re.findall(r"[^\W\d_]+", text.lower())
+    foreign = sum(w in _FOREIGN for w in words)
+    english = sum(w in _ENGLISH for w in words)
+    return len(words) >= 3 and foreign >= 2 and english <= 1
+
+
 def classify_reply(text: str) -> str:
     """Classify what the candidate wrote (never how they sound; I2). Only 'answer' goes on to an LLM.
 
-    Returns one of: crisis, distress, stop, skip, dont_know, identity, repeat, clarify, thinking, filler, meta, answer.
+    Returns one of: crisis, distress, stop, skip, dont_know, identity, repeat, clarify, thinking, filler, meta, unclear, answer.
     Length caps keep a real answer that happens to contain one of these phrases from being misread.
     """
     normal = " ".join(text.translate(_TYPOGRAPHIC).split())
@@ -150,6 +172,8 @@ def classify_reply(text: str) -> str:
         return "filler"
     if words <= 25 and _META.search(normal):
         return "meta"
+    if not_english(normal):
+        return "unclear"
     return "answer"
 
 
