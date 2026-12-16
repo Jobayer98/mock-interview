@@ -1078,12 +1078,18 @@ section {
   }
 }
 
-/* Interview room: an immersive dark stage whatever the app theme is. */
+/* Interview room: an immersive stage that follows the app theme. Dark is the default; light overrides below. */
 body.live {
   background:
     radial-gradient(900px 520px at 0% 0%, #2c1b8055, transparent 62%),
     radial-gradient(1000px 620px at 100% 100%, #1a3ed066, transparent 62%),
     #060a24;
+}
+:root[data-theme="light"] body.live {
+  background:
+    radial-gradient(900px 520px at 0% 0%, #d9d2ff99, transparent 62%),
+    radial-gradient(1000px 620px at 100% 100%, #c5dbff99, transparent 62%),
+    #f5f6ff;
 }
 body.live main {
   width: min(1120px, 94%);
@@ -1102,6 +1108,24 @@ body.live main {
   --red: #ff6479;
   --track: #232c68;
   --line: #8a78ff;
+  --glass: #ffffff0f;
+  --glass-line: #ffffff22;
+  --glass-line-soft: #ffffff1f;
+  --pill: #0d1340d9;
+  --card: linear-gradient(160deg, #1a2160aa, #0f1646aa);
+  --card-line: #4a56b066;
+  --card-shadow: 0 18px 60px #02041a80;
+  --you-bg: #3b7bff1f;
+  --you-line: #5b9bff40;
+  --you-name: #8fb8ff;
+  --good-bg: #0f3d3866;
+  --good-line: #62e6b455;
+  --bad-bg: #ff647922;
+  --bad-line: #ff647955;
+  --tip-bg: #f2f4ff;
+  --tip-ink: #0b1030;
+  --on-red: #1a0710;
+  --wave-opacity: 1;
   color-scheme: dark;
   color: var(--ink);
   position: relative;
@@ -1113,10 +1137,43 @@ body.live main {
   gap: 12px;
   min-height: calc(100dvh - 44px);
 }
+:root[data-theme="light"] .room {
+  --bg: #f5f6ff;
+  --paper: #ffffffd9;
+  --ink: #151c35;
+  --muted: #566080;
+  --border: #d5d9ee;
+  --accent: #5644db;
+  --tint: #ebe8ff;
+  --green: #087854;
+  --mint: #e2f8ef;
+  --red: #bd3849;
+  --track: #e3e6f6;
+  --line: #6755f3;
+  --glass: #ffffffb3;
+  --glass-line: #5644db26;
+  --glass-line-soft: #5644db1f;
+  --pill: #ffffffe6;
+  --card: linear-gradient(160deg, #ffffffee, #f1efffee);
+  --card-line: #5644db2e;
+  --card-shadow: 0 18px 50px #3a2f9b1f;
+  --you-bg: #e8f0ff;
+  --you-line: #2f6bff40;
+  --you-name: #2150c8;
+  --good-bg: #e2f8ef;
+  --good-line: #08785444;
+  --bad-bg: #fde8eb;
+  --bad-line: #bd384944;
+  --tip-bg: #151c35;
+  --tip-ink: #f5f6ff;
+  --on-red: #fff;
+  --wave-opacity: 0.4;
+  color-scheme: light;
+}
 .room textarea,
 .room button:not(.primary):not(.endBtn):not(.danger) {
-  background: #ffffff0d;
-  border-color: #ffffff22;
+  background: var(--glass);
+  border-color: var(--glass-line);
 }
 .waves {
   position: fixed;
@@ -1126,6 +1183,7 @@ body.live main {
   height: 34vh;
   pointer-events: none;
   z-index: -1;
+  opacity: var(--wave-opacity, 1);
 }
 .room > progress {
   position: fixed;
@@ -1150,9 +1208,9 @@ body.live main {
   align-items: center;
   gap: 10px;
   padding: 8px 16px;
-  border: 1px solid #ffffff22;
+  border: 1px solid var(--glass-line);
   border-radius: 30px;
-  background: #ffffff0f;
+  background: var(--glass);
   backdrop-filter: blur(10px);
   font-size: 13px;
 }
@@ -1172,7 +1230,7 @@ body.live main {
 #position {
   color: var(--muted);
   padding-left: 10px;
-  border-left: 1px solid #ffffff2a;
+  border-left: 1px solid var(--glass-line);
 }
 .roomMeta {
   display: flex;
@@ -1183,7 +1241,7 @@ body.live main {
   margin: 0;
   gap: 8px;
   font-weight: 600;
-  background: #ffffff0f;
+  background: var(--glass);
   color: var(--muted);
 }
 .roomMeta #connection::before {
@@ -1195,14 +1253,14 @@ body.live main {
   box-shadow: 0 0 8px currentColor;
 }
 #connection[data-tone="good"] {
-  background: #0f3d3866;
+  background: var(--good-bg);
   color: var(--green);
-  border-color: #62e6b455;
+  border-color: var(--good-line);
 }
 #connection[data-tone="bad"] {
-  background: #ff647922;
+  background: var(--bad-bg);
   color: var(--red);
-  border-color: #ff647955;
+  border-color: var(--bad-line);
 }
 #clock {
   font-size: 14px;
@@ -1284,9 +1342,9 @@ body.live main {
   padding: 9px 26px;
   margin-top: -22px;
   position: relative;
-  border: 1px solid #ffffff2a;
+  border: 1px solid var(--glass-line);
   border-radius: 30px;
-  background: #0d1340d9;
+  background: var(--pill);
   backdrop-filter: blur(10px);
   font-size: 17px;
   font-weight: 600;
@@ -1305,9 +1363,9 @@ body.live main {
   align-items: center;
   gap: 6px;
   padding: 3px 10px;
-  border: 1px solid #ffffff22;
+  border: 1px solid var(--glass-line);
   border-radius: 20px;
-  background: #ffffff0d;
+  background: var(--glass);
   color: var(--muted);
   font-size: 12px;
   max-width: 100%;
@@ -1320,14 +1378,14 @@ body.live main {
   display: grid;
   gap: 14px;
   align-content: start;
-  background: linear-gradient(160deg, #1a2160aa, #0f1646aa);
-  border: 1px solid #4a56b066;
+  background: var(--card);
+  border: 1px solid var(--card-line);
   border-radius: 26px;
   padding: 22px 28px;
   min-height: 150px;
   max-height: 34dvh;
   overflow: auto;
-  box-shadow: 0 18px 60px #02041a80;
+  box-shadow: var(--card-shadow);
   backdrop-filter: blur(14px);
 }
 .bubbleRow {
@@ -1357,13 +1415,13 @@ body.live main {
   min-width: 0;
   max-width: min(100%, 860px);
   padding: 14px 22px 4px;
-  border: 1px solid #ffffff1f;
+  border: 1px solid var(--glass-line-soft);
   border-radius: 18px;
-  background: #ffffff0f;
+  background: var(--glass);
 }
 .bubbleRow.you .bubble {
-  background: #3b7bff1f;
-  border-color: #5b9bff40;
+  background: var(--you-bg);
+  border-color: var(--you-line);
 }
 .captions .who {
   margin: 0 0 6px;
@@ -1372,7 +1430,7 @@ body.live main {
   color: var(--accent);
 }
 .captions .who.you {
-  color: #8fb8ff;
+  color: var(--you-name);
 }
 #question p {
   color: var(--ink);
@@ -1508,12 +1566,12 @@ button[aria-pressed="true"]:not(.primary) {
 .danger.solid {
   background: var(--red);
   border-color: var(--red);
-  color: #1a0710;
+  color: var(--on-red);
 }
 .danger.solid:hover {
   background: var(--red);
   filter: brightness(1.1);
-  color: #1a0710;
+  color: var(--on-red);
 }
 .iconBtn[data-tip]::after {
   content: attr(data-tip);
@@ -1525,8 +1583,8 @@ button[aria-pressed="true"]:not(.primary) {
   max-width: 240px;
   padding: 6px 10px;
   border-radius: 8px;
-  background: #f2f4ff;
-  color: #0b1030;
+  background: var(--tip-bg);
+  color: var(--tip-ink);
   font-size: 12px;
   font-weight: 550;
   line-height: 1.35;
