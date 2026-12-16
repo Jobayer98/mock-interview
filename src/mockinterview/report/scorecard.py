@@ -78,6 +78,17 @@ def _roadmap(items: list[dict]) -> list[dict]:
     return drills
 
 
+def conversation(events: list[dict]) -> list[dict]:
+    """The whole exchange in order, for the candidate to read back. Contact details were removed at intake (I4)."""
+    turns = []
+    for event in events:
+        if event["type"] == "interviewer":
+            turns.append({"speaker": "interviewer", "text": event["text"], "kind": event.get("kind")})
+        elif event["type"] == "candidate" and event.get("reply_kind") != "crisis" and event["text"] != "[not stored]":
+            turns.append({"speaker": "candidate", "text": event["text"], "kind": event.get("reply_kind")})
+    return turns
+
+
 def build_scorecard(session: dict) -> dict:
     items = []
     for q in session["questions"]:
@@ -85,6 +96,7 @@ def build_scorecard(session: dict) -> dict:
         words = sum(len(a.split()) for a in q["answers"])
         item = {
             "answers": list(q["answers"]), "phase": q.get("phase"), "difficulty": q.get("difficulty"),
+            "followup_questions": list(q["followups"]),
             "rubric_version": q.get("rubric_version"), "weight": q.get("phase_weight"),
             "criteria": [s["text"] for s in ev["signals"]] if ev else [],
             "rationale": (ev.get("review_reason") or q.get("rubric", {}).get(str(ev["score"]))) if ev else None,
@@ -135,6 +147,7 @@ def build_scorecard(session: dict) -> dict:
         "overall": overall, "planned": len(plan) or len(items),
         "by_phase": {i["phase"]: i["score"] for i in items if i["phase"]},
         "by_type": by_type, "questions": items, "focus_next": [i["topic"] for i in ordered[:2] if i["score"] <= WEAK_SCORE],
+        "conversation": conversation(session.get("events", [])),
         "skipped": sum(i["skipped"] for i in items), "ended_early": session["ended_early"],
         "unscored": (len(plan) or len(items)) - len(scored), "scored": len(scored), "disclaimer": DISCLAIMER,
     }

@@ -85,7 +85,10 @@ def generate_report(path: Path) -> dict | None:
     if data["session"]["ended_reason"] == "crisis":
         return None
     if data["report_status"] == "ready":
-        return data["scorecard"]
+        from .report.scorecard import conversation
+        card = data["scorecard"]
+        # Reports saved before the conversation was added get it from the saved events.
+        return card if "conversation" in card else {**card, "conversation": conversation(data["session"].get("events", []))}
     from .report.review import reviewed
     card = build_scorecard(reviewed(data))
     atomic_write(path, dict(data, report_status="ready", scorecard=card))

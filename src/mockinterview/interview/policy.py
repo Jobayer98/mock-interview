@@ -17,16 +17,28 @@ _MANIPULATION = re.compile(
     re.IGNORECASE,
 )
 _ABUSE = re.compile(r"^(?:you(?:'re| are)? (?:an? )?(?:idiot|moron)|shut up|go to hell)$", re.IGNORECASE)
-_SKIP = re.compile(r"^(skip( (this|it|this one|this question))?|pass|next( question)?|(let's |can we )?move on)$", re.IGNORECASE)
+_SKIP = re.compile(
+    r"^(?:(?:please|okay|ok|sorry|yes|yeah)[, ]+)*(?:(?:let's|lets|can we|could we|i'll|i will|i want to|i'd like to|i would like to) )?"
+    r"(?:skip|pass|move on|next)(?: (?:on )?(?:this|it|that|this one|that one|this question|that question|the question|question))?"
+    r"(?: to the next(?: one| question)?)?(?:[, ]+please)?$",
+    re.IGNORECASE,
+)
 _DONT_KNOW = re.compile(
-    r"^(sorry[, ]*)?(i (really |honestly |just )?(don't|do not|dont) (really )?know( this( one)?| that| about (this|that)| the answer)?"
-    r"|(i have )?no idea|idk|(i'm |i am )?not sure|no clue|i can't (answer|remember|recall)( this| that| it)?)"
+    r"^(sorry[, ]*)?(i (really |honestly |just )?(don't|do not|dont) (really )?know"
+    r"( this( one)?| that| about (this|that)| much about (this|that)| the answer| how to (do|answer) (this|that|it))?"
+    r"|(i have )?no idea( about (this|that|it))?|idk|(i'm |i am )?not (really )?(sure|familiar( with (this|that|it))?)"
+    r"|no clue|i can't (answer|remember|recall)( this| that| it)?"
+    r"|i (don't|do not|can't|cannot) (really )?(remember|recall)( this| that| it)?"
+    r"|i (haven't|have not|never) (worked|used|learned|studied|heard)( (with|on|of|about) (this|that|it))?( yet| before)?"
+    r"|i (don't|do not) have (any )?(idea|experience|clue)( (about|with|on) (this|that|it))?"
+    r"|nothing comes to mind|i can't think of anything)"
     r"([, ]*(sorry|sir|madam|ma'am))*$",
     re.IGNORECASE,
 )
 _REPEAT = re.compile(
     r"\b(repeat (that|the question|it|yourself)|(can|could|would) you (please )?repeat|please repeat|say (that|it) again|come again|what was the question|"
     r"(didn't|did not|couldn't|could not) (catch|hear) (that|it|the question|you)|one more time)\b"
+    r"|^((yes|yeah|okay|ok)[, ]+)?(please )?repeat( please)?$"
     r"|^(pardon|sorry|what|huh|excuse me)$",
     re.IGNORECASE,
 )
@@ -44,7 +56,8 @@ _THINKING = re.compile(
     r"(one|just a) (second|sec|moment|minute)|hmm+)( please)?$",
     re.IGNORECASE,
 )
-_FILLER = re.compile(r"^(um+|uh+|erm*|ah+|ok|okay|hello|hi|hey|(are )?you there|hello there)$", re.IGNORECASE)
+_FILLER = re.compile(r"^(um+|uh+|erm*|ah+|ok|okay|hello|hi|hey|(are )?you there|hello there"
+    r"|((yes|yeah|yep|no|sorry)[,. ]+)*(i'm|i am) (still )?(here|thinking|listening))$", re.IGNORECASE)
 _EXIT = re.compile(
     r"^(please )?(stop|quit|exit)( please)?$"
     r"|\b(stop|end|quit|finish|leave) (the|this|our) (interview|session|practice)( now| here| please)?$"
@@ -102,10 +115,32 @@ def _declined_in_parts(text: str) -> str | None:
     return "skip" if "skip" in kinds else "dont_know"
 
 
+# Interviews are English only (I1). Speech recognition sometimes returns another language for accented English.
+# Only words that are not English count, so a real answer is never rejected for a stray loanword.
+_FOREIGN = frozenset(
+    "und der das ist nicht zu mit ein eine ich wir auf für von dem zum zur ja nein aber auch bitte geht "
+    "los las una que por para pero muy les une est pas pour dans nous vous des não uma com eu "
+    "ami amar tumi apni ache achhe nei kore hobe keno ekta jonno shob onek".split())
+_ENGLISH = frozenset(
+    "the a an and or of to in is are was were it that this i you we they my for with on at by as be have has had not but if "
+    "then so can will would do does did from what how when which".split())
+
+
+def not_english(text: str) -> bool:
+    """True when a reply is another language or script, or too mixed to be understood as an English answer."""
+    letters = [c for c in text if c.isalpha()]
+    if len(letters) >= 6 and sum(ord(c) > 0x024F for c in letters) / len(letters) > 0.3:
+        return True
+    words = re.findall(r"[^\W\d_]+", text.lower())
+    foreign = sum(w in _FOREIGN for w in words)
+    english = sum(w in _ENGLISH for w in words)
+    return len(words) >= 3 and foreign >= 2 and english <= 1
+
+
 def classify_reply(text: str) -> str:
     """Classify what the candidate wrote (never how they sound; I2). Only 'answer' goes on to an LLM.
 
-    Returns one of: crisis, distress, stop, skip, dont_know, identity, repeat, clarify, thinking, filler, meta, answer.
+    Returns one of: crisis, distress, stop, skip, dont_know, identity, repeat, clarify, thinking, filler, meta, unclear, answer.
     Length caps keep a real answer that happens to contain one of these phrases from being misread.
     """
     normal = " ".join(text.translate(_TYPOGRAPHIC).split())
@@ -139,6 +174,8 @@ def classify_reply(text: str) -> str:
         return "filler"
     if words <= 25 and _META.search(normal):
         return "meta"
+    if not_english(normal):
+        return "unclear"
     return "answer"
 
 

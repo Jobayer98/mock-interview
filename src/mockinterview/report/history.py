@@ -7,17 +7,31 @@ from pathlib import Path
 from mockinterview.storage import read_session
 
 
-def previous_items(folder: Path, limit: int = 3) -> tuple[str, ...]:
+RECENT_OPENERS = 3
+
+
+def recent_practice(folder: Path) -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
+    """Question IDs, openers and background questions that earlier sessions asked, newest first.
+
+    Used only to avoid repeats. Never reuse or mention another session's answers: every interview starts fresh.
+    """
     recent = []
     for path in folder.glob("*.json"):
         try:
             session = read_session(path)["session"]
             if session.get("ended_reason") != "crisis":
                 ids = [q["question_id"].removesuffix("+p") for q in session["questions"]]
-                recent.append((session["started_at"], ids))
+                opener = (session.get("warmup") or {}).get("question", "")
+                if not opener:
+                    opener = next((e["text"] for e in session.get("events", []) if e.get("kind") == "warmup"), "")
+                talk = session.get("exploration") or {}
+                background = [text for text in (talk.get("prompt"), talk.get("goals_prompt")) if text]
+                recent.append((session["started_at"], ids, opener, background))
         except (KeyError, ValueError, TypeError, OSError, AttributeError):
             continue
-    return tuple(qid for _, seen in sorted(recent, reverse=True)[:limit] for qid in seen)
+    recent.sort(key=lambda row: row[0], reverse=True)
+    return (tuple(qid for _, seen, _, _ in recent for qid in seen), tuple(opener for _, _, opener, _ in recent[:RECENT_OPENERS]),
+            tuple(text for *_, asked in recent for text in asked))
 
 
 def history(folder: Path) -> dict:

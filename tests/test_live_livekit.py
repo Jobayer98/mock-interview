@@ -222,7 +222,7 @@ def test_a_finished_session_is_saved_with_scores_and_timing(tmp_path):
     assert saved["scorecard"]["overall"] == 2 and saved["turn_timing"]["turns"] == 1
 
 
-def test_build_engine_uses_a_short_timeout_for_turns(monkeypatch):
+def test_build_engine_uses_a_short_timeout_for_turns(monkeypatch, tmp_path):
     created = []
 
     class Cli:
@@ -231,6 +231,8 @@ def test_build_engine_uses_a_short_timeout_for_turns(monkeypatch):
 
     monkeypatch.setattr(live_agent, "ClaudeCliLLM", Cli)
     monkeypatch.delenv("MOCKINTERVIEW_RESUME", raising=False)
+    monkeypatch.setenv("MOCKINTERVIEW_HOME", str(tmp_path))
     engine = live_agent.build_engine()
     assert (live_agent.TURN_MODEL, live_agent.TURN_TIMEOUT_S) in created and engine.state.time_budget_s == live_agent.SESSION_BUDGET_S
-    assert len(engine.state.questions) == 5
+    # Voice runs the same lifecycle as the browser and the CLI.
+    assert len(engine.state.questions) == 6 and engine.state.explore and engine.state.calibrate

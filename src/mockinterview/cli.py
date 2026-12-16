@@ -57,6 +57,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--resume", default=None, help="resume to tailor questions to (PDF, .docx or .txt)")
     ap.add_argument("--no-save", action="store_true")
     local = ap.add_mutually_exclusive_group()
+    ap.add_argument("--interviewer", choices=("female", "male"), default="female", help="sets the interviewer's name")
     local.add_argument("--report", metavar="SESSION_ID", help="recover or read a saved report offline")
     local.add_argument("--delete-session", metavar="SESSION_ID", help="delete a local session and its report")
     local.add_argument("--purge-older-than", type=int, metavar="DAYS", help="delete local sessions at least this old")
@@ -122,7 +123,8 @@ def main(argv: list[str] | None = None) -> int:
         ap.error("Choose either category counts or phase preferences.")
     try:
         prefs = Preferences(args.role, args.level, args.minutes, args.difficulty,
-                            ("technical",) if legacy else tuple(args.phases or PHASES), args.job_description, args.goals)
+                            ("technical",) if legacy else tuple(args.phases or PHASES), args.job_description, args.goals,
+                            args.interviewer)
     except ValueError as error:
         ap.error(str(error))
     profile = None
@@ -147,8 +149,9 @@ def main(argv: list[str] | None = None) -> int:
         if min(tech, beh) < 0 or not questions or len(questions) != tech + beh:
             ap.error("Requested counts exceed the available bank or are invalid.")
     else:
-        from mockinterview.report.history import previous_items
-        questions = build_plan(prefs, profile, seed=args.seed, previous=previous_items(session_folder()))
+        from mockinterview.report.history import recent_practice
+        previous, openers, background = recent_practice(session_folder())
+        questions = build_plan(prefs, profile, seed=args.seed, previous=previous, openers=openers, background=background)
         print("Draft practice plan (intro and closing ungraded):", ", ".join(q["phase"] for q in questions))
     if profile is not None:
         questions, _ = personalize_plan(resume_llm, questions, profile, resume_text, model=args.model)
@@ -158,7 +161,9 @@ def main(argv: list[str] | None = None) -> int:
             print("Note: the resume contained text aimed at the AI. It was ignored, and standard questions will be used.")
     print("\nThis is a practice interview with an AI interviewer, who will stay in character.\nHow this works: press Enter on a blank line to send each answer. Type 'skip' to pass on a question, or 'stop' to end the interview.")
     session = InterviewSession(llm, ConsoleIO(), questions, model=args.model, turn_model=args.turn_model,
-                               turn_llm=turns, time_budget_s=args.minutes * 60)
+                               turn_llm=turns, time_budget_s=args.minutes * 60,
+                               explore=not legacy, calibrate=not legacy, job_description=prefs.job_description,
+                               interviewer=prefs.interviewer)
     result = session.run()
     path = None
     if not args.no_save:

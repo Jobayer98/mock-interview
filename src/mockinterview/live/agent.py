@@ -17,13 +17,13 @@ from livekit.agents.types import FlushSentinel
 from livekit.agents.voice.turn import TurnHandlingOptions
 from livekit.plugins import silero
 
-from mockinterview.bank.loader import load_questions
 from mockinterview.interview.engine import InterviewEngine
-from mockinterview.interview.session import plan_questions
+from mockinterview.interview.planning import Preferences, build_plan
 from mockinterview.live.bridge import LiveInterview, TurnTimer
 from mockinterview.llm.base import MeteredLLM
 from mockinterview.llm.anthropic import AnthropicLLM
 from mockinterview.llm.claude_cli import ClaudeCliLLM
+from mockinterview.report.history import recent_practice
 from mockinterview.storage import generate_report, save_completion, session_folder
 from mockinterview.resume.loaders import load_resume
 from mockinterview.resume.profile import extract_profile
@@ -106,14 +106,18 @@ def build_engine() -> InterviewEngine:
         raise ValueError("Unsupported voice model provider")
     backend = AnthropicLLM if provider == "api" else ClaudeCliLLM
     grader = MeteredLLM(backend(model=GRADE_MODEL))
-    questions = plan_questions(load_questions())
+    profile = None
     resume = os.environ.get("MOCKINTERVIEW_RESUME")
     if resume:
         text, _ = load_resume(resume)
         resume_llm = grader.for_purpose("resume")
         profile = extract_profile(resume_llm, text, model=GRADE_MODEL)
+    previous, openers, background = recent_practice(session_folder())
+    questions = build_plan(Preferences(minutes=SESSION_BUDGET_S / 60), profile, previous=previous, openers=openers, background=background)
+    if profile:
         questions, _ = personalize_plan(resume_llm, questions, profile, text, model=GRADE_MODEL)
     return InterviewEngine.new(grader, questions, model=GRADE_MODEL, turn_model=TURN_MODEL, time_budget_s=SESSION_BUDGET_S,
+                               explore=True, calibrate=True,
                                turn_llm=backend(model=TURN_MODEL, timeout_s=TURN_TIMEOUT_S))
 
 

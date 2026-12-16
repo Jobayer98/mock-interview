@@ -62,8 +62,8 @@ Use one ordered plan containing the selected phases. Each phase declares its obj
 | Introduction | Background, journey and goals | Context only | 0% | Reply or pass |
 | Technical | Explain a project mechanism | Correct concepts and limits | 25% | Two items |
 | Problem solving | Decompose an unfamiliar task | Assumptions, steps and tests | 20% | One item |
-| Practical | Diagnose a failing service | Observations, decisions and verification | 20% | One item |
 | Communication | Explain a trade-off to a teammate | Structure, relevance and audience fit | 10% | One item |
+| Practical | Diagnose a failing service | Observations, decisions and verification | 20% | One item |
 | Behavioral | Discuss disagreement or failure | Specific action, ownership and learning | 15% | One item |
 | Critical thinking | Revisit a changed constraint | Revised assumptions and alternatives | 10% | One item |
 | Closing | Candidate questions and next steps | Ungraded | 0% | Reply or exit |

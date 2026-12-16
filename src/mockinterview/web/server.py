@@ -16,15 +16,17 @@ from threading import Lock
 from secrets import token_hex
 
 from mockinterview.interview.planning import Preferences, build_plan
+from mockinterview.interview.voice import CHECK_INS
 from mockinterview.interview.recovery import Checkpoint, SequenceError
 from mockinterview.llm.anthropic import AnthropicLLM
 from mockinterview.llm.claude_cli import ClaudeCliLLM
 from mockinterview.llm.base import LLM, LLMError, MeteredLLM
-from mockinterview.report.history import previous_items
+from mockinterview.report.history import recent_practice
 from mockinterview.resume.loaders import MAX_BYTES, load_resume
 from mockinterview.resume.profile import ProfileError, extract_profile
 from mockinterview.resume.questions import personalize_plan
 from mockinterview.storage import delete_session, generate_report, session_folder, session_path
+from mockinterview.web import realtime
 
 
 class LocalApp:
@@ -32,6 +34,8 @@ class LocalApp:
         self.folder, self.grader, self.turns = folder, grader, turns
         self.lock = Lock()
         self.requests = deque()
+        self.live_checkpoint = None
+        self.openers = deque(maxlen=3)
 
     def dispatch(self, route: str, data: dict):
         # A single local writer owns the checkpoint, including retries after reload.
@@ -45,6 +49,23 @@ class LocalApp:
             sid = data["session_id"]
             path = session_path(self.folder, sid)
             saved = Checkpoint(self.folder, sid, self.grader, self.turns)
+            if route == "/voice":
+                if not saved.path.is_file():
+                    raise SequenceError("Voice session is stale")
+                current = saved.current()
+                if current["finished"] or current["seq"] != data["seq"]:
+                    raise SequenceError("Voice session is stale")
+                credentials = realtime.negotiate({**data, "interviewer": saved.interviewer()})
+                if not self.live_checkpoint or self.live_checkpoint.path != saved.path:
+                    self.live_checkpoint = saved
+                credentials["context"] = self.live_checkpoint.connect_voice()
+                credentials["check_ins"] = list(CHECK_INS)
+                return credentials
+            if route == "/analyze":
+                if data.get("consent") is not True:
+                    raise ValueError("Consent required")
+                profile, _ = self._analyze(MeteredLLM(self.grader), data["resume"])
+                return self._summary(profile)
             if route == "/start":
                 if data.get("consent") is not True:
                     raise ValueError("Consent required")
@@ -54,11 +75,31 @@ class LocalApp:
             if route == "/current":
                 return saved.current()
             if route == "/answer":
+                if "voice_move" in data and (not self.live_checkpoint or self.live_checkpoint.path != saved.path):
+                    raise SequenceError("Reconnect the voice session")
+                if self.live_checkpoint and self.live_checkpoint.path == saved.path:
+                    response = self.live_checkpoint.answer(data["seq"], data["text"], live=True,
+                                                           probe=data.get("probe"), anchor=data.get("anchor"),
+                                                           read=data.get("read"), continued=data.get("continued"),
+                                                           silent=data.get("silent"),
+                                                           voice_move=(data["voice_move"] or "advance")
+                                                           if "voice_move" in data else None)
+                    if response["finished"] and not response.get("report_pending"):
+                        self.live_checkpoint = None
+                    return response
                 return saved.answer(data["seq"], data["text"])
             if route == "/delete":
+                if self.live_checkpoint and self.live_checkpoint.path == saved.path:
+                    self.live_checkpoint = None
                 delete_session(self.folder, sid)
                 return {"deleted": True}
             if route == "/report":
+                if not path.exists() and saved.path.exists():
+                    if self.live_checkpoint and self.live_checkpoint.path == saved.path:
+                        self.live_checkpoint.finalize()
+                        self.live_checkpoint = None
+                    else:
+                        saved.finalize()
                 return generate_report(path)
             raise ValueError("Unknown operation")
 
@@ -67,26 +108,42 @@ class LocalApp:
         grade = MeteredLLM(self.grader)
         profile = None
         if data.get("resume"):
-            upload = data["resume"]
-            suffix = upload["suffix"]
-            if suffix not in (".pdf", ".docx", ".txt"):
-                raise ValueError("Unsupported document")
-            raw = base64.b64decode(upload["content"], validate=True)
-            if len(raw) > MAX_BYTES:
-                raise ValueError("Resume too large")
-            with tempfile.TemporaryDirectory() as directory:
-                file = Path(directory) / ("resume" + suffix)
-                file.write_bytes(raw)
-                text, _ = load_resume(file)
-            profile = extract_profile(grade.for_purpose("resume"), text)
-        questions = build_plan(prefs, profile, previous=previous_items(self.folder))
+            profile, text = self._analyze(grade, data["resume"])
+        previous, openers, background = recent_practice(self.folder)
+        questions = build_plan(prefs, profile, previous=previous, background=background,
+                               openers=tuple(dict.fromkeys((*self.openers, *openers)))[:3])
         if profile:
             questions, _ = personalize_plan(grade.for_purpose("resume"), questions, profile, text)
-        return Checkpoint(self.folder, sid, grade, self.turns).start(questions, prefs.minutes)
+        response = Checkpoint(self.folder, sid, grade, self.turns).start(questions, prefs.minutes, explore=True, calibrate=True,
+                                                                              job_description=prefs.job_description,
+                                                                              interviewer=prefs.interviewer)
+        self.openers.appendleft(questions[0]["warmup_prompt"])
+        # Shown to the candidate so they can see what the interview was tailored from. Not saved in the checkpoint.
+        return {**response, "resume": self._summary(profile)} if profile else response
+
+    @staticmethod
+    def _summary(profile):
+        return {key: profile[key] for key in ("skills", "experience", "projects", "education", "seniority")}
+
+    @staticmethod
+    def _analyze(grade, upload):
+        suffix = upload["suffix"]
+        if suffix not in (".pdf", ".docx", ".txt"):
+            raise ValueError("Unsupported document")
+        raw = base64.b64decode(upload["content"], validate=True)
+        if len(raw) > MAX_BYTES:
+            raise ValueError("Resume too large")
+        with tempfile.TemporaryDirectory() as directory:
+            file = Path(directory) / ("resume" + suffix)
+            file.write_bytes(raw)
+            text, _ = load_resume(file)
+        return extract_profile(grade.for_purpose("resume"), text), text
 
 
 ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
-          "/style.css": ("style.css", "text/css")}
+          "/capture.js": ("capture.js", "text/javascript"),
+          "/style.css": ("style.css", "text/css"), "/icons.svg": ("icons.svg", "image/svg+xml"),
+          "/inter.woff2": ("inter.woff2", "font/woff2"), "/mark.svg": ("mark.svg", "image/svg+xml")}
 
 
 def make_server(app: LocalApp, port=8765):
@@ -113,7 +170,9 @@ def make_server(app: LocalApp, port=8765):
             self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+            self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; connect-src 'self' "
+                             "wss://generativelanguage.googleapis.com; frame-ancestors 'none'; "
+                             "base-uri 'none'; form-action 'none'")
             self.end_headers()
             self.wfile.write(body)
 
@@ -125,8 +184,11 @@ def make_server(app: LocalApp, port=8765):
                 return self.send(404, {})
             name, mime = ASSETS[self.path]
             body = Path(__file__).with_name(name).read_bytes()
+            if name == "index.html":
+                available = " ".join(p for p in realtime.KEYS if realtime.configured(p))
+                body = body.replace(b"VOICE_PROVIDERS", available.encode())
             if name == "index.html" and isinstance(app.grader, ClaudeCliLLM):
-                body = body.replace(b"AI practice uses", b"Developer testing only. This session uses your signed-in Claude CLI. AI practice uses")
+                body = body.replace(b'data-cli="false"', b'data-cli="true"')
             self.send(200, body, mime)
 
         def do_POST(self):
@@ -146,6 +208,8 @@ def make_server(app: LocalApp, port=8765):
                 # A public browser ID alone cannot open another browser's local interview.
                 data["session_id"] = hashlib.sha256((owner + data["session_id"]).encode()).hexdigest()[:32]
                 value = app.dispatch(self.path, data)
+            except realtime.VoiceError as error:
+                return self.send(503, {"error": str(error)})
             except SequenceError:
                 return self.send(409, {"error": "Refresh to resume the last saved turn."})
             except (LLMError, ProfileError):

@@ -20,7 +20,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "mockinterview.bank" = ["*.yaml"]
-"mockinterview.web" = ["*.html", "*.js", "*.css"]
+"mockinterview.web" = ["*.html", "*.js", "*.css", "*.svg", "*.woff2", "*-LICENSE.txt"]
 
 [project.scripts]
 mockinterview = "mockinterview.cli:main"
