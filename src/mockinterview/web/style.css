@@ -1079,6 +1079,10 @@ section {
 }
 
 /* Interview room: an immersive stage that follows the app theme. Dark is the default; light overrides below. */
+/* Nothing in the room may move when the question changes: no scrollbar shift and no growing caption box. */
+html:has(body.live) {
+  scrollbar-gutter: stable;
+}
 body.live {
   background:
     radial-gradient(900px 520px at 0% 0%, #2c1b8055, transparent 62%),
@@ -1299,7 +1303,7 @@ body.live main {
   box-shadow:
     0 0 0 6px #5b4bff2e,
     0 0 70px #6a4cff88;
-  transition: transform 0.3s;
+  transition: opacity 0.3s;
 }
 .portrait .orb {
   width: 100%;
@@ -1382,9 +1386,9 @@ body.live main {
   border: 1px solid var(--card-line);
   border-radius: 26px;
   padding: 22px 28px;
-  min-height: 150px;
-  max-height: 34dvh;
+  height: clamp(190px, 34dvh, 320px);
   overflow: auto;
+  scrollbar-gutter: stable;
   box-shadow: var(--card-shadow);
   backdrop-filter: blur(14px);
 }
@@ -1433,7 +1437,7 @@ body.live main {
 .captions.off {
   display: grid;
   place-items: center;
-  min-height: 72px;
+  margin: 0;
   color: var(--muted);
   font-size: 13px;
   box-shadow: none;
@@ -1515,8 +1519,12 @@ button[aria-pressed="true"]:not(.primary) {
   width: 34px;
   height: 34px;
 }
+/* Animations always run on the same clock and only pause between states. Starting or removing one would make it jump. */
+.iconBtn.big {
+  animation: halo 1.8s infinite ease-in-out paused;
+}
 [data-stage="listening"] .iconBtn.big {
-  animation: halo 1.8s infinite ease-in-out;
+  animation-play-state: running;
 }
 .endBtn {
   width: 140px;
@@ -1591,24 +1599,30 @@ button[aria-pressed="true"]:not(.primary) {
   opacity: 1;
   transform: translate(-50%, 0);
 }
-[data-stage="speaking"] .portrait {
-  animation: breathe 1.4s infinite ease-in-out;
+.portrait {
+  animation: breathe 2s infinite ease-in-out paused;
 }
+[data-stage="speaking"] .portrait,
 [data-stage="thinking"] .portrait {
-  animation: breathe 2.4s infinite ease-in-out;
-  opacity: 0.9;
+  animation-play-state: running;
 }
 [data-stage="muted"] .portrait,
 [data-stage="idle"] .portrait {
   opacity: 0.75;
 }
-[data-stage="speaking"] .bars span,
-[data-stage="listening"] .bars span {
-  animation: level 0.9s infinite alternate ease-in-out;
+.bars span {
+  animation: level 0.9s infinite alternate ease-in-out paused;
   animation-delay: calc(var(--i) * -70ms);
 }
+[data-stage="speaking"] .bars span,
+[data-stage="listening"] .bars span {
+  animation-play-state: running;
+}
+.portrait .orb svg {
+  animation: pulse 0.85s infinite alternate ease-in-out paused;
+}
 [data-stage="listening"] .portrait .orb svg {
-  animation: pulse 0.85s infinite alternate ease-in-out;
+  animation-play-state: running;
 }
 @keyframes level {
   from {
@@ -1714,7 +1728,7 @@ summary .pill {
   }
   .captions {
     padding: 14px;
-    max-height: 32dvh;
+    height: clamp(170px, 32dvh, 280px);
     border-radius: 20px;
   }
   .badge {
