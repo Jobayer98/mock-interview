@@ -51,7 +51,8 @@ export class LiveRoom {
       if (this.provider === "openai") await this.openai();
       else await this.gemini();
     } catch (error) {
-      this.fail(error.name === "NotAllowedError" ? "Microphone permission denied." : error.message);
+      const blocked = ["NotAllowedError", "NotFoundError", "NotReadableError"].includes(error.name);
+      this.fail(error.name === "NotAllowedError" ? "Microphone permission denied." : error.message, !blocked);
     }
   }
   start() {
@@ -84,12 +85,14 @@ export class LiveRoom {
     this.output?.close();
     this.clearAudio();
   }
-  fail(reason) {
+  // retry is false when trying again cannot help: the person or the browser has to change something first.
+  fail(reason, retry = true) {
     if (this.closed) return;
     this.close();
     this.ui.update({ connection: "Disconnected" });
     this.ui.update({ heard: reason + " Reconnect to continue." });
     this.ui.sound("Microphone off");
+    this.ui.lost(reason, retry);
   }
   send(payload) {
     if (this.closed) return;
@@ -131,11 +134,15 @@ export class LiveRoom {
     if (!text || this.pending) return;
     this.transcript += text;
     clearTimeout(this.watch);
-    this.watch = setTimeout(
-      () => this.fail("No turn received."),
-      20000,
-    );
+    this.watch = setTimeout(() => this.stalled(), 20000);
     this.commitSoon();
+  }
+  // The provider heard the candidate but never called the tool. The transcript is still good evidence, so
+  // continue with it instead of dropping the call. Without a transcript there is nothing to continue with.
+  stalled() {
+    const text = this.transcript.trim();
+    if (text && !this.pending && !this.closed && !this.ui.busy()) return this.advance(text, null);
+    this.fail("No turn received.");
   }
   toolCall(tool) {
     if (tool.name !== "next_turn" || !tool.id || this.seen.has(tool.id)) return;
@@ -202,7 +209,7 @@ export class LiveRoom {
     this.audio = new Audio();
     pc.ontrack = (e) => {
       this.audio.srcObject = e.streams[0] || new MediaStream([e.track]);
-      this.audio.play().catch(() => this.fail("Audio playback was blocked."));
+      this.audio.play().catch(() => this.fail("Audio playback was blocked.", false));
     };
     pc.onconnectionstatechange = () => {
       if (["failed", "disconnected", "closed"].includes(pc.connectionState)) this.fail("Peer disconnected.");

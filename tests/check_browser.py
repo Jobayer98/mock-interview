@@ -78,6 +78,14 @@ def check_native(browser, port, provider):
     page.click("#mute")
     assert page.evaluate("!captureTrack.enabled")
     page.click("#mute")
+    # A dropped transport reconnects by itself instead of leaving the candidate on a Disconnected screen.
+    page.evaluate("transport.onclose()")
+    page.locator("#connection", has_text="Reconnecting").wait_for()
+    if provider == "gemini":
+        wait_for_event("sent.filter(m=>m.setup).length === 2")
+        page.evaluate("receive({setupComplete:{}})")
+    page.wait_for_selector("#mute")
+    assert page.inner_text("#connection") == "Online" and not answers
     if provider == "openai":
         page.evaluate("""receive({type:"response.done",response:{output:[
             {type:"function_call",name:"next_turn",call_id:"turn1"}]}})""")
@@ -153,10 +161,14 @@ def check_native(browser, port, provider):
     page.close()
 
 
-def check():
+def start_server():
     python = Path(".venv/Scripts/python.exe" if os.name == "nt" else ".venv/bin/python")
-    server = subprocess.Popen([str(python), "tests/test_web.py"], env=dict(os.environ, PYTHONPATH="src"),
-                              stdout=subprocess.PIPE, text=True)
+    return subprocess.Popen([str(python), "tests/test_web.py"], env=dict(os.environ, PYTHONPATH="src"),
+                            stdout=subprocess.PIPE, text=True)
+
+
+def check():
+    server = start_server()
     try:
         port = int(server.stdout.readline())
         with sync_playwright() as runtime:
@@ -165,6 +177,12 @@ def check():
             for provider in ("openai", "gemini"):
                 check_native(browser, port, provider)
             for width in (375, 768, 1280):
+                if width != 375:
+                    # The app allows 60 requests a minute. A fresh server keeps each journey independent of the last.
+                    server.terminate()
+                    server.wait(timeout=10)
+                    server = start_server()
+                    port = int(server.stdout.readline())
                 page = browser.new_page(viewport={"width": width, "height": 840})
                 errors = []
                 page.on("pageerror", lambda error: errors.append(str(error)))
@@ -246,11 +264,11 @@ def check():
                 page.get_by_text("Send answer", exact=False).click()
                 page.locator("#status", has_text="Connection lost").wait_for()
                 assert page.input_value("#answer") == "A corrected example."
-                for index in range(9):  # introduction, background, six questions, closing
+                for index in range(10):  # introduction, background and follow-up, six questions, closing
                     if index:
                         page.fill("#answer", "A sample response to the question.")
                     page.get_by_text("Send answer", exact=False).click()
-                    if index < 8:
+                    if index < 9:
                         page.locator("#reply button:enabled").first.wait_for(state="attached")
                 page.click("#complete a")
                 page.wait_for_selector("#card article")

@@ -128,6 +128,7 @@ export default function Interview() {
   });
   const [speech] = useState(() => createSpeech({ sound, setAnswer, setRecording, message }));
   const room = useRef<LiveRoom | null>(null);
+  const retries = useRef({ count: 0, timer: 0 as number | ReturnType<typeof setTimeout> });
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // Each new question starts at its first line.
@@ -138,6 +139,7 @@ export default function Interview() {
   const update = (patch: Partial<typeof state>) => setState((prev) => ({ ...prev, ...patch }));
 
   async function display(next: Turn) {
+    retries.current.count = 0; // a committed turn means the connection worked
     current.current = next;
     setTurn(next);
     setAnswer("");
@@ -168,8 +170,21 @@ export default function Interview() {
       join,
       display,
       task,
+      lost,
     });
     room.current.connect();
+  }
+  // Brief glitches should not end a conversation. Reconnect on our own a few times, then hand the choice back.
+  function lost(reason: string, retry: boolean) {
+    console.warn("Voice connection lost:", reason);
+    const tries = retries.current;
+    if (!retry || tries.count >= 3 || current.current?.finished) return;
+    tries.count += 1;
+    update({ connection: "Reconnecting", heard: reason + " Reconnecting…" });
+    clearTimeout(tries.timer);
+    tries.timer = setTimeout(() => {
+      if (!current.current?.finished && room.current?.closed) join();
+    }, 700 * tries.count);
   }
   function close() {
     room.current?.close();
@@ -196,6 +211,7 @@ export default function Interview() {
     window.addEventListener("pagehide", close);
     return () => {
       window.removeEventListener("pagehide", close);
+      clearTimeout(retries.current.timer);
       room.current?.close();
       speech.stop();
     };
@@ -227,6 +243,7 @@ export default function Interview() {
     });
   }
   function endInterview() {
+    clearTimeout(retries.current.timer);
     setEnding(false);
     close();
     send("stop");
@@ -405,7 +422,7 @@ export default function Interview() {
                       onClick={() => room.current?.setMuted(!state.muted)}
                     />
                   ) : (
-                    state.connection !== "Connecting" && (
+                    !["Connecting", "Reconnecting"].includes(state.connection) && (
                       <IconButton
                         id="reconnect"
                         className="primary big"
