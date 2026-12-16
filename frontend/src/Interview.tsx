@@ -5,6 +5,7 @@ import { createSpeech } from "./speech";
 import { isNative, LiveRoom, providers } from "./voice";
 
 const phaseNames: Record<string, string> = {
+  rapport: "Introduction",
   warmup: "Introduction",
   exploration: "Your background",
   problem_solving: "Problem solving",

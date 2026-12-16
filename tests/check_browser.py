@@ -113,7 +113,18 @@ def check_native(browser, port, provider):
         return JSON.parse(text.slice(text.indexOf("{")));
     }""")
     assert len(context["plan"]) == 6
-    assert context["phase"] == "exploration" and not context["choices"]  # the background conversation has no scored probes
+    assert context["phase"] == "warmup" and not context["choices"]  # greeting answered, introduction is next
+    if provider == "openai":
+        page.evaluate("""receive({type:"response.done",response:{output:[
+            {type:"function_call",name:"next_turn",call_id:"turn1b"}]}})""")
+        page.evaluate("""receive({type:"conversation.item.input_audio_transcription.completed",
+                        item_id:"answer1b",transcript:"I am a web developer who likes testing."})""")
+        wait_for_event("sent.some(m=>m.item?.call_id==='turn1b')")
+    else:
+        page.evaluate("""receive({serverContent:{inputTranscription:{text:"I am a web developer who likes testing."}},
+                        toolCall:{functionCalls:[{id:"turn1b",name:"next_turn"}]}})""")
+        wait_for_event("sent.some(m=>m.toolResponse)")
+    assert len(answers) == 2 and "Your background" in page.inner_text("#position")
     example = "What did you learn from the dashboard?"
     if provider == "openai":
         page.evaluate("""receive({type:"conversation.item.input_audio_transcription.completed",
@@ -126,7 +137,7 @@ def check_native(browser, port, provider):
         page.evaluate("""receive({serverContent:{inputTranscription:{text:"I built a dashboard to track deployments."}},
                         toolCall:{functionCalls:[{id:"turn2",name:"next_turn",args:{
                             move:"probe",question:"What did you learn from the dashboard?",anchor:"dashboard"}}]}})""")
-        wait_for_event("sent.some(m=>m.toolResponse)")
+        wait_for_event("sent.filter(m=>m.toolResponse).length === 2")
     assert answers[-1]["probe"] == example
     assert example in page.inner_text("#question")
     # The room shows what each side said, and has no Skip button: declining is understood from the words.
@@ -264,11 +275,11 @@ def check():
                 page.get_by_text("Send answer", exact=False).click()
                 page.locator("#status", has_text="Connection lost").wait_for()
                 assert page.input_value("#answer") == "A corrected example."
-                for index in range(10):  # introduction, background and follow-up, six questions, closing
+                for index in range(11):  # greeting, introduction, background and follow-up, six questions, closing
                     if index:
                         page.fill("#answer", "A sample response to the question.")
                     page.get_by_text("Send answer", exact=False).click()
-                    if index < 9:
+                    if index < 10:
                         page.locator("#reply button:enabled").first.wait_for(state="attached")
                 page.click("#complete a")
                 page.wait_for_selector("#card article")
