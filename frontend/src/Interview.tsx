@@ -4,7 +4,11 @@ import { ConfirmDialog, Icon, Orb, call, titleCase, useStudio } from "./shared";
 import { createSpeech } from "./speech";
 import { isNative, LiveRoom, providers } from "./voice";
 
-const phaseNames: Record<string, string> = { warmup: "Warm-up", problem_solving: "Problem solving" };
+const phaseNames: Record<string, string> = {
+  warmup: "Introduction",
+  exploration: "Your background",
+  problem_solving: "Problem solving",
+};
 const phaseName = (phase: string) => phaseNames[phase] || titleCase(phase);
 // Adaptive interviews have no fixed question count, so progress is time, not "question 2 of 5".
 function position(turn: Turn) {

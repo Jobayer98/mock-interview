@@ -105,7 +105,7 @@ def check_native(browser, port, provider):
         return JSON.parse(text.slice(text.indexOf("{")));
     }""")
     assert len(context["plan"]) == 6
-    assert context["choices"]["example"]
+    assert context["phase"] == "exploration" and not context["choices"]  # the background conversation has no scored probes
     example = "What did you learn from the dashboard?"
     if provider == "openai":
         page.evaluate("""receive({type:"conversation.item.input_audio_transcription.completed",
@@ -122,7 +122,7 @@ def check_native(browser, port, provider):
     assert answers[-1]["probe"] == example
     assert example in page.inner_text("#question")
     # The room shows what each side said, and has no Skip button: declining is understood from the words.
-    assert "Follow-up 1" in page.inner_text("#position") and not page.locator("#skip").count()
+    assert "Your background" in page.inner_text("#position") and not page.locator("#skip").count()
     if provider == "gemini":
         page.evaluate("receive({serverContent:{inputTranscription:{text:'and I also wrote tests'}}})")
         page.locator("#you", has_text="also wrote tests").wait_for()
@@ -246,11 +246,11 @@ def check():
                 page.get_by_text("Send answer", exact=False).click()
                 page.locator("#status", has_text="Connection lost").wait_for()
                 assert page.input_value("#answer") == "A corrected example."
-                for index in range(8):
+                for index in range(9):  # introduction, background, six questions, closing
                     if index:
                         page.fill("#answer", "A sample response to the question.")
                     page.get_by_text("Send answer", exact=False).click()
-                    if index < 7:
+                    if index < 8:
                         page.locator("#reply button:enabled").first.wait_for(state="attached")
                 page.click("#complete a")
                 page.wait_for_selector("#card article")

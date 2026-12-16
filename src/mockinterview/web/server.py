@@ -78,6 +78,7 @@ class LocalApp:
                 if self.live_checkpoint and self.live_checkpoint.path == saved.path:
                     response = self.live_checkpoint.answer(data["seq"], data["text"], live=True,
                                                            probe=data.get("probe"), anchor=data.get("anchor"),
+                                                           read=data.get("read"),
                                                            voice_move=(data["voice_move"] or "advance")
                                                            if "voice_move" in data else None)
                     if response["finished"] and not response.get("report_pending"):
@@ -110,7 +111,7 @@ class LocalApp:
                                openers=tuple(dict.fromkeys((*self.openers, *openers)))[:3])
         if profile:
             questions, _ = personalize_plan(grade.for_purpose("resume"), questions, profile, text)
-        response = Checkpoint(self.folder, sid, grade, self.turns).start(questions, prefs.minutes)
+        response = Checkpoint(self.folder, sid, grade, self.turns).start(questions, prefs.minutes, explore=True, calibrate=True)
         self.openers.appendleft(questions[0]["warmup_prompt"])
         # Shown to the candidate so they can see what the interview was tailored from. Not saved in the checkpoint.
         return {**response, "resume": self._summary(profile)} if profile else response

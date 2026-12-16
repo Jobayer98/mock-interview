@@ -178,6 +178,7 @@ export class LiveRoom {
           voice_move: tool?.args?.move || "advance",
           probe: tool?.args?.question,
           anchor: tool?.args?.anchor,
+          read: tool?.args?.read,
         });
         this.transcript = "";
         this.ui.update({ you: "" });
