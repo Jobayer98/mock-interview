@@ -17,7 +17,40 @@ function position(turn: Turn) {
   return phaseName(turn.phase);
 }
 const clock = (seconds: number) =>
-  Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
+  String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
+// Decorative level meters beside the avatar. Heights are fixed; the stage state decides whether they move.
+const levels = Array.from({ length: 34 }, (_, i) => {
+  const centre = 1 - i / 34;
+  return Math.round(10 + 78 * centre * centre * (0.35 + 0.65 * Math.abs(Math.sin(i * 1.9 + 0.6))));
+});
+function Bars({ side }: { side: "left" | "right" }) {
+  const order = side === "left" ? [...levels].reverse() : levels;
+  return (
+    <div className={"bars " + side} aria-hidden="true">
+      {order.map((h, i) => (
+        <span key={i} style={{ height: h + "%", ["--i" as string]: i }} />
+      ))}
+    </div>
+  );
+}
+function Waves() {
+  return (
+    <svg className="waves" viewBox="0 0 1440 320" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="waveA" x1="0" x2="1">
+          <stop offset="0" stopColor="#6a3bff" stopOpacity="0.55" />
+          <stop offset="1" stopColor="#2447e8" stopOpacity="0.2" />
+        </linearGradient>
+        <linearGradient id="waveB" x1="1" x2="0">
+          <stop offset="0" stopColor="#2f6bff" stopOpacity="0.5" />
+          <stop offset="1" stopColor="#6a3bff" stopOpacity="0.1" />
+        </linearGradient>
+      </defs>
+      <path fill="url(#waveA)" d="M0 150C220 90 380 110 560 190S980 300 1440 220V320H0Z" />
+      <path fill="url(#waveB)" d="M0 250C260 200 520 300 800 250S1200 150 1440 200V320H0Z" />
+    </svg>
+  );
+}
 
 function useElapsed(done: boolean) {
   const [now, setNow] = useState(Date.now());
@@ -94,9 +127,12 @@ export default function Interview() {
   const room = useRef<LiveRoom | null>(null);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    // Keep the newest words in view when the captions are taller than the panel.
+    // A new question starts at its first line. Words you are saying stay in view.
+    box.current?.scrollTo({ top: 0 });
+  }, [turn]);
+  useEffect(() => {
     box.current?.scrollTo({ top: box.current.scrollHeight });
-  }, [state.you, turn]);
+  }, [state.you]);
   const request = (route: string, data: object = {}) =>
     call<Turn>(route, { session_id: session.id, ...data });
   const update = (patch: Partial<typeof state>) => setState((prev) => ({ ...prev, ...patch }));
@@ -220,26 +256,36 @@ export default function Interview() {
             ? "listening"
             : "idle";
   const tone = /^(Disconnected|Paused)/.test(state.connection) ? "bad" : /^(Live|Connected)/.test(state.connection) ? "good" : "";
+  const online = tone === "good" ? "Online" : state.connection;
   const tailored = sessionStorage.tailored;
   return (
     <section id="interview" className="room" data-stage={stage}>
+      <Waves />
+      <TimeBar done={turn.finished} />
       <div className="roomBar">
         <div className="roomTitle">
-          <h1>
-            <Icon name="audio-lines" /> Interview room
-          </h1>
+          <i className="dot" aria-hidden="true" />
+          <h1>{native ? "Live Interview" : "Interview"}</h1>
           <small id="position">{position(turn)}</small>
         </div>
         <div className="roomMeta">
           <Clock done={turn.finished} />
           <span id="connection" data-tone={tone}>
-            {state.connection}
+            {online}
           </span>
         </div>
       </div>
-      <TimeBar done={turn.finished} />
       <div className="stage">
-        <Orb />
+        <div className="stageRow">
+          <Bars side="left" />
+          <div className="portrait">
+            <Orb />
+          </div>
+          <Bars side="right" />
+        </div>
+        <div className="namePill">
+          <Icon name="audio-lines" /> AI Interviewer
+        </div>
         <small id="sound" aria-live="polite">
           {audio || (mode === "text" ? "Text mode" : "Microphone off")}
         </small>
@@ -251,17 +297,26 @@ export default function Interview() {
       </div>
       {captions ? (
         <div id="captions" className="captions" ref={box}>
-          <p className="who">Interviewer</p>
-          <div id="question" aria-live="polite">
-            {turn.lines.map((line, i) => (
-              <p key={i}>{line}</p>
-            ))}
+          <div className="bubbleRow">
+            <span className="badge" aria-hidden="true">
+              <Icon name="audio-lines" />
+            </span>
+            <div className="bubble">
+              <p className="who">AI Interviewer</p>
+              <div id="question" aria-live="polite">
+                {turn.lines.map((line, i) => (
+                  <p key={i}>{line}</p>
+                ))}
+              </div>
+            </div>
           </div>
           {native && state.you && !turn.finished && (
-            <>
-              <p className="who you">You</p>
-              <p id="you">{state.you}</p>
-            </>
+            <div className="bubbleRow you">
+              <div className="bubble">
+                <p className="who you">You</p>
+                <p id="you">{state.you}</p>
+              </div>
+            </div>
           )}
         </div>
       ) : (
@@ -329,51 +384,64 @@ export default function Interview() {
               </div>
             )}
             <div className="controls">
-              {native &&
-                (connected ? (
-                  <IconButton
-                    id="mute"
-                    className="primary"
-                    tip={state.muted ? "Unmute microphone" : "Mute microphone"}
-                    icon={state.muted ? "mic-off" : "mic"}
-                    pressed={state.muted}
-                    onClick={() => room.current?.setMuted(!state.muted)}
-                  />
-                ) : (
-                  state.connection !== "Connecting" && (
-                    <IconButton
-                      id="reconnect"
-                      className="primary"
-                      tip="Reconnect"
-                      icon="rotate-cw"
-                      disabled={busy}
-                      onClick={join}
-                    />
-                  )
-                ))}
               {mode !== "text" && (
-                <IconButton
-                  id="captionsToggle"
-                  tip={
-                    unheard
-                      ? "Captions stay on while the question cannot be heard"
-                      : captions
-                        ? "Turn captions off"
-                        : "Turn captions on"
-                  }
-                  icon="captions"
-                  pressed={captions}
-                  disabled={unheard}
-                  onClick={() => save({ captions: !captions })}
-                />
+                <div className="ctl small">
+                  <IconButton
+                    id="captionsToggle"
+                    tip={
+                      unheard
+                        ? "Captions stay on while the question cannot be heard"
+                        : captions
+                          ? "Turn captions off"
+                          : "Turn captions on"
+                    }
+                    icon="captions"
+                    pressed={captions}
+                    disabled={unheard}
+                    onClick={() => save({ captions: !captions })}
+                  />
+                </div>
               )}
-              <IconButton
-                id="stop"
-                className="danger"
-                tip="End interview"
-                icon="log-out"
-                onClick={() => setEnding(true)}
-              />
+              {native && (
+                <div className="ctl main">
+                  {connected ? (
+                    <IconButton
+                      id="mute"
+                      className="primary big"
+                      tip={state.muted ? "Unmute microphone" : "Mute microphone"}
+                      icon={state.muted ? "mic-off" : "mic"}
+                      pressed={state.muted}
+                      onClick={() => room.current?.setMuted(!state.muted)}
+                    />
+                  ) : (
+                    state.connection !== "Connecting" && (
+                      <IconButton
+                        id="reconnect"
+                        className="primary big"
+                        tip="Reconnect"
+                        icon="rotate-cw"
+                        disabled={busy}
+                        onClick={join}
+                      />
+                    )
+                  )}
+                  <small aria-hidden="true">
+                    {connected ? (state.muted ? "Muted · tap to unmute" : "Mic on · tap to mute") : "Tap to reconnect"}
+                  </small>
+                </div>
+              )}
+              <div className="ctl">
+                <button
+                  type="button"
+                  id="stop"
+                  className="endBtn"
+                  aria-label="End interview"
+                  onClick={() => setEnding(true)}
+                >
+                  <Icon name="phone" />
+                </button>
+                <small aria-hidden="true">End Interview</small>
+              </div>
             </div>
             <p className="hint">
               {native ? providers[mode as keyof typeof providers] + " · " : ""}Say or type “skip” or “I don’t
