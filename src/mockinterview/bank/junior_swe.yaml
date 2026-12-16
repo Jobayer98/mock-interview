@@ -19,7 +19,7 @@ questions:
   - id: tech_hashmap
     type: technical
     topic: data_structures
-    question: "When would you use a hash map (dictionary) instead of a list, and what are the trade-offs?"
+    question: "When would you use a dictionary, also called a hash map, instead of a list, and why?"
     expected_signals:
       - "Hash map gives average O(1) lookup/insert by key; list lookup by value is O(n)"
       - "Keys must be hashable/unique; order and memory trade-offs"
@@ -40,7 +40,7 @@ questions:
   - id: tech_http_methods
     type: technical
     topic: http_rest
-    question: "What is the difference between GET and POST, and what does it mean for an HTTP method to be idempotent?"
+    question: "What is the difference between GET and POST, and what happens if the same request is sent twice?"
     expected_signals:
       - "GET retrieves, should be safe/no side effects; POST creates or triggers an action"
       - "GET params in URL, POST data in body"
@@ -61,7 +61,7 @@ questions:
   - id: tech_sql_joins
     type: technical
     topic: sql
-    question: "Explain the difference between an INNER JOIN and a LEFT JOIN. Give an example of when you'd use each."
+    question: "What is the difference between an INNER JOIN and a LEFT JOIN, and when would you use each one?"
     expected_signals:
       - "INNER JOIN returns only rows with matches in both tables"
       - "LEFT JOIN returns all rows from the left table, with NULLs where no match"
@@ -82,7 +82,7 @@ questions:
   - id: tech_git_merge_rebase
     type: technical
     topic: git
-    question: "What is the difference between git merge and git rebase, and when would you prefer one over the other?"
+    question: "What is the difference between git merge and git rebase, and when would you use each one?"
     expected_signals:
       - "Merge combines histories with a merge commit; preserves true history"
       - "Rebase replays commits on top of another base, giving linear history and rewriting commits"
@@ -103,7 +103,7 @@ questions:
   - id: tech_composition
     type: technical
     topic: oop
-    question: "What is the difference between inheritance and composition? When would you prefer composition?"
+    question: "What is the difference between inheritance and composition, and when would you choose composition?"
     expected_signals:
       - "Inheritance is an 'is-a' relationship; composition is 'has-a'"
       - "Inheritance couples subclass tightly to parent; composition is more flexible"
@@ -124,7 +124,7 @@ questions:
   - id: tech_unit_tests
     type: technical
     topic: testing
-    question: "What makes a good unit test? How would you test a function that calculates a discount from a cart total?"
+    question: "How would you write good unit tests for a function that works out the discount on a shopping cart?"
     expected_signals:
       - "Fast, isolated, deterministic, tests one behavior"
       - "Covers normal cases and edge cases (zero, boundary, negative, max)"
@@ -145,7 +145,7 @@ questions:
   - id: beh_stuck_bug
     type: behavioral
     topic: problem_solving
-    question: "Tell me about a time you were stuck on a difficult bug or problem. What did you do?"
+    question: "Tell me about a hard bug or problem you got stuck on, and what you did."
     expected_signals:
       - "Specific situation (not hypothetical) with context"
       - "Systematic approach: reproduce, isolate, logs/debugger, hypotheses"
@@ -166,7 +166,7 @@ questions:
   - id: beh_disagreement
     type: behavioral
     topic: teamwork
-    question: "Describe a time you disagreed with a teammate about how to do something. How did you handle it?"
+    question: "Tell me about a time you and a teammate disagreed, and how you handled it."
     expected_signals:
       - "Specific example with the nature of the disagreement"
       - "Listened to the other view; focused on the problem, not the person"
@@ -188,7 +188,7 @@ questions:
     type: behavioral
     topic: accountability
     avoid_as_opener: true
-    question: "Tell me about a mistake you made in a project or at school. What happened and what did you do about it?"
+    question: "Tell me about a mistake you made in a project, and what you did about it."
     expected_signals:
       - "Specific, real mistake with real consequence"
       - "Takes ownership without excuses"
@@ -209,7 +209,7 @@ questions:
   - id: beh_learning
     type: behavioral
     topic: learning
-    question: "Tell me about a time you had to learn a new technology quickly. How did you approach it?"
+    question: "Tell me about a time you had to learn a new technology quickly, and how you did it."
     expected_signals:
       - "Specific technology and why it was needed with a deadline/context"
       - "Learning strategy: docs, small project, asking, breaking down"

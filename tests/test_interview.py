@@ -299,7 +299,7 @@ def test_clarification_costs_no_llm_call_and_restates_the_question():
     result = session(llm, io, one_question()).run()
     rec = result["questions"][0]
     assert llm.calls["grade"] == 1 and rec["answers"] == ["A dictionary gives O(1) lookup on average."]
-    assert any(line.startswith("Sure. I'm looking for your own understanding") and one_question()[0]["question"] in line for line in io.said)
+    assert any(line.startswith("Sure. Just tell me what you know about it") and one_question()[0]["question"] in line for line in io.said)
 
 
 def test_repeat_restates_the_active_follow_up():

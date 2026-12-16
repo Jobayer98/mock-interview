@@ -62,7 +62,7 @@ def candidate_context(prefs: Preferences, profile: dict | None, bank: list[dict]
 
 # Each selected phase gets one scored question plus bounded probes.
 WEIGHTS = {"technical": 25, "problem_solving": 20, "communication": 10, "practical": 20, "behavioral": 15, "adaptability": 10}
-PLAN_VERSION = "phases/3"
+PLAN_VERSION = "phases/4"
 _TOPIC_PHASE = {"problem_solving": "problem_solving", "testing": "practical", "teamwork": "behavioral",
                 "accountability": "behavioral", "learning": "adaptability"}
 
@@ -113,7 +113,7 @@ def exploration_prompt(profile: dict | None, rng, avoid: tuple[str, ...] = ()) -
     if trusted:
         for project in trusted["projects"]:
             if name := _label(project.get("name")):
-                options.append((f"I saw {name} on your resume. Could you walk me through what it was?", "resume_project"))
+                options.append((f"I saw {name} on your resume. Could you tell me about it?", "resume_project"))
         for job in trusted["experience"]:
             title, company = _label(job.get("title")), _label(job.get("company"))
             if title and company:

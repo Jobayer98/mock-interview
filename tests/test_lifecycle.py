@@ -257,3 +257,13 @@ def test_a_returning_candidate_is_asked_about_a_different_part_of_the_resume():
         assert text not in asked
         asked, sources = (text, *asked), [*sources, source]
     assert sources == ["resume_project", "resume_experience", "resume_education", "generic"]
+
+
+# --- simple wording ---
+
+def test_every_question_is_one_short_plain_question():
+    for q in phase_bank():
+        text = q["question"]
+        assert text.count("?") <= 1 and len(text.split()) <= 26, text
+        assert max(len(s.split()) for s in re.split(r"(?<=[.?])\s+", text)) <= 20, text
+        assert not re.search(r"\b(stale|occurrences|diagnosis|assumptions|revisit|commitment|predictable|idempotent|nontechnical|silently)\b", text), text

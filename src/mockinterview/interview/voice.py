@@ -10,7 +10,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-VOICE_VERSION = "voice/0.10"
+VOICE_VERSION = "voice/0.11"
 # The interviewer the candidate picked. The name they hear and the voice that says it always come from the same choice.
 # Voices per provider are in web/realtime.py. Change a name here and in frontend/src/shared.tsx (a test compares them).
 INTERVIEWERS = {"female": "Sarah", "male": "Daniel"}
@@ -75,8 +75,8 @@ OUTRO_WITH_QUESTION = f"Thanks for asking. The hiring team can give you a better
 # Replies to turns that are not answers. No LLM call, and nothing here defines or hints at rubric content.
 REPEAT = "Sure. {question}"
 CLARIFY = (
-    "Sure. I'm looking for your own understanding here, and it's fine if parts of it are new to you. "
-    "{question} Give it your best shot, or we can move on."
+    "Sure. Just tell me what you know about it, in your own words. It's fine if parts of it are new to you. "
+    "{question} Give it a try, or we can move on."
 )
 UNCLEAR = "Sorry, I didn't quite catch that. Could you say it again, in English?"
 # Live speech only: a fragment is kept and the candidate goes on, instead of it closing the question.
@@ -143,7 +143,7 @@ def opening(role: str = DEFAULT_ROLE_LABEL, name: str = PERSONA_NAME, phases: Se
         return line
     listed = topics[0] if len(topics) == 1 else f"{', '.join(topics[:-1])} and {topics[-1]}"
     end = ", and leave time for your questions at the end" if questions_at_end else ""
-    return f"{line} We'll start with your background, then cover {listed}{end}. Take whatever time you need to think."
+    return f"{line} We'll start with your background, then cover {listed}{end}. Take your time with each answer."
 
 
 def goals_covered(texts: Sequence[str]) -> bool:
