@@ -1,46 +1,14 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Interview practice · Mock Interview AI</title>
-  <link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script>
-</head>
-<body>
-<header><b><span>◈</span> Mock Interview AI</b><small>Local practice studio</small></header>
-<main>
-<section id="setup">
-  <small>01 &nbsp; / &nbsp; Setup</small>
-  <h1>Plan your interview</h1>
-  <p>Choose what to practise. After a short introduction, we’ll explore your experience and leave time for your own questions.</p>
-  <form id="preferences">
-    <div class="grid">
-      <label>Target role<select name="role"><option value="software engineer">Software engineer</option></select></label>
-      <label>Experience level<select name="level"><option value="junior">Junior</option></select></label>
-      <label>Difficulty<select name="difficulty"><option value="foundation">Foundation</option><option value="standard" selected>Standard</option><option value="stretch">Stretch</option></select></label>
-      <label>Duration in minutes<input name="minutes" type="number" min="5" max="120" value="30" required></label>
-    </div>
-    <fieldset><legend>Practice topics</legend><div id="topics" class="grid"></div></fieldset>
-    <details><summary>Tailor with a resume, job description or goal</summary>
-      <label>Resume · PDF, DOCX or TXT up to 5 MB<input type="file" name="resume" accept=".pdf,.docx,.txt"></label>
-      <label>Job description<textarea name="job_description" maxlength="20000" rows="3"></textarea></label>
-      <label>Practice goals<input name="goals" maxlength="1000" placeholder="For example, SQL and testing"></label>
-    </details>
-    <label class="choice"><input type="checkbox" name="voice"> Speak questions aloud and enable dictation</label>
-    <p class="note">AI practice uses draft rubrics. Feedback is for learning only. Anthropic receives filtered resume excerpts and answers. Filtering can miss identifying details. Browser speech services may process audio and spoken text remotely. The app saves text locally until deleted. Use a private computer.</p>
-    <label class="choice"><input type="checkbox" name="consent" required> I agree to this processing and local storage.</label>
-    <button>Begin interview →</button>
-  </form>
-</section>
-<section id="interview" hidden>
-  <small id="position"></small><h1>Interview</h1>
-  <div id="question" aria-live="polite"></div>
-  <form id="reply">
-    <label>Your answer<textarea id="answer" required maxlength="12000" rows="6" placeholder="Type or dictate, then review before sending."></textarea></label>
-    <div class="actions"><button type="button" id="mic" class="light">Dictate</button><button type="button" class="light" id="repeat">Hear again</button><button>Send answer →</button></div>
-    <div class="actions"><button type="button" class="link" id="skip">Skip</button><button type="button" class="link" id="stop">End interview</button></div>
-  </form>
-</section>
-<section id="report" hidden><small>03 &nbsp; / &nbsp; Reflection</small><h1>Practice feedback</h1>
-<div id="card"></div><button id="print">Print or save PDF</button><button id="download" class="light">Download JSON</button><button id="reset" class="light">New session</button><button id="delete" class="link">Delete session</button></section>
-<p role="status" id="status"></p>
-</main></body></html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mock Interview AI</title>
+    <link rel="icon" href="/mark.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/app.js"></script>
+  </head>
+  <body data-providers="VOICE_PROVIDERS" data-cli="false">
+    <div id="root"></div>
+  </body>
+</html>
