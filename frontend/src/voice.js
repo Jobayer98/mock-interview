@@ -5,6 +5,24 @@ export const providers = { openai: "OpenAI Realtime", gemini: "Gemini 3.8 Live" 
 export const available = document.body.dataset.providers.split(" ").filter(Boolean);
 export const isNative = (mode) => Object.hasOwn(providers, mode);
 
+// A pause is not the end of an answer. These are measured in the browser, after the provider thinks the turn ended.
+const QUIET_MS = 2200; // real silence needed before an answer is sent
+const UNFINISHED_MS = 4500; // longer when the sentence trails off, as in "and then we"
+const OPEN_MS = 3500; // transcripts put a full stop after a finished sentence, so none suggests more is coming
+const SHORT_MS = 900; // "skip", "no" and similar need no wait
+const MAX_HOLD_MS = 8000; // background noise without new words cannot hold a turn forever
+const UNHEARD_MS = 2500; // cut off this early, a question has not been heard
+const TRAILING =
+  /(?:[,:;–-]|\.\.\.|…|\b(?:and|or|but|so|because|for|to|the|a|an|with|like|if|when|while|is|are|was|then|of|in|on|at|that|which|my|our|we|i|um+|uh+)[.]?)$/i;
+const BRIEF =
+  /^(?:(?:please|sorry|ok|okay)[, ]+)*(?:yes|no|nope|skip|pass|next|stop|skip (?:it|this)|i (?:don['’]t|do not) know|no,? thank(?:s| you)|(?:can you )?repeat(?: that)?(?: please)?)[.!?]*$/i;
+
+export function quietNeeded(text) {
+  if (BRIEF.test(text)) return SHORT_MS;
+  if (TRAILING.test(text)) return UNFINISHED_MS;
+  return /[.!?]["')\]]*$/.test(text) ? QUIET_MS : OPEN_MS;
+}
+
 export class LiveRoom {
   constructor(provider, callbacks) {
     this.ui = callbacks;
@@ -15,6 +33,30 @@ export class LiveRoom {
     this.muted = false;
     this.closed = false;
     this.ready = false;
+    this.speaking = false;
+    this.lastVoice = this.lastHeard = this.heldAt = 0;
+    this.floor = 0.005;
+    this.loud = 0;
+  }
+  voiced() {
+    this.lastVoice = performance.now();
+    if (this.tool && !this.pending) this.state("Listening · Take your time");
+  }
+  // Loudness against the room's own background, so a fan is not speech and a quiet speaker still is.
+  level(samples) {
+    let sum = 0;
+    for (const s of samples) sum += (s / 32768) ** 2;
+    const rms = Math.sqrt(sum / samples.length);
+    this.floor += (rms - this.floor) * (rms < this.floor ? 0.3 : 0.005);
+    this.loud = rms > Math.max(0.01, this.floor * 3) ? this.loud + 1 : 0;
+    if (this.loud >= 3) this.voiced();
+  }
+  // The candidate carried on talking over a question they had not heard yet: that belongs to their last answer.
+  cutIn() {
+    if (this.answered && performance.now() - (this.audioAt || performance.now()) < UNHEARD_MS) this.continued = true;
+  }
+  audible() {
+    this.audioAt ||= performance.now();
   }
   state(text) {
     if (this.closed) return;
@@ -76,6 +118,7 @@ export class LiveRoom {
     clearTimeout(this.timeout);
     clearTimeout(this.wait);
     clearTimeout(this.watch);
+    clearTimeout(this.silent);
     this.stream?.getTracks().forEach((t) => t.stop());
     this.pc?.close();
     if (this.audio) this.audio.srcObject = null;
@@ -104,6 +147,8 @@ export class LiveRoom {
   }
   prompt(text, tool, context) {
     if (this.closed) return;
+    this.audioAt = 0;
+    this.continued = false;
     const payload = { prompt: text, ...context };
     const instruction =
       "Deliver only the prompt. Other fields are private context. " + JSON.stringify(payload);
@@ -133,6 +178,7 @@ export class LiveRoom {
   heard(text) {
     if (!text || this.pending) return;
     this.transcript += text;
+    this.lastHeard = performance.now();
     clearTimeout(this.watch);
     this.watch = setTimeout(() => this.stalled(), 20000);
     this.commitSoon();
@@ -141,14 +187,21 @@ export class LiveRoom {
   // continue with it instead of dropping the call. Without a transcript there is nothing to continue with.
   stalled() {
     const text = this.transcript.trim();
+    if (this.closed || this.pending) return;
+    if (this.speaking || performance.now() - this.lastVoice < UNFINISHED_MS) {
+      this.watch = setTimeout(() => this.stalled(), UNFINISHED_MS); // still talking
+      return;
+    }
     if (text && !this.pending && !this.closed && !this.ui.busy()) return this.advance(text, null);
     this.fail("No turn received.");
   }
   toolCall(tool) {
     if (tool.name !== "next_turn" || !tool.id || this.seen.has(tool.id)) return;
     this.seen.add(tool.id);
-    if (this.pending || this.tool) return;
+    if (this.pending) return;
+    // Someone who pauses and goes on gets a second call. The latest one has heard the most.
     this.tool = tool;
+    this.heldAt = performance.now();
     this.commitSoon();
   }
   commitSoon() {
@@ -156,17 +209,23 @@ export class LiveRoom {
     clearTimeout(this.wait);
     // Transcription and tool calls arrive independently. Never synthesize an
     // answer from the assistant if the transcription is late or missing.
-    this.wait = setTimeout(
-      () => {
-        const text = this.transcript.trim();
-        if (!text || this.pending || this.ui.busy())
-          return this.fail("No confirmed transcript for that turn.");
-        const tool = this.tool;
-        this.tool = null;
-        this.advance(text, tool);
-      },
-      this.transcript.trim() ? (this.provider === "openai" ? 0 : 100) : 4500,
-    );
+    this.wait = setTimeout(() => this.settle(), this.transcript.trim() ? 100 : 4500);
+  }
+  // Send the answer only once the candidate has really stopped. Anything said meanwhile joins the same answer.
+  settle() {
+    if (this.closed || this.pending || !this.tool) return;
+    const now = performance.now();
+    const text = this.transcript.trim();
+    const stuck = !this.speaking && now - Math.max(this.lastHeard, this.heldAt) > MAX_HOLD_MS;
+    const left = quietNeeded(text) - (now - Math.max(this.lastVoice, this.lastHeard));
+    if (!stuck && (this.speaking || left > 0)) {
+      this.wait = setTimeout(() => this.settle(), Math.max(100, left));
+      return;
+    }
+    if (!text || this.ui.busy()) return this.fail("No confirmed transcript for that turn.");
+    const tool = this.tool;
+    this.tool = null;
+    this.advance(text, tool);
   }
   advance(text, tool) {
     if (this.pending || this.ui.busy() || this.closed) return;
@@ -185,8 +244,10 @@ export class LiveRoom {
           probe: tool?.args?.question,
           anchor: tool?.args?.anchor,
           read: tool?.args?.read,
+          continued: !!this.continued,
         });
         this.transcript = "";
+        this.answered = true;
         await this.ui.display(turn);
         if (!turn.finished && !this.closed) {
           this.pending = false;
@@ -202,7 +263,7 @@ export class LiveRoom {
         this.fail("Could not confirm the answer. Reload to recover the saved turn.");
         throw error;
       }
-    });
+    }, true); // the stage already shows that the next question is coming
   }
   async openai() {
     const pc = (this.pc = new RTCPeerConnection());
@@ -225,6 +286,7 @@ export class LiveRoom {
           this.start();
           break;
         case "output_audio_buffer.started":
+          this.audible();
           this.state("AI speaking");
           break;
         case "output_audio_buffer.stopped":
@@ -232,9 +294,14 @@ export class LiveRoom {
           this.state();
           break;
         case "input_audio_buffer.speech_started":
+          this.speaking = true;
+          this.cutIn();
+          this.voiced();
           this.state("Listening · You’re speaking");
           break;
         case "input_audio_buffer.speech_stopped":
+          this.speaking = false;
+          this.voiced();
           this.state("Processing speech");
           break;
         case "conversation.item.input_audio_transcription.completed":
@@ -304,7 +371,10 @@ export class LiveRoom {
       if (event.goAway) this.renew = true;
       if (event.error) return this.fail("Gemini voice error.");
       const content = event.serverContent;
-      if (content?.interrupted) this.clearAudio();
+      if (content?.interrupted) {
+        this.cutIn();
+        this.clearAudio();
+      }
       if (event.toolCallCancellation?.ids?.includes(this.tool?.id)) {
         clearTimeout(this.wait);
         this.tool = null;
@@ -317,6 +387,7 @@ export class LiveRoom {
     this.worklet.port.onmessage = (e) => {
       if (this.closed || !this.ready || this.pending || this.muted) return;
       if (ws.bufferedAmount > 128000) return this.fail("Audio connection is too slow.");
+      this.level(new Int16Array(e.data));
       const data = btoa(String.fromCharCode(...new Uint8Array(e.data)));
       this.send({ realtimeInput: { audio: { mimeType: "audio/pcm;rate=16000", data } } });
     };
@@ -340,11 +411,16 @@ export class LiveRoom {
     this.playing.add(source);
     source.onended = () => {
       this.playing.delete(source);
-      if (!this.playing.size) this.state();
+      // Audio arrives in chunks. A short gap between two is not the end, and flickering there makes the room jump.
+      clearTimeout(this.silent);
+      this.silent = setTimeout(() => {
+        if (!this.playing.size) this.state();
+      }, 300);
     };
     this.nextTime = Math.max(context.currentTime, this.nextTime || 0);
     source.start(this.nextTime);
     this.nextTime += source.buffer.duration;
+    this.audible();
     this.state("AI speaking");
   }
 }

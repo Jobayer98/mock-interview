@@ -95,11 +95,11 @@ export function useStudioState() {
     setProfile(null);
     setReady(false);
   }
-  async function task(action: () => Promise<void>) {
+  async function task(action: () => Promise<void>, quiet = false) {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
-    message("Working…");
+    message(quiet ? "" : "Working…");
     try {
       await action();
       message((prev) => (prev === "Working…" ? "" : prev));

@@ -1,7 +1,9 @@
 ﻿"""Run via uv run --no-project --with playwright python tests/check_browser.py."""
 import os
 import subprocess
+import tempfile
 import time
+import wave
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
@@ -140,8 +142,9 @@ def check_native(browser, port, provider):
         wait_for_event("sent.filter(m=>m.toolResponse).length === 2")
     assert answers[-1]["probe"] == example
     assert example in page.inner_text("#question")
+    check_long_answer(page, provider, answers, wait_for_event)
     # The room shows what each side said, and has no Skip button: declining is understood from the words.
-    assert "Your background" in page.inner_text("#position") and not page.locator("#skip").count()
+    assert not page.locator("#skip").count()
     if provider == "gemini":
         # What you say is not echoed on screen. It is kept for the report's full conversation.
         page.evaluate("receive({serverContent:{inputTranscription:{text:'and I also wrote tests'}}})")
@@ -150,7 +153,7 @@ def check_native(browser, port, provider):
     page.click("#captionsToggle")
     assert page.is_visible("#captionsOff") and not page.locator("#question").count()
     page.click("#captionsToggle")
-    assert example in page.inner_text("#question")
+    assert page.inner_text("#question")
     # Controls are icon-only with a tooltip as their name, and there is no switch to text.
     assert page.get_attribute("#stop", "aria-label") == "End interview" and not page.inner_text("#stop").strip()
     assert page.get_attribute("#captionsToggle", "data-tip") == "Turn captions off"
@@ -172,6 +175,50 @@ def check_native(browser, port, provider):
     page.close()
 
 
+def speak(page, provider, text, turn):
+    """The provider believes the turn ended: a transcript and a tool call."""
+    if provider == "openai":
+        page.evaluate("""([text,id])=>{
+            receive({type:"conversation.item.input_audio_transcription.completed",item_id:"item-"+id,transcript:text});
+            receive({type:"response.done",response:{status:"completed",output:[
+                {type:"function_call",name:"next_turn",call_id:id,arguments:'{"move":"advance"}'}]}});}""", [text, turn])
+    else:
+        page.evaluate("""([text,id])=>receive({serverContent:{inputTranscription:{text}},
+            toolCall:{functionCalls:[{id,name:"next_turn",args:{move:"advance"}}]}})""", [text + " ", turn])
+
+
+def check_long_answer(page, provider, answers, wait_for_event):
+    """A long answer with thinking pauses is one answer, and nothing in the room moves when the question changes."""
+    layout = """JSON.stringify([".portrait",".namePill","#captions",".controls"].map(s=>{
+        const e=document.querySelector(s); return [Math.round(e.offsetLeft),Math.round(e.offsetTop),e.offsetWidth,e.offsetHeight];}))"""
+    before, count = page.evaluate(layout), len(answers)
+    asked = page.inner_text("#question")
+    speak(page, provider, "I chose Next.js for the front end and for caching", "long1")
+    page.wait_for_timeout(2600)  # past the normal wait, but the sentence is unfinished
+    assert len(answers) == count and page.inner_text("#question") == asked
+    speak(page, provider, "I used Redis and BullMQ for background jobs.", "long2")
+    page.wait_for_timeout(1200)
+    assert len(answers) == count  # a short pause after a finished sentence is not the end either
+    wait_for_event("document.querySelector('#question').innerText !== " + repr(asked).replace("\\n", "\\n"))
+    assert len(answers) == count + 1 and not answers[-1]["continued"]
+    assert answers[-1]["text"] == "I chose Next.js for the front end and for caching I used Redis and BullMQ for background jobs."
+    assert page.evaluate(layout) == before, (before, page.evaluate(layout))
+    # Still talking when the next question starts: the words go to the last answer and the question is asked again.
+    question = page.evaluate("[...document.querySelectorAll('#question p')].at(-1).innerText")
+    if provider == "openai":
+        page.evaluate("receive({type:'output_audio_buffer.started'})")
+        page.evaluate("receive({type:'input_audio_buffer.speech_started'})")
+        page.evaluate("receive({type:'input_audio_buffer.speech_stopped'})")
+    else:
+        page.evaluate("""receive({serverContent:{modelTurn:{parts:[
+            {inlineData:{data:btoa(String.fromCharCode(0,0).repeat(24000))}}]}}})""")
+        page.evaluate("receive({serverContent:{interrupted:true}})")
+    speak(page, provider, "The queue also sends the emails.", "long3")
+    wait_for_event("document.querySelector('#question').innerText.includes('Thanks for adding that')")
+    assert answers[-1]["continued"] is True and question in page.inner_text("#question")
+    assert page.evaluate(layout) == before
+
+
 def start_server():
     python = Path(".venv/Scripts/python.exe" if os.name == "nt" else ".venv/bin/python")
     return subprocess.Popen([str(python), "tests/test_web.py"], env=dict(os.environ, PYTHONPATH="src"),
@@ -183,8 +230,12 @@ def check():
     try:
         port = int(server.stdout.readline())
         with sync_playwright() as runtime:
-            browser = runtime.chromium.launch(channel="chrome", headless=True,
-                                              args=["--use-fake-device-for-media-stream"])
+            # Chrome's own fake microphone beeps all the time, which counts as someone still talking.
+            silence = Path(tempfile.mkdtemp()) / "silence.wav"
+            with wave.open(str(silence), "wb") as file:
+                file.setnchannels(1), file.setsampwidth(2), file.setframerate(16000), file.writeframes(bytes(64000))
+            browser = runtime.chromium.launch(channel="chrome", headless=True, args=[
+                "--use-fake-device-for-media-stream", f"--use-file-for-fake-audio-capture={silence}"])
             for provider in ("openai", "gemini"):
                 check_native(browser, port, provider)
             for width in (375, 768, 1280):
@@ -275,12 +326,16 @@ def check():
                 page.get_by_text("Send answer", exact=False).click()
                 page.locator("#status", has_text="Connection lost").wait_for()
                 assert page.input_value("#answer") == "A corrected example."
+                places = set()
                 for index in range(12):  # greeting, introduction, background and follow-up, career goals, six questions, closing
                     if index:
                         page.fill("#answer", "A sample response to the question.")
                     page.get_by_text("Send answer", exact=False).click()
                     if index < 11:
                         page.locator("#reply button:enabled").first.wait_for(state="attached")
+                        places.add(page.evaluate("""JSON.stringify(["#captions","#reply"].map(s=>{
+                            const e=document.querySelector(s); return [e.offsetLeft,e.offsetTop,e.offsetWidth,e.offsetHeight];}))"""))
+                assert len(places) == 1, places  # the room keeps still when the question changes
                 page.click("#complete a")
                 page.wait_for_selector("#card article")
                 page.click("#conversation summary")

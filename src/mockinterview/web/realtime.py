@@ -12,7 +12,9 @@ INSTRUCTIONS = """You are a professional AI interviewer in a live voice intervie
 Start only when given an opening prompt. Speak the supplied prompt naturally, then listen.
 This interview is in English only. Speak English, and treat every candidate utterance as
 English. If speech is unclear or sounds like another language, ask once for it to be
-repeated in English. Allow thinking pauses and interruptions.
+repeated in English. Allow thinking pauses and interruptions. Candidates often
+stop mid-answer to think. If the last sentence sounds unfinished, stay silent
+and keep listening instead of calling the tool.
 For each completed candidate utterance, including requests or clarifications, call
 next_turn exactly once. React naturally with a short neutral acknowledgement
 while the transcript arrives. The plan is provisional. The latest tool result
@@ -75,7 +77,7 @@ def negotiate(data):
         raise VoiceError(f"Set {KEYS[provider]} on the web server and restart it.")
     key = os.environ[KEYS[provider]].strip()
     try:
-        silence_ms = int(os.getenv("MOCKINTERVIEW_VOICE_PAUSE_MS", "700"))
+        silence_ms = int(os.getenv("MOCKINTERVIEW_VOICE_PAUSE_MS", "1200"))
         if not 300 <= silence_ms <= 2000:
             raise ValueError
     except ValueError:

@@ -10,7 +10,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-VOICE_VERSION = "voice/0.8"
+VOICE_VERSION = "voice/0.9"
 PERSONA_NAME = "Alex"  # placeholder persona; see IMPLEMENTATION_PLAN.md section 8
 DEFAULT_ROLE_LABEL = "junior software engineer"
 
@@ -75,6 +75,9 @@ CLARIFY = (
     "{question} Give it your best shot, or we can move on."
 )
 UNCLEAR = "Sorry, I didn't quite catch that. Could you say it again, in English?"
+# Live speech only: a fragment is kept and the candidate goes on, instead of it closing the question.
+GO_ON = "I only caught a little of that. Please go on, I'm listening."
+ADDED = "Thanks for adding that. {question}"
 TAKE_YOUR_TIME = "Of course, take your time."
 STILL_HERE = "I'm here, take your time. Go ahead whenever you're ready."
 SUPPORT = (

@@ -128,7 +128,7 @@ class Checkpoint:
                     "session_id": self.path.stem}
         return read_checkpoint(self.path)["response"]
 
-    def answer(self, seq: int, text: str, *, live=False, voice_move="advance", probe=None, anchor=None, read=None) -> dict:
+    def answer(self, seq: int, text: str, *, live=False, voice_move="advance", probe=None, anchor=None, read=None, continued=False) -> dict:
         if type(seq) is not int or not isinstance(text, str) or not text.strip() or len(text) > 12000:
             raise SequenceError("Invalid turn")
         with self.lock:
@@ -151,7 +151,9 @@ class Checkpoint:
             choice = None
             if live and voice_move is not None:
                 choice = voice_plan.VoiceChoice(move, probe or "", anchor or "", read)
-            actions = list(engine.step(text.strip(), voice_move=choice))
+            actions = engine.extend_answer(text.strip()) if live and continued is True else None
+            if actions is None:
+                actions = list(engine.step(text.strip(), voice_move=choice))
             response = self._commit(engine, seq, actions, live=live)
             if live and (not response["finished"] or response.get("report_pending")):
                 self._live_engine = (seq, engine)

@@ -32,6 +32,7 @@ MEMORY_ITEMS = 4
 MAX_EXPLORATION_NON_ANSWERS = 2
 LONG_GREETING_WORDS = 18  # a reply this long to "how are you" has already introduced them
 RECENT_OPENERS = 3
+FRAGMENT_WORDS = 3  # live speech this short is more likely a cut-off start than a whole answer
 WARMUP_MEMORY_WORDS = 40
 CLOSING_RESERVE_S = 60  # kept free for the candidate's questions and the goodbye
 MIN_PHASE_S = 45
@@ -217,6 +218,43 @@ class InterviewEngine:
                 return False
             self._continuations.append(text)
             return True
+
+    def extend_answer(self, reply: str) -> list[Action] | None:
+        """The candidate was still finishing their last answer when the next question began. Add the words there and ask again.
+
+        Returns None when this is not a continuation, so the caller takes it as an ordinary reply.
+        """
+        s = self.state
+        text = redact_answer(reply)
+        last = next((e for e in reversed(s.events) if e["type"] == "candidate"), None)
+        if (s.phase not in ("warmup", "exploration", "question", "closing") or classify_reply(text) != "answer"
+                or last is None or last["reply_kind"] not in ("answer", "continuation")):
+            return None
+        where = last["question_id"]
+        index = next((i for i, rec in enumerate(s.records) if rec["question_id"] == where and rec["answers"]), None)
+        if index is not None:
+            answers = s.records[index]["answers"]
+            answers[-1] = f"{answers[-1]} {text}"
+            if index < s.index:
+                self._regrade(index)
+        elif where == "exploration" and s.exploration["answers"]:
+            s.exploration["answers"][-1] += f" {text}"
+        elif where in ("warmup", "rapport") and s.warmup_record and s.warmup_record["answer"]:
+            s.warmup_record["answer"] += f" {text}"
+        else:
+            return None
+        self._log("candidate", text=text, question_id=where, reply_kind="continuation")
+        located = s.records[-1]["question_id"] if s.phase == "question" else s.phase
+        return [self._say(voice.ADDED.format(question=s.active_question), "clarify", question_id=located), Wait()]
+
+    def _regrade(self, index: int) -> None:
+        """The answer grew after its question closed, so any grade for the shorter version is dropped."""
+        if future := self._futures.pop(index, None):
+            future.cancel()
+        if index in self.state.pending_grades:
+            self.state.pending_grades.remove(index)
+        self.state.records[index].update(evaluation=None, error=None)
+        self._schedule_grade(index)
 
     def settle_grades(self) -> float:
         """Finish every recorded grading job, running any that no thread owns. Returns the seconds spent waiting."""
@@ -486,6 +524,13 @@ class InterviewEngine:
         if kind != "answer":
             yield from self._on_non_answer(kind, q, rec)
             return
+        if voice_move is not None and not rec["answers"]:
+            if len(reply.split()) <= FRAGMENT_WORDS and "fragment" not in rec:
+                rec["fragment"] = reply
+                yield self._say(voice.GO_ON, "clarify", question_id=q["id"])
+                yield Wait()
+                return
+            reply = " ".join(filter(None, [rec.get("fragment"), reply]))
         rec["answers"].append(reply)
         parts: list[str] = []
         with self._answer_lock:

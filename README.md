@@ -58,7 +58,7 @@ Start an interview and grant microphone permission. In live modes, the selected 
 
 Reload the same tab to recover the last committed turn. Unsaved edits can be lost. Keep the tab and its cookies until the session ends. The report offers print to PDF and JSON download. Store exports privately. Stop the server with Ctrl+C.
 
-Live providers wait for 700 ms of silence by default. Set `MOCKINTERVIEW_VOICE_PAUSE_MS=1200` before launching the server if pauses while thinking cause premature submissions. The supported range is 300–2000 ms. This setting controls speech detection only. The voice model selects follow-ups within the engine's limits while Claude prepares optional probes and grades completed questions in the background.
+Live providers wait for 1200 ms of silence by default (`MOCKINTERVIEW_VOICE_PAUSE_MS`, 300–2000 ms). The browser then holds the answer until you have been quiet for about 2.2 seconds, or up to 4.5 seconds when the sentence sounds unfinished, so thinking pauses do not end it. The voice model selects follow-ups within the engine's limits while Claude prepares optional probes and grades completed questions in the background.
 
 ## React frontend development
 
