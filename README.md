@@ -35,9 +35,47 @@ For API mode, set ANTHROPIC_API_KEY and run the default command.
 uv run --locked python -m mockinterview.web
 ```
 
-Open [the local studio](http://127.0.0.1:8765/). Choose at least one topic and allow two minutes plus three per topic. Review the data notice before consenting. PDF, DOCX and TXT are supported up to 5 MB. For speech, enable dictation, finish each recording, correct the transcript and send it. If recognition is unavailable, type instead. This browser path uses browser speech services and explicit submission. The separate LiveKit worker tests continuous voice.
+Open [the local studio](http://127.0.0.1:8765/). Choose at least one topic and allow two minutes plus three per topic. Review the data notice before consenting. PDF, DOCX and TXT are supported up to 5 MB.
+
+### Live speech in the browser
+
+Choose a voice provider on the dashboard. Set its key in the server environment before launch. Claude handles interview planning, text turn decisions and scoring. The browser needs no LiveKit worker.
+
+The interview rotates opening prompts and checks the last three saved sessions for recently asked questions. When several questions fit the same phase and difficulty equally well, your introduction and recent answers help select the topic. Mentioning PostgreSQL can lead to a SQL question. A small question pool can still lead to repeats.
+
+During a live interview the voice model can propose a follow-up tied to something you just said. The server checks the transcript, screens for duplicate questions and enforces the phase budget locally. The interview room counts follow-ups separately, and new reports pair them with your replies.
+
+| Mode | Server environment | Audio path |
+| --- | --- | --- |
+| OpenAI Realtime | `OPENAI_API_KEY`, optional `OPENAI_REALTIME_MODEL` (default `gpt-realtime-2.1`) | WebRTC |
+| Gemini 3.8 Live | `GEMINI_API_KEY` | Gemini Live WebSocket |
+| Read aloud & dictate | No additional key | Browser speech services with manual review |
+| Text only | No additional key | No microphone |
+
+For a private developer checkout with keys in a local, untracked `.env` and a signed-in Claude CLI, run `uv run --env-file .env python -m mockinterview.web --provider cli`. For Anthropic API mode use `--provider api` and set `ANTHROPIC_API_KEY`.
+
+Start an interview and grant microphone permission. In live modes, the selected provider receives audio and prompts directly. Pauses can submit speech automatically. Use headphones and mute before a private conversation. The engine stores transcript text locally and uses it as evidence. Recognition errors can affect scores. After a reload, select **Reconnect** to re-enable the microphone. Switch to text if a connection fails. See [browser voice architecture](docs/browser-voice.md) for limits and verification.
 
 Reload the same tab to recover the last committed turn. Unsaved edits can be lost. Keep the tab and its cookies until the session ends. The report offers print to PDF and JSON download. Store exports privately. Stop the server with Ctrl+C.
+
+Live providers wait for 700 ms of silence by default. Set `MOCKINTERVIEW_VOICE_PAUSE_MS=1200` before launching the server if pauses while thinking cause premature submissions. The supported range is 300–2000 ms. This setting controls speech detection only. The voice model selects follow-ups within the engine's limits while Claude prepares optional probes and grades completed questions in the background.
+
+## React frontend development
+
+The Python server serves the compiled React app directly. Running the app from a checkout or installed wheel does not require Node.js. The HTML file mounts React and supplies provider availability and the CLI notice flag.
+
+Edit the React and TypeScript components in `frontend/src/`. Use Node.js 22 and run these commands from the repository root.
+
+```sh
+npm ci --prefix frontend
+npm run build --prefix frontend
+```
+
+For development, start the Python server on port 8765, run `npm run dev --prefix frontend` in another terminal, and open [Vite](http://127.0.0.1:5173/). Vite provides React Fast Refresh and proxies requests to the local backend. Use the same port throughout an interview because tab storage is scoped to the origin.
+
+Run `npm run typecheck --prefix frontend` for a standalone TypeScript check. The production build checks types and writes `src/mockinterview/web/app.js`. Commit that bundle alongside the source changes. CI checks that they match.
+
+The stylesheet, icons, font and microphone AudioWorklet remain in `src/mockinterview/web/`. The server supplies the API and static files at the same origin.
 
 ## Text practice and local reports
 
