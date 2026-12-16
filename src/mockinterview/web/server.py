@@ -81,6 +81,7 @@ class LocalApp:
                     response = self.live_checkpoint.answer(data["seq"], data["text"], live=True,
                                                            probe=data.get("probe"), anchor=data.get("anchor"),
                                                            read=data.get("read"), continued=data.get("continued"),
+                                                           silent=data.get("silent"),
                                                            voice_move=(data["voice_move"] or "advance")
                                                            if "voice_move" in data else None)
                     if response["finished"] and not response.get("report_pending"):

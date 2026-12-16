@@ -14,8 +14,11 @@ const UNFINISHED_MS = 4500; // longer when the sentence trails off, as in "and t
 const OPEN_MS = 3500; // transcripts put a full stop after a finished sentence, so none suggests more is coming
 const SHORT_MS = 900; // "skip", "no" and similar need no wait
 const MAX_HOLD_MS = 8000; // background noise without new words cannot hold a turn forever
-const CHECK_IN_MS = [15000, 30000]; // silence before each spoken check-in. After the last one the room only shows it is listening
-const PATIENT_MS = 7000; // when the status starts saying there is no rush
+const NUDGE_MS = 5000; // silence before the interviewer says something short
+const MOVE_ON_MS = 5000; // further silence after that, 10 s in all, before the next question
+const THINKING = 3; // someone who asked for a moment gets this many times longer
+const MAX_SILENT = 2; // unanswered questions in a row before the interview waits instead of running on alone
+const PATIENT_MS = 2500; // when the status says it is their turn
 const NO_WORDS_MS = 8000; // the candidate spoke but the provider never ended the turn
 const NO_VOICE_MS = 12000; // the provider was asked to speak and nothing came
 const UNHEARD_MS = 2500; // cut off this early, a question has not been heard
@@ -46,6 +49,8 @@ export class LiveRoom {
     this.loudest = 0;
     this.promptAt = this.endedAt = 0;
     this.checkIns = 0;
+    this.silences = 0;
+    this.thinking = false;
     this.loud = 0;
   }
   voiced() {
@@ -75,8 +80,8 @@ export class LiveRoom {
     this.sounding = false;
     this.endedAt = performance.now();
   }
-  // Runs every second. Silence must never leave the candidate wondering whether the interview is still working.
-  // It only ever speaks or recovers: a question is never skipped because someone was quiet.
+  // Silence must never leave the candidate wondering whether the interview is still working: a short nudge first, then
+  // the next question. Any sound from them holds it, and a microphone that sends nothing is never taken as an answer.
   beat() {
     if (this.closed || !this.ready || this.pending || this.tool || this.muted || this.speaking || this.sounding) return;
     if (this.transcript.trim()) return; // an answer is in progress, and stalled() watches it
@@ -90,15 +95,25 @@ export class LiveRoom {
     }
     const idle = now - Math.max(this.lastHeard, this.endedAt);
     if (idle < PATIENT_MS) return;
-    this.state("Listening · Take your time, there is no rush");
-    const limit = CHECK_IN_MS[this.checkIns];
-    // Someone may have just begun to speak. Constant noise cannot put the check-in off for ever.
-    if (!limit || idle < limit || (now - this.lastVoice < 3000 && idle < limit * 2)) return;
-    if (this.provider === "gemini" && this.loudest < 0.002)
+    const waiting = this.silences >= MAX_SILENT;
+    this.state(waiting ? "Listening · Waiting for you to speak" : "Listening · Go ahead when you are ready");
+    const patience = this.thinking ? THINKING : 1;
+    const limit = (this.checkIns ? MOVE_ON_MS : NUDGE_MS) * patience;
+    if (idle < limit) return;
+    const making = now - this.lastVoice < 3000;
+    const dead = this.provider === "gemini" && this.loudest < 0.002;
+    if (dead)
       this.ui.update({ heard: "No sound is coming from your microphone. Check that the right one is selected." });
-    const line = this.lines?.[this.checkIns];
-    this.checkIns++;
-    if (line) this.prompt(line, null, null, true);
+    if (!this.checkIns) {
+      // Constant background noise cannot put the nudge off for ever.
+      if (making && idle < limit * 2) return;
+      this.checkIns = 1;
+      const line = this.lines?.[waiting ? 1 : 0];
+      if (line) this.prompt(line, null, null, true);
+    } else if (!making && !dead && !waiting && !this.ui.busy()) {
+      this.silences++;
+      this.advance("[no answer]", null, true);
+    }
   }
   state(text) {
     if (this.closed) return;
@@ -152,7 +167,7 @@ export class LiveRoom {
     this.ui.update({ connection: "Live" });
     this.ui.update({ heard: "Speak naturally. You can interrupt the interviewer." });
     this.setMuted(false);
-    this.pulse = setInterval(() => this.beat(), 1000);
+    this.pulse = setInterval(() => this.beat(), 500);
     this.prompt(this.ui.question(), null, this.context);
   }
   setMuted(value) {
@@ -284,8 +299,10 @@ export class LiveRoom {
     this.tool = null;
     this.advance(text, tool);
   }
-  advance(text, tool) {
+  advance(text, tool, silent = false) {
     if (this.pending || this.ui.busy() || this.closed) return;
+    if (!silent) this.silences = 0;
+    this.thinking = !silent && /\b(think|moment|sec|second|minute|hold on|wait)\b/i.test(text) && text.split(/\s+/).length <= 12;
     this.pending = true;
     this.tool = null;
     this.track.enabled = false;
@@ -302,6 +319,7 @@ export class LiveRoom {
           anchor: tool?.args?.anchor,
           read: tool?.args?.read,
           continued: !!this.continued,
+          silent,
         });
         this.transcript = "";
         this.answered = true;

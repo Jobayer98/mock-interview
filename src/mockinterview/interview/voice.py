@@ -10,7 +10,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-VOICE_VERSION = "voice/0.11"
+VOICE_VERSION = "voice/0.12"
 # The interviewer the candidate picked. The name they hear and the voice that says it always come from the same choice.
 # Voices per provider are in web/realtime.py. Change a name here and in frontend/src/shared.tsx (a test compares them).
 INTERVIEWERS = {"female": "Sarah", "male": "Daniel"}
@@ -80,8 +80,8 @@ CLARIFY = (
 )
 UNCLEAR = "Sorry, I didn't quite catch that. Could you say it again, in English?"
 # Live speech only: a fragment is kept and the candidate goes on, instead of it closing the question.
-# Said after a long silence in live voice. Never a new turn, and never a reason to skip the question.
-CHECK_INS = ("Take your time. I'm listening.", "I'm still here. I can repeat the question, or we can move on to the next one.")
+# Live voice, after a few seconds of silence. The second is for when several questions in a row got no answer.
+CHECK_INS = ("I'm listening. Go ahead when you're ready.", "I can't hear you, so I'll wait here. Just start speaking when you're ready.")
 GO_ON = "I only caught a little of that. Please go on, I'm listening."
 ADDED = "Thanks for adding that. {question}"
 TAKE_YOUR_TIME = "Of course, take your time."

@@ -164,6 +164,7 @@ class InterviewEngine:
         self._clock = clock
         self._grade_in_background = grade_in_background
         self._defer_report = False
+        self._silent = False
         self._pool: ThreadPoolExecutor | None = None
         self._futures: dict[int, Future] = {}
         self._answer_lock = Lock()
@@ -208,6 +209,14 @@ class InterviewEngine:
         if self.state.phase in ("question", "exploration"):
             return handlers[self.state.phase](cleaned, voice_move)
         return handlers[self.state.phase](cleaned)
+
+    def no_answer(self) -> list[Action]:
+        """Nobody spoke, so go on as if the question was declined. Recorded as silence: the candidate never said "skip"."""
+        self._silent = True
+        try:
+            return list(self.step("", voice_move="advance"))
+        finally:
+            self._silent = False
 
     def continue_answer(self, reply: str) -> bool:
         """Queue speech only during an active answer. The step worker alone writes session state."""
@@ -280,6 +289,9 @@ class InterviewEngine:
         return self._say(self.state.phrasing.acknowledgement(), "ack", question_id=question_id)
 
     def _classify_and_log(self, reply: str, question_id: str) -> str:
+        if self._silent:
+            self._log("candidate", text="[no answer]", question_id=question_id, reply_kind="silence")
+            return "skip"
         kind = classify_reply(reply)
         self._log("candidate", text="[not stored]" if kind == "crisis" else reply, question_id=question_id, reply_kind=kind)
         return kind

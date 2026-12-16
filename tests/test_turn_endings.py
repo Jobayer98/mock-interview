@@ -106,6 +106,36 @@ def test_check_ins_are_supplied_by_the_server_and_stay_in_character():
     assert not [line for line in voice.CHECK_INS if "?" in line or "practice" in line or "AI" in line]
 
 
+def test_silence_moves_on_and_is_recorded_as_silence_not_as_something_they_said():
+    engine = opened()
+    engine.no_answer()
+    rec = engine.state.records[0]
+    assert engine.state.index == 1 and rec["skipped"] and rec["answers"] == []
+    heard = [e for e in engine.state.events if e["type"] == "candidate"][-1]
+    assert heard["text"] == "[no answer]" and heard["reply_kind"] == "silence"
+    assert engine.extend_answer(REST) is None  # there is no earlier answer to add to
+    say(engine, "I would look at the logs and then at the cache.")
+    assert engine.state.phase == "closing" and engine.state.records[1]["answers"]
+
+
+def test_silence_on_a_follow_up_keeps_the_answer_already_given():
+    engine = opened()
+    say(engine, "I would test it with a small example first.", VoiceChoice("example"))
+    assert engine.state.records[0]["followups"]
+    engine.no_answer()
+    assert engine.state.index == 1 and engine.state.records[0]["answers"] and not engine.state.records[0]["skipped"]
+
+
+def test_silence_works_at_every_stage_and_ends_politely():
+    engine = opened("technical", explore=True)
+    for _ in range(8):
+        if engine.state.phase == "finished":
+            break
+        engine.no_answer()
+    assert engine.state.phase == "finished" and engine.state.ended_reason is None
+    assert engine.state.events[-1]["kind"] == "outro"
+
+
 def test_contact_details_in_a_continuation_are_removed():
     engine = opened()
     say(engine, LONG)

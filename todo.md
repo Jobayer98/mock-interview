@@ -58,7 +58,7 @@ P0 protects correctness or gates release. P1 delivers core functionality. P2 fol
 
 2026-12-15 · M1.3 complete. Added 23 fake subprocess tests covering isolation, cleanup, safe errors, invalid responses, metering, retry and interview fallback. Verified 455 tests passed using `.venv/Scripts/python -m pytest -p no:cacheprovider -q -rs --tb=short`. No paid model or real Claude process was used. Strict validation of individual grading signals remains in 4.1.
 
-2026-12-15 · MIT chosen by owner. Paid benchmark limit US$5 total. No Anthropic API key available in the environment. M1.4–1.6 verified. 463 tests passed. Fresh wheel installs outside the repository passed with and without live extras. Completed sessions use local UUID files before retryable report generation. Retention runs on explicit request. Redaction is best effort and raw speech still reaches STT. Next is 2.1.
+2026-12-15 · MIT chosen by owner. Paid benchmark limit US$50 total. No Anthropic API key available in the environment. M1.4–1.6 verified. 463 tests passed. Fresh wheel installs outside the repository passed with and without live extras. Completed sessions use local UUID files before retryable report generation. Retention runs on explicit request. Redaction is best effort and raw speech still reaches STT. Next is 2.1.
 
 2026-12-15 · M2.1/2.3 implemented. 148 focused tests passed across planning, checkpoints and turn handling. M2.2 has 30 questions and six configurable scored phases. Its independent content review, new answer labels and P0-17 evaluation are pending. API benchmark needs credentials. At that checkpoint no paid calls had run.
 

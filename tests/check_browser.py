@@ -1,5 +1,6 @@
 ﻿"""Run via uv run --no-project --with playwright python tests/check_browser.py."""
 import base64
+import json
 import os
 import subprocess
 import tempfile
@@ -241,21 +242,28 @@ def check_subtitles(page, provider, wait_for_event):
 
 
 def check_silence(page, provider, answers, wait_for_event):
-    """A quiet candidate is reassured, first on screen and then aloud, and never loses the question."""
+    """Five quiet seconds bring a short nudge, ten the next question. A dead microphone is reported, never skipped past."""
     count, asked = len(answers), page.inner_text("#question")
-    page.locator("#sound.on", has_text="Take your time").wait_for(timeout=12000)
-    line = "Take your time. I'm listening."
-    deadline = time.monotonic() + 16
+    page.locator("#sound.on", has_text="Go ahead when you are ready").wait_for(timeout=5000)
+    line = "I'm listening. Go ahead when you're ready."
+    deadline = time.monotonic() + 7
     while not page.evaluate("line => sent.some(m => JSON.stringify(m).includes(line))", line):
-        assert time.monotonic() < deadline, "no spoken check-in"
-        page.wait_for_timeout(200)
+        assert time.monotonic() < deadline, "no spoken nudge"
+        page.wait_for_timeout(100)
+    assert len(answers) == count and page.inner_text("#question") == asked
     if provider == "openai":
         page.evaluate("receive({type:'output_audio_buffer.started'}); receive({type:'output_audio_buffer.stopped'})")
+        page.wait_for_timeout(3500)
+        assert len(answers) == count
+        wait_for_event("document.querySelector('#question').textContent !== " + json.dumps(page.locator("#question").text_content()))
+        assert len(answers) == count + 1 and answers[-1]["silent"] is True
+        page.evaluate("receive({type:'output_audio_buffer.started'}); receive({type:'output_audio_buffer.stopped'})")
     else:
-        assert "No sound is coming from your microphone" in page.inner_text("#heard")  # the test microphone is silent
         page.evaluate("""receive({serverContent:{modelTurn:{parts:[
             {inlineData:{data:btoa(String.fromCharCode(1,0).repeat(4800))}}]}}})""")
-    assert len(answers) == count and page.inner_text("#question") == asked
+        page.wait_for_timeout(7500)  # the test microphone sends pure silence
+        assert "No sound is coming from your microphone" in page.inner_text("#heard")
+        assert len(answers) == count and page.inner_text("#question") == asked
 
 
 def check_long_answer(page, provider, answers, wait_for_event):
