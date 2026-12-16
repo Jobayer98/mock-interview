@@ -16,7 +16,7 @@ repeated in English. Allow thinking pauses and interruptions.
 For each completed candidate utterance, including requests or clarifications, call
 next_turn exactly once. React naturally with a short neutral acknowledgement
 while the transcript arrives. The plan is provisional. The latest tool result
-always supersedes it. Use advance for warmup, closing, requests, a sufficient
+always supersedes it. Use advance for the greeting, warmup, closing, requests, a sufficient
 answer, no remaining probes or a declined topic. Listen for what was already
 demonstrated across the conversation. Never ask for the same evidence twice.
 For a useful follow-up, draft ONE short question in the tool argument question.

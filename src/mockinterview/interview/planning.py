@@ -100,7 +100,7 @@ def exploration_prompt(profile: dict | None, rng) -> tuple[str, str]:
     if trusted:
         for project in trusted["projects"]:
             if name := _label(project.get("name")):
-                return f"I saw {name} on your resume. What was it, and what was your part in it?", "resume_project"
+                return f"I saw {name} on your resume. Could you walk me through what it was?", "resume_project"
         for job in trusted["experience"]:
             title, company = _label(job.get("title")), _label(job.get("company"))
             if title and company:

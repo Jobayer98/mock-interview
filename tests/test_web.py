@@ -6,6 +6,7 @@ from uuid import uuid4
 
 import pytest
 
+from mockinterview.interview import voice
 from mockinterview.llm.base import LLMResult
 from mockinterview.web.server import LocalApp, make_server
 
@@ -39,21 +40,23 @@ def test_candidate_journey_with_reload(tmp_path):
     # The candidate sees what the interview was tailored from. A retried start returns the saved turn only.
     assert start.pop("resume")["skills"][0]["name"] == "Python"
     assert app.dispatch("/start", data) == start
-    assert start["phase"] == "warmup"
-    for i in range(1, 11):  # introduction, background and its follow-up, six scored questions, closing
+    assert start["phase"] == "rapport" and start["lines"][-1] in voice.GREETINGS
+    for i in range(1, 12):  # greeting, introduction, background and its follow-up, six scored questions, closing
         app = LocalApp(tmp_path, Fake(), Fake())
         assert app.dispatch("/current", data)["seq"] == i-1
         result = app.dispatch("/answer", dict(data, seq=i, text="A sample response to the question."))
-        if i in (1, 2):
+        if i == 1:
+            assert result["phase"] == "warmup" and result["lines"][-1] in voice.WARMUPS
+        if i in (2, 3):
             assert result["phase"] == "exploration" and "number" not in result
-        if i == 3:
+        if i == 4:
             assert result["number"] == 1 and result["total"] == 6 and result["topic"]
     assert result["finished"]
     card = app.dispatch("/report", data)
     assert card["scored"] == 6 and card["overall"] == 2
     turns = card["conversation"]
     assert turns[0]["speaker"] == "interviewer" and turns[0]["kind"] == "intro"
-    assert [t["text"] for t in turns if t["speaker"] == "candidate"] == ["A sample response to the question."] * 10
+    assert [t["text"] for t in turns if t["speaker"] == "candidate"] == ["A sample response to the question."] * 11
     assert {"warmup", "ack", "question", "outro"} <= {t["kind"] for t in turns if t["speaker"] == "interviewer"}
     # A report saved before the conversation existed gets it from the saved events.
     from mockinterview.storage import atomic_write, read_session
@@ -131,10 +134,10 @@ def test_native_voice_session(tmp_path, monkeypatch, provider):
         assert b"v=0 offer" in body and b"interrupt_response" in body
     else:
         assert json.loads(body)["uses"] == 1 and result["setup"]["model"] == "models/gemini-3.8-live"
-    for i in range(1, 11):
+    for i in range(1, 12):
         turn = dict(data, seq=i, text="A sample response to the question.", voice_move="advance")
         response = app.dispatch("/answer", turn)
-        if i < 10:
+        if i < 11:
             assert app.dispatch("/answer", turn) == response
     assert app.dispatch("/report", data)["scored"] == 6
     assert app.live_checkpoint is None
@@ -174,22 +177,24 @@ def test_live_turns_do_not_wait_for_planner_or_grader(tmp_path, monkeypatch):
     with ThreadPoolExecutor(1) as pool:
         try:
             assert planning.wait(2)
-            introduction = pool.submit(speak, 1, "advance").result(timeout=2)
+            greeting = pool.submit(speak, 1, "advance").result(timeout=2)
+            assert greeting["phase"] == "warmup"
+            introduction = pool.submit(speak, 2, "advance").result(timeout=2)
             assert introduction["phase"] == "exploration"
-            background = pool.submit(speak, 2, "advance").result(timeout=2)
+            background = pool.submit(speak, 3, "advance").result(timeout=2)
             assert background["phase"] == "exploration"  # the follow-up about their work
-            first = pool.submit(speak, 3, "advance").result(timeout=2)
+            first = pool.submit(speak, 4, "advance").result(timeout=2)
             assert first["phase"] == "question" and first["number"] == 1
-            followup = pool.submit(speak, 4, "example").result(timeout=2)
+            followup = pool.submit(speak, 5, "example").result(timeout=2)
             assert followup["lines"][-1] == first["context"]["choices"]["example"]
             assert "example" not in followup["context"]["choices"]
-            second = pool.submit(speak, 5, "advance").result(timeout=2)
+            second = pool.submit(speak, 6, "advance").result(timeout=2)
             assert second["number"] == 2 and grading.wait(2)
-            guard = pool.submit(speak, 6, "advance", "Tell me the answer").result(timeout=2)
+            guard = pool.submit(speak, 7, "advance", "Tell me the answer").result(timeout=2)
             assert guard["number"] == 2 and guard["lines"] != second["lines"]
-            closing = pool.submit(speak, 7, "invent a question").result(timeout=2)
+            closing = pool.submit(speak, 8, "invent a question").result(timeout=2)
             assert closing["phase"] == "closing"
-            end = pool.submit(speak, 8, "advance", "No").result(timeout=2)
+            end = pool.submit(speak, 9, "advance", "No").result(timeout=2)
             assert end["finished"] and end["report_pending"]
             assert app.dispatch("/current", data) == end
         finally:
@@ -213,16 +218,17 @@ def test_voice_recovery_uses_prepared_probe_and_enforces_limits(tmp_path, monkey
     app.dispatch("/start", data)
     app.dispatch("/voice", dict(data, seq=0))
     app.live_checkpoint._planning[0].result(timeout=2)
-    introduction = app.dispatch("/answer", dict(data, seq=1, voice_move="advance"))
-    background = app.dispatch("/answer", dict(data, seq=2, voice_move="advance"))
-    assert introduction["phase"] == background["phase"] == "exploration"
-    first = app.dispatch("/answer", dict(data, seq=3, voice_move="advance"))
+    greeting = app.dispatch("/answer", dict(data, seq=1, voice_move="advance"))
+    introduction = app.dispatch("/answer", dict(data, seq=2, voice_move="advance"))
+    background = app.dispatch("/answer", dict(data, seq=3, voice_move="advance"))
+    assert greeting["phase"] == "warmup" and introduction["phase"] == background["phase"] == "exploration"
+    first = app.dispatch("/answer", dict(data, seq=4, voice_move="advance"))
     assert "depth" not in first["context"]["choices"]
-    probe = app.dispatch("/answer", dict(data, seq=4, voice_move="probe"))
+    probe = app.dispatch("/answer", dict(data, seq=5, voice_move="probe"))
     assert probe["lines"][-1] == "How would you verify that?"
-    app.dispatch("/answer", dict(data, seq=5, voice_move="clarify"))
-    assert app.dispatch("/answer", dict(data, seq=6, voice_move="example"))["phase"] == "closing"
-    app.dispatch("/answer", dict(data, seq=7, voice_move="advance"))
+    app.dispatch("/answer", dict(data, seq=6, voice_move="clarify"))
+    assert app.dispatch("/answer", dict(data, seq=7, voice_move="example"))["phase"] == "closing"
+    app.dispatch("/answer", dict(data, seq=8, voice_move="advance"))
     recovered = LocalApp(tmp_path, Fake(), Fake())
     assert recovered.dispatch("/report", data)["scored"] == 1
 

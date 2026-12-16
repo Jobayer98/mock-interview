@@ -14,14 +14,19 @@ PERSONA_NAME = "Alex"  # placeholder persona; see IMPLEMENTATION_PLAN.md section
 DEFAULT_ROLE_LABEL = "junior software engineer"
 
 OPENING = "Hi, thanks for joining today. I'm {name}, and I'll be interviewing you for the {role} role."
-WARMUP = "How are you doing today? To start us off, could you briefly introduce yourself?"
-# The opening beat of a human interview: a greeting and an introduction, nothing technical.
+WARMUP = "To start, could you tell me a little about yourself?"
+# A human interview opens one step at a time: a greeting, then the introduction, then their work. One ask per turn.
+GREETINGS = ("How are you doing today?", "How's your day going so far?")
+RAPPORT_GOOD = ("Glad to hear it.", "Good to hear.")
+RAPPORT_NEUTRAL = ("Thanks for letting me know.", "Thanks for sharing that.")
+_POSITIVE = re.compile(r"\b(good|great|fine|well|okay|ok|alright|nice|excellent|fantastic|wonderful|not bad)\b", re.IGNORECASE)
+_NEGATED = re.compile(r"\bnot (?:so |that |very |too |really |feeling )?(?:good|great|well|fine|okay|ok)\b", re.IGNORECASE)
 WARMUPS = (
     WARMUP,
-    "How's your day going so far? Could you tell me a little about yourself?",
-    "I hope your day is going well. To begin, could you briefly introduce yourself?",
-    "Before we dive in, how are you doing today? Tell me a bit about yourself and what brought you to software engineering.",
-    "Thanks again for making the time. Could you start by telling me a little about yourself?",
+    "Let's start with you. Could you briefly introduce yourself?",
+    "To begin, could you give me a short introduction to yourself?",
+    "I'd love to start by hearing about you. Could you introduce yourself?",
+    "Could you start by telling me a little about yourself?",
 )
 # After the introduction and before any scored question: talk about their own work, as a person would.
 EXPLORE_LEADS = ("I'd like to hear a bit more about your background.", "Let's talk a little about what you've worked on.")
@@ -32,8 +37,8 @@ EXPLORE_FOLLOWUPS = (
     "What would you do differently if you did it again?",
 )
 GENERIC_EXPLORATIONS = (
-    "Tell me about a project or piece of coursework you're proud of. What was your part in it?",
-    "What's something you've built or worked on recently that you enjoyed? What did you do yourself?",
+    "Tell me about a project or piece of coursework you're proud of.",
+    "What's something you've built or worked on recently that you enjoyed?",
 )
 CANDIDATE_QUESTIONS = "That's all my questions. Before we wrap up, do you have any questions for me?"
 GOODBYE = "Thanks for your time today. We'll be in touch soon."
@@ -124,6 +129,14 @@ class Phrasing:
 
     def no_problem(self) -> str:
         return self._rng().choice(NO_PROBLEM)
+
+    def greeting(self) -> str:
+        return self._rng().choice(GREETINGS)
+
+    def rapport_reply(self, text: str) -> str:
+        """Neutral and warm, from what they wrote. Never a judgement of how they are doing in the interview (I17)."""
+        good = _POSITIVE.search(text) and not _NEGATED.search(text)
+        return self._rng().choice(RAPPORT_GOOD if good else RAPPORT_NEUTRAL)
 
     def exploration_followup(self) -> str:
         return self._rng().choice(EXPLORE_FOLLOWUPS)

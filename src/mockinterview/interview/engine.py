@@ -30,6 +30,7 @@ from .policy import (MAX_DEPTH_FOLLOWUPS, MAX_FOLLOWUPS, MAX_META_REPLIES, MAX_N
 STATE_SCHEMA_VERSION = 1
 MEMORY_ITEMS = 4
 MAX_EXPLORATION_NON_ANSWERS = 2
+LONG_GREETING_WORDS = 18  # a reply this long to "how are you" has already introduced them
 RECENT_OPENERS = 3
 WARMUP_MEMORY_WORDS = 40
 GRADER_THREADS = 2
@@ -191,8 +192,8 @@ class InterviewEngine:
     def step(self, reply: str | None, *, voice_move: voice_plan.VoiceChoice | str | None = None) -> Iterator[Action]:
         """Process the candidate's reply. None means they have gone. Contact details are removed here, before anything is stored (I4)."""
         self._defer_report = voice_move is not None
-        handlers = {"warmup": self._on_warmup, "exploration": self._on_exploration, "question": self._on_question,
-                    "closing": self._on_closing}
+        handlers = {"rapport": self._on_rapport, "warmup": self._on_warmup, "exploration": self._on_exploration,
+                    "question": self._on_question, "closing": self._on_closing}
         if self.state.phase not in handlers:
             raise EngineStateError(f"cannot take a reply in phase {self.state.phase!r}")
         cleaned = None if reply is None else redact_answer(reply)
@@ -254,7 +255,12 @@ class InterviewEngine:
         if s.calibrate:
             s.calibration = calibration.begin(first.get("requested_difficulty"))
         yield self._say(voice.opening(first.get("role_label", voice.DEFAULT_ROLE_LABEL)), "intro")
-        if s.warmup:
+        if s.warmup and s.explore:
+            # Human opening: say hello and ask one thing. The introduction is the next turn.
+            s.phase, s.active_question = "rapport", s.phrasing.greeting()
+            yield self._say(s.active_question, "warmup", question_id="rapport")
+            yield Wait()
+        elif s.warmup:
             s.phase = "warmup"
             s.active_question = first.get("warmup_prompt", voice.WARMUP)
             yield self._say(s.active_question, "warmup", question_id="warmup")
@@ -262,14 +268,45 @@ class InterviewEngine:
         else:
             yield from self._next_question()
 
-    def _on_warmup(self, reply: str | None) -> Iterator[Action]:
+    def _on_rapport(self, reply: str | None) -> Iterator[Action]:
+        """The greeting. Answered from code, so it costs nothing and the next question follows at once."""
+        s = self.state
+        if reply is None:
+            s.ended_reason, s.ended_early = "disconnect", True
+            yield from self._finish()
+            return
+        kind = self._classify_and_log(reply, "rapport")
+        if kind in ("crisis", "stop"):
+            s.ended_early = True
+            yield self._end_for(kind, "rapport")
+            yield from self._finish()
+            return
+        prompt = s.questions[0].get("warmup_prompt", voice.WARMUP) if s.questions else voice.WARMUP
+        if kind == "answer" and len(reply.split()) >= LONG_GREETING_WORDS:
+            # They already introduced themselves, so do not ask again.
+            s.phase, s.active_question, s.non_answers = "warmup", prompt, 0
+            yield from self._on_warmup(reply, kind)
+            return
+        if kind in ("repeat", "clarify", "thinking", "filler", "meta", "distress", "unclear", "identity"):
+            s.non_answers += 1
+            if s.non_answers <= MAX_EXPLORATION_NON_ANSWERS:
+                line, say_kind = NON_ANSWER_LINES[kind]
+                yield self._say(line.format(question=s.active_question), say_kind, question_id="rapport")
+                yield Wait()
+                return
+        yield self._say(s.phrasing.rapport_reply(reply) if kind == "answer" else s.phrasing.no_problem(), "ack", question_id="rapport")
+        s.phase, s.active_question, s.non_answers = "warmup", prompt, 0
+        yield self._say(prompt, "warmup", question_id="warmup")
+        yield Wait()
+
+    def _on_warmup(self, reply: str | None, kind: str | None = None) -> Iterator[Action]:
         """Ungraded opener: never sent to the grader, and it costs no LLM call."""
         s = self.state
         if reply is None:
             s.ended_reason, s.ended_early = "disconnect", True
             yield from self._finish()
             return
-        kind = self._classify_and_log(reply, "warmup")
+        kind = kind or self._classify_and_log(reply, "warmup")
         if kind in ("crisis", "stop"):
             s.ended_early = True
             yield self._end_for(kind, "warmup")

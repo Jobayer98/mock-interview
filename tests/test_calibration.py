@@ -39,7 +39,9 @@ def interview(llm, *, phases=PHASES, difficulty="standard", explore=False, calib
     engine = InterviewEngine.new(llm, plan, turn_llm=llm, explore=explore, calibrate=calibrate, grade_in_background=False,
                                  phrasing_seed=1)
     list(engine.start())
-    if not explore:
+    if explore:
+        list(engine.step("I'm doing well, thank you."))  # the greeting. The introduction is the next turn
+    else:
         list(engine.step("I'm a final year student who likes building web apps."))  # the introduction
     return engine
 
@@ -367,3 +369,59 @@ def test_unclear_speech_in_the_introduction_and_background_is_asked_again():
 def test_provider_is_told_the_interview_is_english_only():
     from mockinterview.web import realtime
     assert "Match the candidate's language" not in realtime.INSTRUCTIONS and "English only" in realtime.INSTRUCTIONS
+
+
+# --- one thing at a time ---
+
+def spoken(actions):
+    return [a for a in actions if isinstance(a, Say)]
+
+
+def test_the_opening_takes_one_step_at_a_time_and_never_asks_two_things():
+    plan = build_plan(Preferences(), seed=4)
+    engine = InterviewEngine.new(Scripted(), plan, turn_llm=Scripted(), explore=True, calibrate=True, grade_in_background=False, phrasing_seed=1)
+    opening = spoken(engine.start())
+    assert [a.kind for a in opening] == ["intro", "warmup"] and opening[1].text in voice.GREETINGS
+    assert engine.state.phase == "rapport" and not any(a.text.count("?") for a in opening[:1])
+    answered = spoken(engine.step("I'm doing well, thanks."))
+    assert [a.kind for a in answered] == ["ack", "warmup"] and answered[0].text in voice.RAPPORT_GOOD
+    assert answered[1].text in voice.WARMUPS and engine.state.phase == "warmup"
+    background = spoken(engine.step("I'm a student who likes building web apps."))
+    assert engine.state.phase == "exploration" and background[-1].kind == "warmup"
+    everything = [a.text for a in opening + answered + background]
+    assert all(line.count("?") <= 1 for line in everything), everything
+
+
+def test_every_opening_line_and_the_resume_question_ask_a_single_thing():
+    for line in (*voice.WARMUPS, *voice.GREETINGS, *voice.GENERIC_EXPLORATIONS, *voice.EXPLORE_FOLLOWUPS):
+        assert line.count("?") <= 1 and " and what " not in line.lower() and ", and " not in line
+    text, _ = exploration_prompt(profile(projects=[{"name": "Booking Portal", "bullets": []}]), random.Random(2))
+    assert text.count("?") == 1 and "what was it" not in text.lower()
+
+
+@pytest.mark.parametrize("reply,good", [("I'm doing great, thanks!", True), ("Pretty good, and you?", True),
+                                        ("Not great today, honestly.", False), ("It has been a long day.", False)])
+def test_the_greeting_gets_a_neutral_warm_reply_from_what_they_wrote(reply, good):
+    phrasing = voice.Phrasing(seed=3)
+    for _ in range(6):
+        line = phrasing.rapport_reply(reply)
+        assert (line in voice.RAPPORT_GOOD) == good and (line in voice.RAPPORT_NEUTRAL) != good
+
+
+def test_someone_who_introduces_themselves_when_greeted_is_not_asked_again():
+    plan = build_plan(Preferences(), seed=4)
+    engine = InterviewEngine.new(Scripted(), plan, turn_llm=Scripted(), explore=True, grade_in_background=False, phrasing_seed=1)
+    list(engine.start())
+    actions = spoken(engine.step("I'm good, thanks. I'm Sam, a final year computer science student and I mostly build web apps in Python."))
+    assert engine.state.phase == "exploration" and engine.state.warmup_record["answer"]
+    assert not any(a.text in voice.WARMUPS for a in actions)
+    assert [e["question_id"] for e in engine.state.events if e["type"] == "candidate"] == ["rapport"]  # logged once
+
+
+def test_a_request_to_repeat_the_greeting_is_answered_and_the_greeting_stays_open():
+    plan = build_plan(Preferences(), seed=4)
+    engine = InterviewEngine.new(Scripted(), plan, turn_llm=Scripted(), explore=True, grade_in_background=False, phrasing_seed=1)
+    list(engine.start())
+    actions = spoken(engine.step("Sorry, can you repeat that?"))
+    assert engine.state.phase == "rapport" and engine.state.active_question in actions[-1].text
+    assert spoken(engine.step("stop"))[-1].kind == "outro" and engine.state.phase == "finished"
