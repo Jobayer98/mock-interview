@@ -106,12 +106,13 @@ class LocalApp:
         profile = None
         if data.get("resume"):
             profile, text = self._analyze(grade, data["resume"])
-        previous, openers = recent_practice(self.folder)
-        questions = build_plan(prefs, profile, previous=previous,
+        previous, openers, background = recent_practice(self.folder)
+        questions = build_plan(prefs, profile, previous=previous, background=background,
                                openers=tuple(dict.fromkeys((*self.openers, *openers)))[:3])
         if profile:
             questions, _ = personalize_plan(grade.for_purpose("resume"), questions, profile, text)
-        response = Checkpoint(self.folder, sid, grade, self.turns).start(questions, prefs.minutes, explore=True, calibrate=True)
+        response = Checkpoint(self.folder, sid, grade, self.turns).start(questions, prefs.minutes, explore=True, calibrate=True,
+                                                                              job_description=prefs.job_description)
         self.openers.appendleft(questions[0]["warmup_prompt"])
         # Shown to the candidate so they can see what the interview was tailored from. Not saved in the checkpoint.
         return {**response, "resume": self._summary(profile)} if profile else response

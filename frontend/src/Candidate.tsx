@@ -382,7 +382,10 @@ export function Prepare() {
         <ol>
           <li>Introduce yourself briefly. This warm-up is unscored.</li>
           <li id="instructions">{instructions}</li>
-          <li>Ask your own questions in the closing round.</li>
+          <li>
+            Ask your own questions at the end. Answers come only from the job description you add, and the sentence
+            used is read out.
+          </li>
         </ol>
         <p className="note">
           <Notice />

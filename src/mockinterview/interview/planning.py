@@ -6,9 +6,10 @@ import re
 from dataclasses import dataclass
 
 from mockinterview.resume.profile import probe_targets
-from .voice import GENERIC_EXPLORATIONS, WARMUPS
+from .voice import GENERIC_EXPLORATIONS, GOALS, WARMUPS
 
-PHASES = ("technical", "problem_solving", "practical", "communication", "behavioral", "adaptability")
+# Interview order: core competencies, then a practical scenario, then how they work.
+PHASES = ("technical", "problem_solving", "communication", "practical", "behavioral", "adaptability")
 DIFFICULTIES = ("foundation", "standard", "stretch")
 
 
@@ -57,8 +58,8 @@ def candidate_context(prefs: Preferences, profile: dict | None, bank: list[dict]
 
 
 # Each selected phase gets one scored question plus bounded probes.
-WEIGHTS = dict(zip(PHASES, (25, 20, 20, 10, 15, 10)))
-PLAN_VERSION = "phases/2"
+WEIGHTS = {"technical": 25, "problem_solving": 20, "communication": 10, "practical": 20, "behavioral": 15, "adaptability": 10}
+PLAN_VERSION = "phases/3"
 _TOPIC_PHASE = {"problem_solving": "problem_solving", "testing": "practical", "teamwork": "behavioral",
                 "accountability": "behavioral", "learning": "adaptability"}
 
@@ -94,22 +95,37 @@ def _label(value) -> str | None:
     return text
 
 
-def exploration_prompt(profile: dict | None, rng) -> tuple[str, str]:
-    """The ungraded question about their own work that follows the introduction. Grounded in the resume or generic."""
+def _least_recent(options: list, avoid: tuple[str, ...], text=lambda option: option):
+    """The first option not asked before, else the one asked longest ago. `avoid` is newest first."""
+    return next((o for o in options if text(o) not in avoid), None) or max(options, key=lambda o: avoid.index(text(o)))
+
+
+def exploration_prompt(profile: dict | None, rng, avoid: tuple[str, ...] = ()) -> tuple[str, str]:
+    """The ungraded question about their own work that follows the introduction. Grounded in the resume or generic.
+
+    `avoid` holds background questions from earlier sessions, so a returning candidate is asked about something else.
+    """
+    options = []
     trusted = profile if profile and not profile["injection_attempt"] else None
     if trusted:
         for project in trusted["projects"]:
             if name := _label(project.get("name")):
-                return f"I saw {name} on your resume. Could you walk me through what it was?", "resume_project"
+                options.append((f"I saw {name} on your resume. Could you walk me through what it was?", "resume_project"))
         for job in trusted["experience"]:
             title, company = _label(job.get("title")), _label(job.get("company"))
             if title and company:
-                return f"I noticed your role as {title} at {company}. What did that involve day to day?", "resume_experience"
-    return rng.choice(GENERIC_EXPLORATIONS), "generic"
+                options.append((f"I noticed your role as {title} at {company}. What did that involve day to day?", "resume_experience"))
+        for course in trusted["education"]:
+            degree, institution = _label(course.get("degree")), _label(course.get("institution"))
+            if degree and institution:
+                options.append((f"I saw you studied {degree} at {institution}. Which part of it did you enjoy most?", "resume_education"))
+    options += [(line, "generic") for line in rng.sample(GENERIC_EXPLORATIONS, len(GENERIC_EXPLORATIONS))]
+    return _least_recent(options, avoid, text=lambda option: option[0])
 
 
 def build_plan(prefs: Preferences, profile: dict | None = None, *, seed: int | None = None,
-               previous: tuple[str, ...] = (), openers: tuple[str, ...] = ()) -> list[dict]:
+               previous: tuple[str, ...] = (), openers: tuple[str, ...] = (), background: tuple[str, ...] = ()) -> list[dict]:
+    """`previous`, `openers` and `background` are what earlier sessions asked, newest first. They are only used to avoid repeats."""
     import random
 
     bank = phase_bank()
@@ -118,7 +134,7 @@ def build_plan(prefs: Preferences, profile: dict | None = None, *, seed: int | N
     rng.shuffle(bank)
     weights = sum(WEIGHTS[p] for p in prefs.phases)
     selected = []
-    for phase in prefs.phases:
+    for phase in sorted(prefs.phases, key=PHASES.index):
         pool = [q for q in bank if q["phase"] == phase and not (not selected and q.get("avoid_as_opener"))]
         if not pool:
             raise ValueError("Missing questions for the selected phase")
@@ -137,10 +153,13 @@ def build_plan(prefs: Preferences, profile: dict | None = None, *, seed: int | N
         alternatives = [dict(q, **settings) for q in pool if q != item and priority(q) == priority(item)
                         and q["difficulty"] == item["difficulty"]]
         # The rest of the phase ladder lets the engine pick the level the candidate is working at. Questions asked in
-        # earlier sessions are left out unless the chosen one was also asked. goal_fit keeps their goals and resume first.
+        # earlier sessions are left out. Once the whole phase has been asked, only the latest one stays out, so two
+        # sessions in a row never share a question. goal_fit keeps their goals and resume first.
+        latest = min((q["id"] for q in pool if q["id"] in previous), key=previous.index, default=None)
         ladder = [dict(q, **settings, goal_fit=priority(q)[2]) for q in pool if q != item
-                  and (item["id"] in previous or q["id"] not in previous)]
+                  and (q["id"] not in previous or (item["id"] in previous and q["id"] != latest))]
         selected.append(dict(item, **settings, alternatives=alternatives, ladder=ladder, goal_fit=priority(item)[2]))
     selected[0]["warmup_prompt"] = rng.choice([line for line in WARMUPS if line not in openers] or WARMUPS)
-    selected[0]["exploration_prompt"], selected[0]["exploration_source"] = exploration_prompt(profile, rng)
+    selected[0]["exploration_prompt"], selected[0]["exploration_source"] = exploration_prompt(profile, rng, background)
+    selected[0]["goals_prompt"] = _least_recent(rng.sample(GOALS, len(GOALS)), background)
     return selected

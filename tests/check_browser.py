@@ -275,11 +275,11 @@ def check():
                 page.get_by_text("Send answer", exact=False).click()
                 page.locator("#status", has_text="Connection lost").wait_for()
                 assert page.input_value("#answer") == "A corrected example."
-                for index in range(11):  # greeting, introduction, background and follow-up, six questions, closing
+                for index in range(12):  # greeting, introduction, background and follow-up, career goals, six questions, closing
                     if index:
                         page.fill("#answer", "A sample response to the question.")
                     page.get_by_text("Send answer", exact=False).click()
-                    if index < 10:
+                    if index < 11:
                         page.locator("#reply button:enabled").first.wait_for(state="attached")
                 page.click("#complete a")
                 page.wait_for_selector("#card article")

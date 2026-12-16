@@ -50,6 +50,15 @@ def reply(engine, text=ANSWER, **kwargs):
     return list(engine.step(text, **kwargs))
 
 
+GOALS_REPLY = "Backend work, mostly on services that other teams rely on."
+
+
+def goals_turn(engine):
+    """The last background question. Answering it leads to the first scored question."""
+    assert engine.state.phase == "exploration" and engine.state.active_question in voice.GOALS
+    reply(engine, GOALS_REPLY)
+
+
 def levels(engine):
     return [r["difficulty"] for r in engine.state.records]
 
@@ -189,7 +198,7 @@ def test_the_level_path_is_saved_with_the_session_and_survives_a_restart():
     actions = reply(restored)
     actions += reply(restored, "No")
     session = next(a for a in actions if isinstance(a, Finished)).session
-    assert session["calibration"]["path"][0]["to"] == "stretch" and session["versions"]["interviewer"] == "interviewer/0.7"
+    assert session["calibration"]["path"][0]["to"] == "stretch" and session["versions"]["interviewer"] == "interviewer/0.8"
 
 
 # --- a human opening ---
@@ -213,8 +222,9 @@ def test_after_the_introduction_the_interview_talks_about_their_work_before_any_
     follow_up = [a for a in actions if isinstance(a, Say)][-1]
     assert engine.state.phase == "exploration" and follow_up.kind == "follow_up" and follow_up.text in voice.EXPLORE_FOLLOWUPS
     reply(engine, "Keeping two bookings from clashing.")
+    goals_turn(engine)
     assert engine.state.phase == "question" and engine.state.records[0]["question_id"]
-    assert len(engine.state.exploration["answers"]) == 2
+    assert len(engine.state.exploration["answers"]) == 3  # two about their work, then their goals
 
 
 def test_a_follow_up_in_the_conversation_is_built_on_their_own_words():
@@ -225,6 +235,7 @@ def test_a_follow_up_in_the_conversation_is_built_on_their_own_words():
     spoken = [a for a in actions if isinstance(a, Say)][-1]
     assert spoken.kind == "follow_up" and spoken.text == explore["utterance"] and engine.state.phase == "exploration"
     reply(engine, "Handling two people booking the same time.")
+    goals_turn(engine)
     assert engine.state.phase == "question" and engine.state.exploration["reads"] == ["partial"]
 
 
@@ -242,6 +253,7 @@ def test_an_ungrounded_or_malformed_follow_up_is_replaced_by_a_safe_one(utteranc
     asked = engine.state.exploration["followups"]
     assert engine.state.phase == "exploration" and asked == [asked[0]] and asked[0] in voice.EXPLORE_FOLLOWUPS
     reply(engine, "Keeping two bookings from clashing.")
+    goals_turn(engine)
     assert engine.state.phase == "question"
 
 
@@ -249,6 +261,7 @@ def test_a_very_short_background_answer_is_not_pressed_with_a_follow_up():
     engine = interview(Scripted(), explore=True)
     reply(engine, "I'm a student.")
     reply(engine, "A website.")
+    goals_turn(engine)
     assert engine.state.phase == "question" and not engine.state.exploration["followups"]
 
 
@@ -258,6 +271,7 @@ def test_the_background_conversation_is_never_graded_or_scored():
     reply(engine, "I'm a student.")
     reply(engine, "I built a small booking site with a friend.")
     reply(engine, "Keeping two bookings from clashing.")
+    goals_turn(engine)
     assert [r["question_id"] for r in engine.state.records] and len(engine.state.records) == 1
     assert not engine.state.pending_grades and "exploration" not in {r["question_id"] for r in engine.state.records}
 
@@ -280,6 +294,8 @@ def test_declining_the_background_question_moves_on_or_ends_kindly(text, kind):
     engine = interview(Scripted(), explore=True)
     reply(engine, "I'm a student.")
     reply(engine, text)
+    if kind != "stop":
+        goals_turn(engine)
     assert engine.state.phase == ("finished" if kind == "stop" else "question")
 
 
@@ -299,6 +315,7 @@ def test_an_interview_in_the_background_phase_can_be_saved_and_resumed():
     reply(restored, "I built a small booking site with a friend.")
     assert restored.state.phase == "exploration"  # the follow-up
     reply(restored, "Keeping two bookings from clashing.")
+    goals_turn(restored)
     assert restored.state.phase == "question"
 
 
@@ -393,7 +410,7 @@ def test_the_opening_takes_one_step_at_a_time_and_never_asks_two_things():
 
 
 def test_every_opening_line_and_the_resume_question_ask_a_single_thing():
-    for line in (*voice.WARMUPS, *voice.GREETINGS, *voice.GENERIC_EXPLORATIONS, *voice.EXPLORE_FOLLOWUPS):
+    for line in (*voice.WARMUPS, *voice.GREETINGS, *voice.GOALS, *voice.GENERIC_EXPLORATIONS, *voice.EXPLORE_FOLLOWUPS):
         assert line.count("?") <= 1 and " and what " not in line.lower() and ", and " not in line
     text, _ = exploration_prompt(profile(projects=[{"name": "Booking Portal", "bullets": []}]), random.Random(2))
     assert text.count("?") == 1 and "what was it" not in text.lower()

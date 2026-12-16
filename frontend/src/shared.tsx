@@ -25,8 +25,8 @@ export const shortDate = (date: number) =>
 export const phases = [
   "technical",
   "problem_solving",
-  "practical",
   "communication",
+  "practical",
   "behavioral",
   "adaptability",
 ];

@@ -7,13 +7,17 @@ from __future__ import annotations
 
 import random
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-VOICE_VERSION = "voice/0.7"
+VOICE_VERSION = "voice/0.8"
 PERSONA_NAME = "Alex"  # placeholder persona; see IMPLEMENTATION_PLAN.md section 8
 DEFAULT_ROLE_LABEL = "junior software engineer"
 
 OPENING = "Hi, thanks for joining today. I'm {name}, and I'll be interviewing you for the {role} role."
+# What the interviewer says the interview covers, in spoken order. Short on purpose: nobody remembers a list of six.
+_STRUCTURE = (("some technical topics", {"technical", "problem_solving"}), ("a practical scenario", {"practical"}),
+              ("how you work with others", {"communication", "behavioral", "adaptability"}))
 WARMUP = "To start, could you tell me a little about yourself?"
 # A human interview opens one step at a time: a greeting, then the introduction, then their work. One ask per turn.
 GREETINGS = ("How are you doing today?", "How's your day going so far?")
@@ -39,9 +43,28 @@ EXPLORE_FOLLOWUPS = (
 GENERIC_EXPLORATIONS = (
     "Tell me about a project or piece of coursework you're proud of.",
     "What's something you've built or worked on recently that you enjoyed?",
+    "Tell me about something you built as part of a team.",
+    "What's a problem you worked on that taught you something new?",
 )
+# The last background question: where they want to go. Ungraded, and left out when they have already said it.
+GOALS = (
+    "What kind of work would you like to do next?",
+    "What interests you most about this kind of role?",
+    "Where would you like your career to go over the next few years?",
+)
+_GOALS_COVERED = re.compile(
+    r"\b(career goals?|my goal|i(?:'m| am) looking for|i(?:'d| would)? (?:hope|want|like|love) to (?:become|work|be|speciali[sz]e|move into|get into)"
+    r"|i(?:'m| am) (?:really |most |very )?(?:interested in|passionate about)|long[- ]term)\b", re.IGNORECASE)
 CANDIDATE_QUESTIONS = "That's all my questions. Before we wrap up, do you have any questions for me?"
-GOODBYE = "Thanks for your time today. We'll be in touch soon."
+HAVE_QUESTIONS = "Do you have any questions for me?"
+MORE_QUESTIONS = "What else would you like to ask?"
+GO_AHEAD = "Of course, go ahead."
+# True in every mode: the answers are assessed and the candidate gets a report. It promises no contact from an employer.
+NEXT_STEPS = "After this, your answers will be reviewed and you'll see the results in your report."
+GOODBYE = f"{NEXT_STEPS} Thank you for your time today."
+FROM_DESCRIPTION = "The job description says: {fact} That's as much as I can tell you about it."
+NOT_KNOWN = "I don't have that information, and I'd rather not guess. The hiring team would be the right people to ask."
+NO_RESULTS_YET = "I can't comment on that during the interview. Your report will cover it."
 OUTRO_NO_QUESTIONS = f"No problem. {GOODBYE}"
 OUTRO_WITH_QUESTION = f"Thanks for asking. The hiring team can give you a better answer on that. {GOODBYE}"
 
@@ -90,11 +113,32 @@ TRANSITIONS: dict[tuple[str, str], tuple[str, ...]] = {
     ("behavioral", "behavioral"): ("Let me ask about a different situation.",),
 }
 
+# Between phases the lead-in says what kind of conversation comes next.
+PHASE_TRANSITIONS = {
+    "technical": ("Let's move on to a technical topic.",),
+    "problem_solving": ("Let's turn to problem-solving.", "Let's talk about how you approach problems."),
+    "communication": ("Let's talk about communicating with other people.",),
+    "practical": ("Let me give you a realistic situation.", "Let's take something you might face on the job."),
+    "behavioral": ("Let's step away from the technical side. I'd like to hear about your own experience.",),
+    "adaptability": ("Let's talk about how you handle new or changing situations.",),
+}
+
 _NO_QUESTIONS = re.compile(r"^(no|nope|none|nothing|not really|i don't|i do not|that's all|that's it)\b", re.IGNORECASE)
 
 
-def opening(role: str = DEFAULT_ROLE_LABEL, name: str = PERSONA_NAME) -> str:
-    return OPENING.format(name=name, role=role)
+def opening(role: str = DEFAULT_ROLE_LABEL, name: str = PERSONA_NAME, phases: Sequence[str] = (), questions_at_end: bool = True) -> str:
+    """The welcome. With phases it also explains the structure, without counting questions."""
+    line = OPENING.format(name=name, role=role)
+    topics = [name for name, covered in _STRUCTURE if covered & set(phases)]
+    if not topics:
+        return line
+    listed = topics[0] if len(topics) == 1 else f"{', '.join(topics[:-1])} and {topics[-1]}"
+    end = ", and leave time for your questions at the end" if questions_at_end else ""
+    return f"{line} We'll start with your background, then cover {listed}{end}. Take whatever time you need to think."
+
+
+def goals_covered(texts: Sequence[str]) -> bool:
+    return any(_GOALS_COVERED.search(text.replace("’", "'")) for text in texts)
 
 
 def has_no_questions(reply: str) -> bool:
@@ -144,8 +188,10 @@ class Phrasing:
     def exploration_lead(self) -> str:
         return self._rng().choice(EXPLORE_LEADS)
 
-    def transition(self, previous_type: str, next_type: str) -> str:
+    def transition(self, previous_type: str, next_type: str, phase: str | None = None) -> str:
         options = TRANSITIONS.get((previous_type, next_type), ("Let's move on.",))
+        if phase in PHASE_TRANSITIONS and previous_type != "start":
+            options = PHASE_TRANSITIONS[phase]
         fresh = [t for t in options if t not in self.used_transitions] or list(options)
         choice = self._rng().choice(fresh)
         self.used_transitions.append(choice)
