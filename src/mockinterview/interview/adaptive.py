@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 
+from . import calibration
 from .policy import classify_reply
 
 
@@ -21,11 +22,34 @@ _ALIASES = {
 
 
 def select_question(state) -> dict:
-    """Promote a relevant alternative before opening a phase, never after it starts."""
+    """Pick the question for this phase before it opens, never after it starts.
+
+    With calibration on, the level comes from how the candidate has done so far, one step at a time. Without it the
+    planned difficulty stands and only topic relevance decides. A question tailored to their resume is kept unless the
+    candidate is struggling below its level, because it cannot be made easier without changing what it asks about.
+    """
     primary = state.questions[state.index]
     alternatives = primary.get("alternatives", [])
-    if not alternatives or primary.get("personalized_from"):
+    wanted = calibration.target(state.calibration)
+    pool = [primary, *alternatives]
+    if wanted:
+        pool = [primary, *{q["id"]: q for q in [*alternatives, *primary.get("ladder", [])]}.values()]
+    if primary.get("personalized_from"):
+        if not wanted or calibration.rank(primary.get("difficulty")) <= calibration.rank(wanted):
+            return primary
+        pool = pool[1:]
+    if not pool:
         return primary
+    goal = calibration.rank(wanted or primary.get("difficulty"))
+    # Nearest level to the goal. On a tie the easier question wins, so a struggling candidate is never pushed up.
+    fit = lambda item: (abs(calibration.rank(item.get("difficulty")) - goal), calibration.rank(item.get("difficulty")) > goal)
+    best = min(fit(item) for item in pool)
+    pool = [item for item in pool if fit(item) == best]
+    top = max(item.get("goal_fit", 0) for item in pool)
+    pool = [item for item in pool if item.get("goal_fit", 0) == top]
+    if len(pool) == 1:
+        chosen = pool[0]
+        return chosen if chosen is primary else {**chosen, "rubric": {int(k): v for k, v in chosen["rubric"].items()}}
     answers = [e["text"] for e in reversed(state.events)
                if e["type"] == "candidate" and e.get("reply_kind") in ("answer", "continuation")][:6]
     topics = {r["topic"] for r in state.records}
@@ -42,7 +66,7 @@ def select_question(state) -> dict:
             score += (6 - i) * matches
         return item["topic"] not in topics, score
 
-    chosen = max([primary, *alternatives], key=relevance)
+    chosen = max(pool, key=relevance)
     if chosen is not primary:
         # Checkpoint JSON serializes rubric keys as strings.
         chosen = {**chosen, "rubric": {int(k): v for k, v in chosen["rubric"].items()}}

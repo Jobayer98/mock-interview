@@ -9,18 +9,25 @@ import random
 import re
 from dataclasses import dataclass, field
 
-VOICE_VERSION = "voice/0.6"
+VOICE_VERSION = "voice/0.7"
 PERSONA_NAME = "Alex"  # placeholder persona; see IMPLEMENTATION_PLAN.md section 8
 DEFAULT_ROLE_LABEL = "junior software engineer"
 
 OPENING = "Hi, thanks for joining today. I'm {name}, and I'll be interviewing you for the {role} role."
-WARMUP = "To start us off, tell me a little about yourself."
+WARMUP = "How are you doing today? To start us off, could you briefly introduce yourself?"
+# The opening beat of a human interview: a greeting and an introduction, nothing technical.
 WARMUPS = (
     WARMUP,
-    "What project have you enjoyed working on recently, and what was your part in it?",
-    "What first drew you to software engineering?",
-    "Could you introduce yourself through something you recently learned to build?",
-    "What kind of engineering problem would you like to work on in your next role?",
+    "How's your day going so far? Could you tell me a little about yourself?",
+    "I hope your day is going well. To begin, could you briefly introduce yourself?",
+    "Before we dive in, how are you doing today? Tell me a bit about yourself and what brought you to software engineering.",
+    "Thanks again for making the time. Could you start by telling me a little about yourself?",
+)
+# After the introduction and before any scored question: talk about their own work, as a person would.
+EXPLORE_LEADS = ("I'd like to hear a bit more about your background.", "Let's talk a little about what you've worked on.")
+GENERIC_EXPLORATIONS = (
+    "Tell me about a project or piece of coursework you're proud of. What was your part in it?",
+    "What's something you've built or worked on recently that you enjoyed? What did you do yourself?",
 )
 CANDIDATE_QUESTIONS = "That's all my questions. Before we wrap up, do you have any questions for me?"
 GOODBYE = "Thanks for your time today. We'll be in touch soon."
@@ -110,6 +117,9 @@ class Phrasing:
 
     def no_problem(self) -> str:
         return self._rng().choice(NO_PROBLEM)
+
+    def exploration_lead(self) -> str:
+        return self._rng().choice(EXPLORE_LEADS)
 
     def transition(self, previous_type: str, next_type: str) -> str:
         options = TRANSITIONS.get((previous_type, next_type), ("Let's move on.",))

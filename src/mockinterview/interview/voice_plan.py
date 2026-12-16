@@ -11,6 +11,7 @@ from mockinterview.resume.questions import validate_question
 from . import adaptive
 from .interviewer import TurnDecision, _rejection_reason
 from .policy import MAX_DEPTH_FOLLOWUPS
+from .calibration import clean_read
 
 MOVES = ("advance", "probe", "clarify", "example", "depth")
 
@@ -20,6 +21,7 @@ class VoiceChoice:
     move: str
     question: str = ""
     anchor: str = ""
+    read: str | None = None  # the provider's private impression of the answer, validated before use
 
 
 def grounded_probe(choice: VoiceChoice, q: dict, rec: dict, records: list[dict]) -> bool:
@@ -90,7 +92,7 @@ def choices(q: dict, rec: dict, records: list[dict]) -> dict[str, str]:
     probe = q.get("prepared_probe") or next((h for h in q["follow_up_hints"] if h.endswith("?")), None)
     if probe:
         options["probe"] = probe
-    if q.get("requested_difficulty") != "foundation" and rec["depth_followups"] < MAX_DEPTH_FOLLOWUPS:
+    if q.get("difficulty") != "foundation" and rec["depth_followups"] < MAX_DEPTH_FOLLOWUPS:
         options["depth"] = depth
     used = {a.get("intent") for a in rec.get("adaptations", [])} | adaptive.covered(rec)
     return {key: text for key, text in options.items()
@@ -100,10 +102,16 @@ def choices(q: dict, rec: dict, records: list[dict]) -> dict[str, str]:
 
 def decide(q: dict, rec: dict, proposal: VoiceChoice | str, records: list[dict]) -> TurnDecision:
     choice = VoiceChoice(proposal) if isinstance(proposal, str) else proposal
+    decision = _decide(q, rec, choice, records)
+    decision.read = clean_read(choice.read)
+    return decision
+
+
+def _decide(q: dict, rec: dict, choice: VoiceChoice, records: list[dict]) -> TurnDecision:
     move = choice.move
     if move == "advance" or move not in MOVES:
         return TurnDecision("advance")
-    if move == "depth" and (q.get("requested_difficulty") == "foundation"
+    if move == "depth" and (q.get("difficulty") == "foundation"
                             or rec["depth_followups"] >= MAX_DEPTH_FOLLOWUPS):
         return TurnDecision("advance")
     used = {a.get("intent") for a in rec.get("adaptations", [])}
@@ -129,6 +137,6 @@ def context(state) -> dict:
                 result["suggestion"] = preferred
             result["asked"] = [f for r in state.records for f in r["followups"]]
             result["topic"] = rec["topic"]
-            result["difficulty"] = rec.get("requested_difficulty", rec.get("difficulty"))
+            result["difficulty"] = rec.get("difficulty")
             result["remaining"] = state.max_followups - len(rec["followups"])
     return result

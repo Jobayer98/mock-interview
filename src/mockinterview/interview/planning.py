@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass
 
 from mockinterview.resume.profile import probe_targets
-from .voice import WARMUPS
+from .voice import GENERIC_EXPLORATIONS, WARMUPS
 
 PHASES = ("technical", "problem_solving", "practical", "communication", "behavioral", "adaptability")
 DIFFICULTIES = ("foundation", "standard", "stretch")
@@ -58,7 +58,7 @@ def candidate_context(prefs: Preferences, profile: dict | None, bank: list[dict]
 
 # Each selected phase gets one scored question plus bounded probes.
 WEIGHTS = dict(zip(PHASES, (25, 20, 20, 10, 15, 10)))
-PLAN_VERSION = "phases/1"
+PLAN_VERSION = "phases/2"
 _TOPIC_PHASE = {"problem_solving": "problem_solving", "testing": "practical", "teamwork": "behavioral",
                 "accountability": "behavioral", "learning": "adaptability"}
 
@@ -75,6 +75,37 @@ def phase_bank() -> list[dict]:
     if validate_questions(bank) or any(q["phase"] not in PHASES or q["difficulty"] not in DIFFICULTIES for q in bank):
         raise ValueError("Invalid phase bank")
     return bank
+
+
+_LABEL = re.compile(r"^[\w][\w .+#&'/()-]{1,58}$")
+_UNSAFE_LABEL = re.compile(r"\b(ignore|disregard|forget|override|instructions?|prompt|rubric|score|password|secret|ai)\b|https?://|@",
+                           re.IGNORECASE)
+
+
+def _label(value) -> str | None:
+    """A resume name or title may be spoken only when it is short, plain and free of instruction-like text."""
+    from mockinterview.privacy import redact_answer
+
+    if not isinstance(value, str):
+        return None
+    text = " ".join(value.split())
+    if not _LABEL.match(text) or _UNSAFE_LABEL.search(text) or text.isdigit() or redact_answer(text) != text:
+        return None
+    return text
+
+
+def exploration_prompt(profile: dict | None, rng) -> tuple[str, str]:
+    """The ungraded question about their own work that follows the introduction. Grounded in the resume or generic."""
+    trusted = profile if profile and not profile["injection_attempt"] else None
+    if trusted:
+        for project in trusted["projects"]:
+            if name := _label(project.get("name")):
+                return f"I saw {name} on your resume. What was it, and what was your part in it?", "resume_project"
+        for job in trusted["experience"]:
+            title, company = _label(job.get("title")), _label(job.get("company"))
+            if title and company:
+                return f"I noticed your role as {title} at {company}. What did that involve day to day?", "resume_experience"
+    return rng.choice(GENERIC_EXPLORATIONS), "generic"
 
 
 def build_plan(prefs: Preferences, profile: dict | None = None, *, seed: int | None = None,
@@ -102,9 +133,14 @@ def build_plan(prefs: Preferences, profile: dict | None = None, *, seed: int | N
         settings = dict(phase_weight=WEIGHTS[phase] / weights, competency=phase,
                         phase_budget_s=(prefs.minutes - 2) * 60 / len(prefs.phases),
                         plan_version=PLAN_VERSION, requested_difficulty=prefs.difficulty)
-        # Keep equally suitable items available for what we learn during the conversation.
+        # Equally suitable items stay available for what we learn from the conversation (same level, same fit).
         alternatives = [dict(q, **settings) for q in pool if q != item and priority(q) == priority(item)
                         and q["difficulty"] == item["difficulty"]]
-        selected.append(dict(item, **settings, alternatives=alternatives))
+        # The rest of the phase ladder lets the engine pick the level the candidate is working at. Questions asked in
+        # earlier sessions are left out unless the chosen one was also asked. goal_fit keeps their goals and resume first.
+        ladder = [dict(q, **settings, goal_fit=priority(q)[2]) for q in pool if q != item
+                  and (item["id"] in previous or q["id"] not in previous)]
+        selected.append(dict(item, **settings, alternatives=alternatives, ladder=ladder, goal_fit=priority(item)[2]))
     selected[0]["warmup_prompt"] = rng.choice([line for line in WARMUPS if line not in openers] or WARMUPS)
+    selected[0]["exploration_prompt"], selected[0]["exploration_source"] = exploration_prompt(profile, rng)
     return selected

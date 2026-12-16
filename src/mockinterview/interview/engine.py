@@ -20,13 +20,16 @@ from mockinterview.evaluate.evaluator import EVALUATOR_VERSION, RUBRIC_VERSION, 
 from mockinterview.llm.base import LLM, MeteredLLM, summarize_calls
 from mockinterview.privacy import redact_answer
 
-from . import adaptive, voice, voice_plan
-from .interviewer import INTERVIEWER_VERSION, TurnDecision, decide_turn
+import re
+
+from . import adaptive, calibration, voice, voice_plan
+from .interviewer import INTERVIEWER_VERSION, TurnDecision, decide_exploration, decide_turn
 from .policy import (MAX_DEPTH_FOLLOWUPS, MAX_FOLLOWUPS, MAX_META_REPLIES, MAX_NON_ANSWERS, META_REPLY, classify_reply, followups_allowed,
                      time_is_up)
 
 STATE_SCHEMA_VERSION = 1
 MEMORY_ITEMS = 4
+MAX_EXPLORATION_NON_ANSWERS = 2
 RECENT_OPENERS = 3
 WARMUP_MEMORY_WORDS = 40
 GRADER_THREADS = 2
@@ -101,7 +104,11 @@ class SessionState:
     ask_candidate_questions: bool = True
     time_budget_s: float | None = None
     phrasing: voice.Phrasing = field(default_factory=voice.Phrasing)
-    phase: str = "new"  # new, warmup, question, closing, finished
+    explore: bool = False  # after the introduction, talk about their own work before any scored question
+    calibrate: bool = False  # pitch each phase's question at the level the candidate has shown
+    calibration: dict | None = None
+    exploration: dict | None = None
+    phase: str = "new"  # new, warmup, exploration, question, closing, finished
     index: int = -1
     previous_type: str = "start"
     active_question: str = ""
@@ -155,8 +162,10 @@ class InterviewEngine:
     @classmethod
     def new(cls, llm: LLM, questions: list[dict], *, model: str | None = None, turn_model: str | None = None, max_followups: int = MAX_FOLLOWUPS,
             warmup: bool = True, ask_candidate_questions: bool = True, time_budget_s: float | None = None, phrasing_seed: int | None = None,
+            explore: bool = False, calibrate: bool = False,
             turn_llm: LLM | None = None, clock: Callable[[], float] = time.time, grade_in_background: bool = True) -> "InterviewEngine":
         state = SessionState(questions=questions, model=model, turn_model=turn_model, max_followups=max_followups, warmup=warmup,
+                             explore=explore and warmup, calibrate=calibrate,
                              ask_candidate_questions=ask_candidate_questions, time_budget_s=time_budget_s, phrasing=voice.Phrasing(phrasing_seed),
                              llm_calls=llm.log if isinstance(llm, MeteredLLM) else [], started_at=time.time(), started_clock=clock())
         return cls(llm, state, turn_llm=turn_llm, clock=clock, grade_in_background=grade_in_background)
@@ -181,12 +190,13 @@ class InterviewEngine:
     def step(self, reply: str | None, *, voice_move: voice_plan.VoiceChoice | str | None = None) -> Iterator[Action]:
         """Process the candidate's reply. None means they have gone. Contact details are removed here, before anything is stored (I4)."""
         self._defer_report = voice_move is not None
-        handlers = {"warmup": self._on_warmup, "question": self._on_question, "closing": self._on_closing}
+        handlers = {"warmup": self._on_warmup, "exploration": self._on_exploration, "question": self._on_question,
+                    "closing": self._on_closing}
         if self.state.phase not in handlers:
             raise EngineStateError(f"cannot take a reply in phase {self.state.phase!r}")
         cleaned = None if reply is None else redact_answer(reply)
-        if self.state.phase == "question":
-            return self._on_question(cleaned, voice_move)
+        if self.state.phase in ("question", "exploration"):
+            return handlers[self.state.phase](cleaned, voice_move)
         return handlers[self.state.phase](cleaned)
 
     def continue_answer(self, reply: str) -> bool:
@@ -240,6 +250,8 @@ class InterviewEngine:
     def _start(self) -> Iterator[Action]:
         s = self.state
         first = s.questions[0] if s.questions else {}
+        if s.calibrate:
+            s.calibration = calibration.begin(first.get("requested_difficulty"))
         yield self._say(voice.opening(first.get("role_label", voice.DEFAULT_ROLE_LABEL)), "intro")
         if s.warmup:
             s.phase = "warmup"
@@ -270,10 +282,85 @@ class InterviewEngine:
             s.memory.append(["warmup", " ".join(reply.split()[:WARMUP_MEMORY_WORDS])])
             yield self._acknowledge("warmup")
             s.warmup_record = {"question": s.active_question or voice.WARMUP, "answer": reply}
+            if s.explore and s.questions and s.questions[0].get("exploration_prompt"):
+                yield from self._begin_exploration()
+                return
         else:
             distressed = kind == "distress"
             yield self._say(voice.SUPPORT if distressed else s.phrasing.no_problem(), "support" if distressed else "ack", question_id="warmup")
             s.warmup_record = {"question": s.active_question or voice.WARMUP, "answer": None}
+        yield from self._next_question()
+
+    def _begin_exploration(self) -> Iterator[Action]:
+        """A short, ungraded conversation about their own work. It uses no rubric and never reaches the grader."""
+        s = self.state
+        prompt = s.questions[0]["exploration_prompt"]
+        s.phase, s.active_question = "exploration", prompt
+        s.exploration = {"prompt": prompt, "source": s.questions[0].get("exploration_source"), "answers": [], "followups": [],
+                         "reads": [], "non_answers": 0}
+        yield self._say(f"{s.phrasing.exploration_lead()} {prompt}", "warmup", question_id="exploration")
+        yield Wait()
+
+    def _on_exploration(self, reply: str | None, voice_move: voice_plan.VoiceChoice | str | None = None) -> Iterator[Action]:
+        s = self.state
+        ex = s.exploration
+        if reply is None:
+            s.ended_reason, s.ended_early = "disconnect", True
+            yield from self._finish()
+            return
+        kind = self._classify_and_log(reply, "exploration")
+        if kind in ("crisis", "stop"):
+            s.ended_early = True
+            yield self._end_for(kind, "exploration")
+            yield from self._finish()
+            return
+        if kind in ("skip", "dont_know"):
+            yield self._say(s.phrasing.no_problem(), "ack", question_id="exploration")
+            yield from self._end_exploration()
+            return
+        if kind != "answer":
+            ex["non_answers"] += 1
+            if ex["non_answers"] > MAX_EXPLORATION_NON_ANSWERS:
+                yield self._say(voice.MOVE_ON, "ack", question_id="exploration")
+                yield from self._end_exploration()
+                return
+            line, say_kind = NON_ANSWER_LINES[kind]
+            yield self._say(line.format(question=s.active_question), say_kind, question_id="exploration")
+            yield Wait()
+            return
+        ex["answers"].append(reply)
+        s.memory.append(["exploration", " ".join(reply.split()[:WARMUP_MEMORY_WORDS])])
+        yield self._acknowledge("exploration")
+        decision = self._explore_followup(reply, voice_move) if not ex["followups"] else None
+        if decision is not None and decision.read:
+            ex["reads"].append(decision.read)
+        if decision is not None and decision.move == "probe" and decision.utterance:
+            ex["followups"].append(decision.utterance)
+            s.active_question = decision.utterance
+            yield self._say(decision.utterance, "follow_up", question_id="exploration", move="probe", target=None, fallback=False, rejected=None)
+            yield Wait()
+            return
+        yield from self._end_exploration()
+
+    def _explore_followup(self, reply: str, voice_move) -> TurnDecision | None:
+        s = self.state
+        if not followups_allowed(self._elapsed(), s.time_budget_s):
+            return None
+        if voice_move is not None:
+            # The provider words its own follow-up. Code checks it against what the candidate actually said.
+            choice = voice_move if isinstance(voice_move, voice_plan.VoiceChoice) else voice_plan.VoiceChoice(voice_move)
+            decision = TurnDecision("advance", read=calibration.clean_read(choice.read))
+            text, anchor = choice.question, choice.anchor
+            if (choice.move == "probe" and isinstance(text, str) and isinstance(anchor, str) and 2 <= len(anchor) <= 100
+                    and len(text.split()) <= 25 and adaptive.safe_question(text) and text == redact_answer(text)
+                    and re.search(rf"(?<!\w){re.escape(anchor)}(?!\w)", reply, re.I)
+                    and adaptive.concepts(anchor) & adaptive.concepts(text) and not adaptive.repeated(text, s.records)
+                    and text.casefold() != s.exploration["prompt"].casefold()):
+                decision = TurnDecision("probe", text, remember=anchor, read=decision.read)
+            return decision
+        return decide_exploration(self._turn_llm, s.exploration["prompt"], reply, model=s.turn_model, avoid=list(s.recent_openers))
+
+    def _end_exploration(self) -> Iterator[Action]:
         yield from self._next_question()
 
     def _next_question(self) -> Iterator[Action]:
@@ -297,6 +384,8 @@ class InterviewEngine:
             s.phase_started_s = self._elapsed()
             s.records[-1].update({k: q[k] for k in ("phase", "phase_weight", "difficulty", "competency",
                                                       "requested_difficulty", "phase_budget_s", "plan_version")})
+            if s.calibration is not None:
+                s.records[-1]["target_level"] = calibration.target(s.calibration)
             s.records[-1]["rubric"] = {str(k): v for k, v in q["rubric"].items()}
             s.records[-1]["rubric_version"] = q["rubric_version"]
             self._log("phase_started", phase=q["phase"], question_id=q["id"])
@@ -331,6 +420,8 @@ class InterviewEngine:
         try:
             yield self._acknowledge(q["id"])
             decision = self._decide_turn(q, rec, voice_move)
+            if decision is not None and decision.read:
+                rec.setdefault("reads", []).append(decision.read)
         finally:
             # Seal before any path can schedule a grade, including the last question.
             with self._answer_lock:
@@ -368,7 +459,7 @@ class InterviewEngine:
         if voice_move is not None:
             return voice_plan.decide(q, rec, voice_move, s.records)
         return decide_turn(self._turn_llm, q, rec["answers"], rec["followups"], followups_left=followups_left,
-                           depth_allowed=q.get("requested_difficulty") != "foundation" and rec["depth_followups"] < MAX_DEPTH_FOLLOWUPS, model=s.turn_model,
+                           depth_allowed=q.get("difficulty") != "foundation" and rec["depth_followups"] < MAX_DEPTH_FOLLOWUPS, model=s.turn_model,
                            earlier=[quote for question_id, quote in s.memory if question_id != q["id"]],
                            resume_claim=(q.get("personalized_from") or {}).get("quote"), avoid_openers=list(s.recent_openers))
 
@@ -402,6 +493,8 @@ class InterviewEngine:
         s = self.state
         self._schedule_grade(s.index)
         s.previous_type = s.questions[s.index]["type"]
+        if s.calibration is not None and not ended:
+            calibration.update(s.calibration, s.records[s.index])
         if ended:
             s.ended_early = True
             yield from self._finish()
@@ -456,7 +549,8 @@ class InterviewEngine:
             "versions": {"rubric": first.get("rubric_version", RUBRIC_VERSION), "evaluator": EVALUATOR_VERSION, "interviewer": INTERVIEWER_VERSION,
                          "voice": voice.VOICE_VERSION, "model": s.model, "turn_model": s.turn_model},
             "started_at": s.started_at, "duration_s": round(time.time() - s.started_at, 1), "feedback_wait_s": feedback_wait_s,
-            "ended_early": s.ended_early, "ended_reason": s.ended_reason, "warmup": s.warmup_record, "questions": s.records, "events": s.events,
+            "ended_early": s.ended_early, "ended_reason": s.ended_reason, "warmup": s.warmup_record, "exploration": s.exploration,
+            "calibration": s.calibration, "questions": s.records, "events": s.events,
             "llm_calls": s.llm_calls, "cost": summarize_calls(s.llm_calls),
         })
 
