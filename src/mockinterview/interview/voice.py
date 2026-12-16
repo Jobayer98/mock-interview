@@ -15,6 +15,13 @@ DEFAULT_ROLE_LABEL = "junior software engineer"
 
 OPENING = "Hi, thanks for joining today. I'm {name}, and I'll be interviewing you for the {role} role."
 WARMUP = "To start us off, tell me a little about yourself."
+WARMUPS = (
+    WARMUP,
+    "What project have you enjoyed working on recently, and what was your part in it?",
+    "What first drew you to software engineering?",
+    "Could you introduce yourself through something you recently learned to build?",
+    "What kind of engineering problem would you like to work on in your next role?",
+)
 CANDIDATE_QUESTIONS = "That's all my questions. Before we wrap up, do you have any questions for me?"
 GOODBYE = "Thanks for your time today. We'll be in touch soon."
 OUTRO_NO_QUESTIONS = f"No problem. {GOODBYE}"

@@ -85,6 +85,7 @@ def build_scorecard(session: dict) -> dict:
         words = sum(len(a.split()) for a in q["answers"])
         item = {
             "answers": list(q["answers"]), "phase": q.get("phase"), "difficulty": q.get("difficulty"),
+            "followup_questions": list(q["followups"]),
             "rubric_version": q.get("rubric_version"), "weight": q.get("phase_weight"),
             "criteria": [s["text"] for s in ev["signals"]] if ev else [],
             "rationale": (ev.get("review_reason") or q.get("rubric", {}).get(str(ev["score"]))) if ev else None,

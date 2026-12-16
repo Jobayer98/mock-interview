@@ -60,6 +60,7 @@ class TurnDecision:
     fallback: bool = False
     rejected: str | None = None
     remember: str | None = None
+    intent: str | None = None
 
 
 def _context_block(earlier: Sequence[str], resume_claim: str | None, avoid_openers: Sequence[str]) -> str:

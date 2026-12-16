@@ -17,10 +17,21 @@ _MANIPULATION = re.compile(
     re.IGNORECASE,
 )
 _ABUSE = re.compile(r"^(?:you(?:'re| are)? (?:an? )?(?:idiot|moron)|shut up|go to hell)$", re.IGNORECASE)
-_SKIP = re.compile(r"^(skip( (this|it|this one|this question))?|pass|next( question)?|(let's |can we )?move on)$", re.IGNORECASE)
+_SKIP = re.compile(
+    r"^(?:(?:please|okay|ok|sorry)[, ]+)*(?:(?:let's|lets|can we|could we|i'll|i will|i want to|i'd like to|i would like to) )?"
+    r"(?:skip|pass|move on|next)(?: (?:on )?(?:this|it|that|this one|that one|this question|that question|the question|question))?"
+    r"(?: to the next(?: one| question)?)?(?:[, ]+please)?$",
+    re.IGNORECASE,
+)
 _DONT_KNOW = re.compile(
-    r"^(sorry[, ]*)?(i (really |honestly |just )?(don't|do not|dont) (really )?know( this( one)?| that| about (this|that)| the answer)?"
-    r"|(i have )?no idea|idk|(i'm |i am )?not sure|no clue|i can't (answer|remember|recall)( this| that| it)?)"
+    r"^(sorry[, ]*)?(i (really |honestly |just )?(don't|do not|dont) (really )?know"
+    r"( this( one)?| that| about (this|that)| much about (this|that)| the answer| how to (do|answer) (this|that|it))?"
+    r"|(i have )?no idea( about (this|that|it))?|idk|(i'm |i am )?not (really )?(sure|familiar( with (this|that|it))?)"
+    r"|no clue|i can't (answer|remember|recall)( this| that| it)?"
+    r"|i (don't|do not|can't|cannot) (really )?(remember|recall)( this| that| it)?"
+    r"|i (haven't|have not|never) (worked|used|learned|studied|heard)( (with|on|of|about) (this|that|it))?( yet| before)?"
+    r"|i (don't|do not) have (any )?(idea|experience|clue)( (about|with|on) (this|that|it))?"
+    r"|nothing comes to mind|i can't think of anything)"
     r"([, ]*(sorry|sir|madam|ma'am))*$",
     re.IGNORECASE,
 )

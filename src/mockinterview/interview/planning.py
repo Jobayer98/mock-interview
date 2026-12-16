@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass
 
 from mockinterview.resume.profile import probe_targets
+from .voice import WARMUPS
 
 PHASES = ("technical", "problem_solving", "practical", "communication", "behavioral", "adaptability")
 DIFFICULTIES = ("foundation", "standard", "stretch")
@@ -77,12 +78,13 @@ def phase_bank() -> list[dict]:
 
 
 def build_plan(prefs: Preferences, profile: dict | None = None, *, seed: int | None = None,
-               previous: tuple[str, ...] = ()) -> list[dict]:
+               previous: tuple[str, ...] = (), openers: tuple[str, ...] = ()) -> list[dict]:
     import random
 
     bank = phase_bank()
     context = candidate_context(prefs, profile, bank)
-    random.Random(seed).shuffle(bank)
+    rng = random.Random(seed)
+    rng.shuffle(bank)
     weights = sum(WEIGHTS[p] for p in prefs.phases)
     selected = []
     for phase in prefs.phases:
@@ -94,10 +96,15 @@ def build_plan(prefs: Preferences, profile: dict | None = None, *, seed: int | N
             topic = q["topic"]
             fit = sum(topic in context[key] for key in ("job_topics", "goal_topics", "resume_topics"))
             age = previous.index(q["id"]) if q["id"] in previous else len(previous)
-            return (q["id"] not in previous, q["difficulty"] == prefs.difficulty, fit, age)
+            return (age, q["difficulty"] == prefs.difficulty, fit)
 
         item = max(pool, key=priority)
-        selected.append(dict(item, phase_weight=WEIGHTS[phase] / weights, competency=phase,
-                             phase_budget_s=(prefs.minutes - 2) * 60 / len(prefs.phases),
-                             plan_version=PLAN_VERSION, requested_difficulty=prefs.difficulty))
+        settings = dict(phase_weight=WEIGHTS[phase] / weights, competency=phase,
+                        phase_budget_s=(prefs.minutes - 2) * 60 / len(prefs.phases),
+                        plan_version=PLAN_VERSION, requested_difficulty=prefs.difficulty)
+        # Keep equally suitable items available for what we learn during the conversation.
+        alternatives = [dict(q, **settings) for q in pool if q != item and priority(q) == priority(item)
+                        and q["difficulty"] == item["difficulty"]]
+        selected.append(dict(item, **settings, alternatives=alternatives))
+    selected[0]["warmup_prompt"] = rng.choice([line for line in WARMUPS if line not in openers] or WARMUPS)
     return selected

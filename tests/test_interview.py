@@ -88,6 +88,12 @@ def test_plan_shape_and_determinism():
     ("skip", "skip"), ("Next question.", "skip"), ("Can we move on?", "skip"),
     ("I don't know", "dont_know"), ("I don’t know", "dont_know"), ("I don't know this one", "dont_know"),
     ("Not sure, sorry", "dont_know"), ("no idea sir", "dont_know"), ("idk", "dont_know"),
+    # The room has no Skip button, so spoken and typed refusals must move the interview on by themselves.
+    ("Please skip this question", "skip"), ("Let's skip this one.", "skip"), ("I'll pass.", "skip"), ("Skip it please", "skip"),
+    ("Can we move on to the next question?", "skip"), ("next", "skip"),
+    ("I'm not familiar with this", "dont_know"), ("I haven't worked with that before", "dont_know"),
+    ("I don't have any experience with this", "dont_know"), ("I don't remember", "dont_know"),
+    ("No idea about this, sorry", "dont_know"), ("I don't know how to answer this", "dont_know"),
     ("Can you repeat the question?", "repeat"), ("Sorry?", "repeat"), ("I didn't catch that", "repeat"),
     ("Sorry, what do you mean by idempotent?", "clarify"), ("Could you clarify what you mean?", "clarify"),
     ("I don't understand the question", "clarify"), ("What does trade-off mean here?", "clarify"),
@@ -112,6 +118,9 @@ def test_plan_shape_and_determinism():
     ("I was stressed during that project, but I broke the work into small tasks.", "answer"),
     ("We end the session token after logout, so I cleared the cookie.", "answer"),
     ("Next, I'd refactor the function and add a test.", "answer"),
+    ("I haven't worked with Kafka, but I used RabbitMQ for queues in a college project.", "answer"),
+    ("I'm not familiar with that exact term, but it sounds like retrying safely.", "answer"),
+    ("I would pass the token in a header and skip the cache for that route.", "answer"),
     ("No.", "answer"), ("Yes, twice.", "answer"),
 ])
 def test_reply_classification(text, expected):

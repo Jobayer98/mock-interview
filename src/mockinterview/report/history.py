@@ -7,17 +7,26 @@ from pathlib import Path
 from mockinterview.storage import read_session
 
 
-def previous_items(folder: Path, limit: int = 3) -> tuple[str, ...]:
+def recent_practice(folder: Path, limit: int = 3) -> tuple[tuple[str, ...], tuple[str, ...]]:
+    """Use only item IDs and interviewer openers. Never reuse another session's answers."""
     recent = []
     for path in folder.glob("*.json"):
         try:
             session = read_session(path)["session"]
             if session.get("ended_reason") != "crisis":
                 ids = [q["question_id"].removesuffix("+p") for q in session["questions"]]
-                recent.append((session["started_at"], ids))
+                opener = (session.get("warmup") or {}).get("question", "")
+                if not opener:
+                    opener = next((e["text"] for e in session.get("events", []) if e.get("kind") == "warmup"), "")
+                recent.append((session["started_at"], ids, opener))
         except (KeyError, ValueError, TypeError, OSError, AttributeError):
             continue
-    return tuple(qid for _, seen in sorted(recent, reverse=True)[:limit] for qid in seen)
+    latest = sorted(recent, key=lambda row: row[0], reverse=True)[:limit]
+    return tuple(qid for _, seen, _ in latest for qid in seen), tuple(opener for _, _, opener in latest)
+
+
+def previous_items(folder: Path, limit: int = 3) -> tuple[str, ...]:
+    return recent_practice(folder, limit)[0]
 
 
 def history(folder: Path) -> dict:

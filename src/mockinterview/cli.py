@@ -147,8 +147,9 @@ def main(argv: list[str] | None = None) -> int:
         if min(tech, beh) < 0 or not questions or len(questions) != tech + beh:
             ap.error("Requested counts exceed the available bank or are invalid.")
     else:
-        from mockinterview.report.history import previous_items
-        questions = build_plan(prefs, profile, seed=args.seed, previous=previous_items(session_folder()))
+        from mockinterview.report.history import recent_practice
+        previous, openers = recent_practice(session_folder())
+        questions = build_plan(prefs, profile, seed=args.seed, previous=previous, openers=openers)
         print("Draft practice plan (intro and closing ungraded):", ", ".join(q["phase"] for q in questions))
     if profile is not None:
         questions, _ = personalize_plan(resume_llm, questions, profile, resume_text, model=args.model)
