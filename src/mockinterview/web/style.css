@@ -1129,6 +1129,9 @@ body.live {
     radial-gradient(1000px 620px at 100% 100%, #c5dbff99, transparent 62%),
     #f5f6ff;
 }
+body.live #status:empty {
+  margin: 0;
+}
 body.live main {
   width: min(1120px, 94%);
   padding: 18px 0 24px;
@@ -1422,70 +1425,41 @@ body.live main {
   width: 13px;
   height: 13px;
 }
-.captions {
+/* Video-style subtitles: white on a dark strip, readable on either theme and over the waves. */
+.subtitles {
   display: grid;
-  gap: 14px;
-  align-content: start;
-  background: var(--card);
-  border: 1px solid var(--card-line);
-  border-radius: 26px;
-  padding: 22px 28px;
-  height: clamp(170px, 28dvh, 300px);
+  align-content: center;
+  position: relative;
+  height: clamp(128px, 21dvh, 190px);
   overflow: auto;
-  scrollbar-gutter: stable;
-  box-shadow: var(--card-shadow);
+  text-align: center;
 }
-.bubbleRow {
-  display: flex;
-  align-items: flex-start;
-  gap: 18px;
+#subtitle p {
+  margin: 0 auto 8px;
+  max-width: 820px;
+  font-size: clamp(17px, 2vw, 23px);
+  font-weight: 550;
+  line-height: 1.6;
+  text-wrap: balance;
 }
-.badge {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 54px;
-  height: 54px;
-  border-radius: 16px;
-  background: linear-gradient(145deg, #7a4bff, #4f35e8);
-  box-shadow: 0 8px 24px #5a3cf06b;
+/* Words not said yet. */
+#subtitle em {
+  font-style: normal;
+  color: #ffffffa6;
 }
-.badge .icon {
-  width: 26px;
-  height: 26px;
+#subtitle span {
+  padding: 4px 12px;
+  border-radius: 6px;
+  background: #05071ad1;
   color: #fff;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
-.bubble {
-  min-width: 0;
-  max-width: min(100%, 860px);
-  padding: 14px 22px 4px;
-  border: 1px solid var(--glass-line-soft);
-  border-radius: 18px;
-  background: var(--glass);
-}
-.captions .who {
-  margin: 0 0 6px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--accent);
-}
-#question p {
-  color: var(--ink);
-  margin: 0 0 12px;
-  font-size: clamp(16px, 1.9vw, 20px);
-  line-height: 1.55;
-  font-weight: 450;
-  letter-spacing: -0.01em;
-}
-.captions.off {
-  display: grid;
-  place-items: center;
+.subtitles.off {
   margin: 0;
+  place-items: center;
   color: var(--muted);
   font-size: 13px;
-  box-shadow: none;
-  background: transparent;
-  border-style: dashed;
 }
 .hint {
   margin: 0;
@@ -1721,26 +1695,6 @@ summary .pill {
   }
   .meter {
     height: 34px;
-  }
-  .captions {
-    padding: 14px;
-    height: clamp(170px, 32dvh, 280px);
-    border-radius: 20px;
-  }
-  .badge {
-    width: 38px;
-    height: 38px;
-    border-radius: 12px;
-  }
-  .badge .icon {
-    width: 20px;
-    height: 20px;
-  }
-  .bubbleRow {
-    gap: 10px;
-  }
-  .bubble {
-    padding: 10px 14px 2px;
   }
   .controls {
     gap: 12px 20px;

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Avatar, ConfirmDialog, Icon, Orb, interviewers, call, titleCase, useStudio } from "./shared";
 import { listen, Person } from "./meter";
 import { createSpeech } from "./speech";
+import { Subtitles } from "./Subtitles";
 import { isNative, LiveRoom, providers } from "./voice";
 
 const phaseNames: Record<string, string> = {
@@ -119,11 +120,6 @@ export default function Interview() {
   const [speech] = useState(() => createSpeech({ sound, setAnswer, setRecording, message, who: options.interviewer || "female" }));
   const room = useRef<LiveRoom | null>(null);
   const retries = useRef({ count: 0, timer: 0 as number | ReturnType<typeof setTimeout> });
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    // Each new question starts at its first line.
-    box.current?.scrollTo({ top: 0 });
-  }, [turn]);
   const request = (route: string, data: object = {}) =>
     call<Turn>(route, { session_id: session.id, ...data });
   const update = (patch: Partial<typeof state>) => setState((prev) => ({ ...prev, ...patch }));
@@ -299,23 +295,9 @@ export default function Interview() {
         )}
       </div>
       {captions ? (
-        <div id="captions" className="captions" ref={box}>
-          <div className="bubbleRow">
-            <span className="badge" aria-hidden="true">
-              <Icon name="audio-lines" />
-            </span>
-            <div className="bubble">
-              <p className="who">{interviewer}</p>
-              <div id="question" aria-live="polite">
-                {turn.lines.map((line, i) => (
-                  <p key={i}>{line}</p>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
+        <Subtitles lines={turn.lines} speaking={/^AI speaking/.test(audio)} all={unheard || turn.finished} />
       ) : (
-        <p id="captionsOff" className="captions off">
+        <p id="captionsOff" className="subtitles off">
           Captions are off. The interviewer is speaking aloud.
         </p>
       )}

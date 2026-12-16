@@ -2,6 +2,7 @@
 // Provider audio never traverses the Python server. Only the input transcription
 // can be committed as evidence. The tool can only select a bounded move.
 import { analyser, listen } from "./meter";
+import * as spoken from "./spoken";
 
 export const providers = { openai: "OpenAI Realtime", gemini: "Gemini 3.8 Live" };
 export const available = document.body.dataset.providers.split(" ").filter(Boolean);
@@ -125,6 +126,7 @@ export class LiveRoom {
     this.closed = true;
     listen("interviewer", null);
     listen("candidate", null);
+    spoken.finish();
     clearTimeout(this.timeout);
     clearTimeout(this.wait);
     clearTimeout(this.watch);
@@ -280,9 +282,9 @@ export class LiveRoom {
     this.audio = new Audio();
     pc.ontrack = (e) => {
       const remote = (this.audio.srcObject = e.streams[0] || new MediaStream([e.track]));
-      const spoken = analyser(this.input);
-      this.input.createMediaStreamSource(remote).connect(spoken);
-      listen("interviewer", spoken);
+      const heard = analyser(this.input);
+      this.input.createMediaStreamSource(remote).connect(heard);
+      listen("interviewer", heard);
       this.audio.play().catch(() => this.fail("Audio playback was blocked.", false));
     };
     pc.onconnectionstatechange = () => {
@@ -300,10 +302,15 @@ export class LiveRoom {
           break;
         case "output_audio_buffer.started":
           this.audible();
+          spoken.begin();
           this.state("AI speaking");
+          break;
+        case "response.output_audio_transcript.delta":
+          spoken.say(event.delta, 0, false);
           break;
         case "output_audio_buffer.stopped":
         case "output_audio_buffer.cleared":
+          spoken.finish();
           this.state();
           break;
         case "input_audio_buffer.speech_started":
@@ -390,6 +397,7 @@ export class LiveRoom {
       if (content?.interrupted) {
         this.cutIn();
         this.clearAudio();
+        spoken.finish();
       }
       if (event.toolCallCancellation?.ids?.includes(this.tool?.id)) {
         clearTimeout(this.wait);
@@ -398,6 +406,11 @@ export class LiveRoom {
       if (content?.inputTranscription?.text) this.heard(content.inputTranscription.text);
       for (const part of content?.modelTurn?.parts || [])
         if (part.inlineData?.data) this.play(part.inlineData.data);
+      // After the audio in the same message, so the words know where in the playback they belong.
+      if (content?.outputTranscription?.text) {
+        const left = Math.max(0, (this.nextTime || 0) - this.output.currentTime);
+        spoken.say(content.outputTranscription.text, performance.now() + left * 1000);
+      }
       for (const tool of event.toolCall?.functionCalls || []) this.toolCall(tool);
     };
     this.worklet.port.onmessage = (e) => {
@@ -430,7 +443,9 @@ export class LiveRoom {
       // Audio arrives in chunks. A short gap between two is not the end, and flickering there makes the room jump.
       clearTimeout(this.silent);
       this.silent = setTimeout(() => {
-        if (!this.playing.size) this.state();
+        if (this.playing.size) return;
+        spoken.finish();
+        this.state();
       }, 300);
     };
     this.nextTime = Math.max(context.currentTime, this.nextTime || 0);

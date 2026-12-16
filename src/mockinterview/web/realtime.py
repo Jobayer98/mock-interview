@@ -116,6 +116,7 @@ def negotiate(data):
         "systemInstruction": {"parts": [{"text": instructions}]},
         "tools": [{"functionDeclarations": [dict(TOOL, behavior="BLOCKING")]}],
         "inputAudioTranscription": {},
+        "outputAudioTranscription": {},  # the words as spoken, for the subtitles
         "realtimeInputConfig": {"automaticActivityDetection": {"silenceDurationMs": silence_ms}},
         "contextWindowCompression": {"slidingWindow": {}},
     }

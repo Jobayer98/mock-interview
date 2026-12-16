@@ -146,6 +146,7 @@ def check_native(browser, port, provider):
     assert answers[-1]["probe"] == example
     assert example in page.inner_text("#question")
     check_people(page, provider, wait_for_event)
+    check_subtitles(page, provider, wait_for_event)
     check_long_answer(page, provider, answers, wait_for_event)
     # The room shows what each side said, and has no Skip button: declining is understood from the words.
     assert not page.locator("#skip").count()
@@ -212,6 +213,30 @@ def check_people(page, provider, wait_for_event):
         wait_for_event("!" + talking % "interviewer")
 
 
+def check_subtitles(page, provider, wait_for_event):
+    """The subtitle follows the words the provider is actually speaking, and only as fast as they are heard."""
+    said = """(() => { const e = document.querySelector('#subtitle span').cloneNode(true);
+        e.querySelector('em')?.remove(); return e.innerText.trim(); })()"""
+    whole = "document.querySelector('#subtitle').innerText.trim()"
+    if provider == "openai":
+        for piece in ("Right, thanks", " for that. Now tell", " me about your dash", "board project."):
+            page.evaluate("d=>receive({type:'response.output_audio_transcript.delta',delta:d})", piece)
+        assert page.evaluate(said) == ""  # the text is here but nothing has been heard yet
+        page.evaluate("receive({type:'output_audio_buffer.started'})")
+    else:
+        for piece in ("Right, thanks", " for that. Now tell", " me about your dash", "board project."):
+            page.evaluate("""d=>receive({serverContent:{outputTranscription:{text:d},modelTurn:{parts:[
+                {inlineData:{data:btoa(String.fromCharCode(1,0).repeat(19200))}}]}}})""", piece)  # 0.8 s of audio each
+    page.wait_for_timeout(500)
+    assert page.evaluate(whole) == "Right, thanks for that." and page.evaluate(said).startswith("Right,")
+    assert page.evaluate(said) != "Right, thanks for that."
+    wait_for_event(whole + " === 'Now tell me about your dashboard project.'")
+    wait_for_event(said + " === 'Now tell me about your dashboard project.'")
+    if provider == "openai":
+        page.evaluate("receive({type:'output_audio_buffer.stopped'})")
+    wait_for_event(whole + " === document.querySelector('#question p:last-child').textContent")
+
+
 def check_long_answer(page, provider, answers, wait_for_event):
     """A long answer with thinking pauses is one answer, and nothing in the room moves when the question changes."""
     layout = """JSON.stringify([".people",".person.candidate .portrait","#captions",".controls"].map(s=>{
@@ -228,8 +253,14 @@ def check_long_answer(page, provider, answers, wait_for_event):
     assert len(answers) == count + 1 and not answers[-1]["continued"]
     assert answers[-1]["text"] == "I chose Next.js for the front end and for caching I used Redis and BullMQ for background jobs."
     assert page.evaluate(layout) == before, (before, page.evaluate(layout))
+    # Subtitles: no bubble or name, one short piece while the interviewer speaks, then the question stays up.
+    full = page.locator("#question").bounding_box()
+    assert full["width"] <= 1 and full["height"] <= 1  # the full text is for screen readers only, never a second subtitle
+    assert not page.locator("#captions .bubble, #captions .who, #captions .badge").count()
+    page.wait_for_timeout(2600)
+    assert page.inner_text("#subtitle").strip() == page.evaluate("[...document.querySelectorAll('#question p')].at(-1).textContent")
     # Still talking when the next question starts: the words go to the last answer and the question is asked again.
-    question = page.evaluate("[...document.querySelectorAll('#question p')].at(-1).innerText")
+    question = page.evaluate("[...document.querySelectorAll('#question p')].at(-1).textContent")
     if provider == "openai":
         page.evaluate("receive({type:'output_audio_buffer.started'})")
         page.evaluate("receive({type:'input_audio_buffer.speech_started'})")

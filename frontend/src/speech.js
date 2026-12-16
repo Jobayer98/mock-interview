@@ -1,4 +1,6 @@
-﻿// The browser names its voices but does not say which are female or male, so go by the names the systems ship.
+﻿import * as spoken from "./spoken";
+
+// The browser names its voices but does not say which are female or male, so go by the names the systems ship.
 const NAMES = {
   female: /\b(female|zira|aria|jenny|michelle|ana|emma|ava|samantha|karen|moira|tessa|victoria|susan|hazel|sonia|libby)\b/i,
   male: /\b(male|david|mark|guy|ryan|daniel|alex|fred|george|james|christopher|eric|roger|steffan|thomas|brian|andrew)\b/i,
@@ -15,6 +17,7 @@ export function createSpeech({ setRecording, sound, message, setAnswer, who }) {
     active: null,
     stop() {
       this.sentence = null;
+      spoken.finish();
       sound();
       window.speechSynthesis?.cancel();
       if (this.active) {
@@ -29,10 +32,18 @@ export function createSpeech({ setRecording, sound, message, setAnswer, who }) {
       const sentence = new SpeechSynthesisUtterance(text);
       this.sentence = sentence;
       sentence.onstart = () => {
-        if (this.sentence === sentence) sound("AI speaking · Microphone off");
+        if (this.sentence !== sentence) return;
+        sound("AI speaking · Microphone off");
+        spoken.follow(text);
+        setTimeout(() => this.sentence === sentence && spoken.unreported(), 900);
+      };
+      sentence.onboundary = (e) => {
+        if (this.sentence === sentence) spoken.reach(e.charIndex);
       };
       sentence.onend = () => {
-        if (this.sentence === sentence) sound();
+        if (this.sentence !== sentence) return;
+        spoken.finish();
+        sound();
       };
       sentence.lang = "en-US";
       const voice = pickVoice(window.speechSynthesis.getVoices?.() || [], who);
