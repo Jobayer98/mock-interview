@@ -10,8 +10,12 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-VOICE_VERSION = "voice/0.9"
-PERSONA_NAME = "Alex"  # placeholder persona; see IMPLEMENTATION_PLAN.md section 8
+VOICE_VERSION = "voice/0.10"
+# The interviewer the candidate picked. The name they hear and the voice that says it always come from the same choice.
+# Voices per provider are in web/realtime.py. Change a name here and in frontend/src/shared.tsx (a test compares them).
+INTERVIEWERS = {"female": "Sarah", "male": "Daniel"}
+DEFAULT_INTERVIEWER = "female"
+PERSONA_NAME = INTERVIEWERS[DEFAULT_INTERVIEWER]
 DEFAULT_ROLE_LABEL = "junior software engineer"
 
 OPENING = "Hi, thanks for joining today. I'm {name}, and I'll be interviewing you for the {role} role."

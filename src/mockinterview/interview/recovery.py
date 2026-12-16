@@ -9,6 +9,7 @@ from mockinterview.llm.base import LLM, MeteredLLM
 from mockinterview.storage import atomic_write, read_checkpoint, save_completion, session_path
 from . import voice_plan
 from .engine import Finished, InterviewEngine, ReportPending, Say
+from .voice import DEFAULT_INTERVIEWER
 
 
 class SequenceError(ValueError):
@@ -56,6 +57,10 @@ class Checkpoint:
         return {"plan": [{"phase": q.get("phase", q["topic"])}
                          for q in state["questions"]], **voice_plan.context(engine.state)}
 
+    def interviewer(self) -> str:
+        """Which voice to ask the provider for. Read from the saved interview, so it always matches the spoken name."""
+        return read_checkpoint(self.path)["state"].get("interviewer", DEFAULT_INTERVIEWER)
+
     def _collect_plan(self, engine):
         if self._planning is None:
             return
@@ -85,7 +90,7 @@ class Checkpoint:
         pending = isinstance(actions[-1], ReportPending)
         finished = isinstance(actions[-1], (Finished, ReportPending))
         response = {"seq": seq, "lines": lines, "finished": finished, "session_id": self.path.stem,
-                    "phase": engine.state.phase, "reason": engine.state.ended_reason}
+                    "phase": engine.state.phase, "reason": engine.state.ended_reason, "interviewer": engine.interviewer_name}
         if engine.state.phase == "question":
             state = engine.state
             response.update(number=state.index + 1, total=len(state.questions),

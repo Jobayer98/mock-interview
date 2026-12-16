@@ -5,9 +5,12 @@ from secrets import token_hex
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
+from mockinterview.interview.voice import INTERVIEWERS
 from mockinterview.interview.voice_plan import MOVES
 
 KEYS = {"openai": "OPENAI_API_KEY", "gemini": "GEMINI_API_KEY"}
+# Google lists Kore as female and Charon as male. OpenAI publishes no gender: marin and cedar are paired by how they sound.
+VOICES = {"openai": {"female": "marin", "male": "cedar"}, "gemini": {"female": "Kore", "male": "Charon"}}
 INSTRUCTIONS = """You are a professional AI interviewer in a live voice interview.
 Start only when given an opening prompt. Speak the supplied prompt naturally, then listen.
 This interview is in English only. Speak English, and treat every candidate utterance as
@@ -76,6 +79,8 @@ def negotiate(data):
     if not configured(provider):
         raise VoiceError(f"Set {KEYS[provider]} on the web server and restart it.")
     key = os.environ[KEYS[provider]].strip()
+    interviewer = data["interviewer"]
+    instructions = f"Your name is {INTERVIEWERS[interviewer]}.\n{INSTRUCTIONS}"
     try:
         silence_ms = int(os.getenv("MOCKINTERVIEW_VOICE_PAUSE_MS", "1200"))
         if not 300 <= silence_ms <= 2000:
@@ -88,11 +93,11 @@ def negotiate(data):
             raise ValueError("Invalid SDP")
         session = {
             "type": "realtime", "model": os.getenv("OPENAI_REALTIME_MODEL", "gpt-realtime-2.1"),
-            "instructions": INSTRUCTIONS, "tools": [dict(TOOL, type="function")],
+            "instructions": instructions, "tools": [dict(TOOL, type="function")],
             "audio": {"input": {"transcription": {"model": "gpt-4o-mini-transcribe", "language": "en"},
                                 "turn_detection": {"type": "server_vad", "silence_duration_ms": silence_ms,
                                                    "interrupt_response": True, "create_response": True}},
-                      "output": {"voice": "marin"}},
+                      "output": {"voice": VOICES[provider][interviewer]}},
         }
         boundary = token_hex(24)
         body = "".join(
@@ -106,8 +111,9 @@ def negotiate(data):
 
     setup = {
         "model": "models/gemini-3.8-live",
-        "generationConfig": {"responseModalities": ["AUDIO"]},
-        "systemInstruction": {"parts": [{"text": INSTRUCTIONS}]},
+        "generationConfig": {"responseModalities": ["AUDIO"], "speechConfig": {
+            "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": VOICES[provider][interviewer]}}}},
+        "systemInstruction": {"parts": [{"text": instructions}]},
         "tools": [{"functionDeclarations": [dict(TOOL, behavior="BLOCKING")]}],
         "inputAudioTranscription": {},
         "realtimeInputConfig": {"automaticActivityDetection": {"silenceDurationMs": silence_ms}},

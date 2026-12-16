@@ -10,6 +10,7 @@ from mockinterview.llm.base import LLM
 
 from .engine import Finished, InterviewEngine, Say
 from .policy import MAX_FOLLOWUPS
+from .voice import DEFAULT_INTERVIEWER
 
 
 class IO(Protocol):
@@ -60,13 +61,14 @@ class InterviewSession:
     explore: bool = False  # the full lifecycle: greeting, background conversation and open candidate questions
     calibrate: bool = False
     job_description: str = ""
+    interviewer: str = DEFAULT_INTERVIEWER
 
     def __post_init__(self) -> None:
         self._engine = InterviewEngine.new(
             self.llm, self.questions, model=self.model, turn_model=self.turn_model, max_followups=self.max_followups, warmup=self.warmup,
             ask_candidate_questions=self.ask_candidate_questions, time_budget_s=self.time_budget_s, phrasing_seed=self.phrasing_seed,
             turn_llm=self.turn_llm, clock=self.clock, grade_in_background=self.grade_in_background,
-            explore=self.explore, calibrate=self.calibrate, job_description=self.job_description)
+            explore=self.explore, calibrate=self.calibrate, job_description=self.job_description, interviewer=self.interviewer)
 
     def run(self) -> dict:
         return drive(self._engine, self.io)

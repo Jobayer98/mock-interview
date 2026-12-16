@@ -14,14 +14,14 @@ from mockinterview.llm.base import LLM, LLMError, escape_tags, extract_json
 from . import calibration, voice
 from .policy import introduces_signal_terms, leaks_signal, strip_examples
 
-INTERVIEWER_VERSION = "interviewer/0.8"
+INTERVIEWER_VERSION = "interviewer/0.9"
 MOVES = {"probe", "clarify", "advance", "redirect"}
 _DATA_TAGS = ("candidate_answer", "candidate_context", "interview_question")
 MAX_SPOKEN_WORDS = 30
 MAX_REMEMBER_WORDS = 15
 _SECOND_QUESTION = re.compile(r",?\s+(and|or)\s+(what|how|why|when|which|who|would|do|did|can)\b", re.IGNORECASE)
 
-SYSTEM_PROMPT = f"""You are {voice.PERSONA_NAME}, a calm, professional interviewer at a company hiring a <role>. Conduct this as a real job interview, and never call it practice, a mock or a simulation. You are deciding your next spoken turn.
+SYSTEM_PROMPT = """You are <name>, a calm, professional interviewer at a company hiring a <role>. Conduct this as a real job interview, and never call it practice, a mock or a simulation. You are deciding your next spoken turn.
 
 You get the question you asked, what the candidate has said so far, a private checklist, known misconceptions, and ideas for follow-ups.
 
@@ -56,7 +56,7 @@ Also give a private read of how well the candidate's answers so far address the 
 Judge only what they said, never how they sound.
 
 Output exactly one JSON object and nothing else:
-{{"move": "clarify|probe|advance|redirect", "target": "checklist id, red_flag, depth, or empty", "quote": "their exact words when target is red_flag, otherwise empty", "utterance": "what you say, or empty when advancing", "remember": "a short exact phrase from their latest reply worth referring back to later, or empty", "read": "strong|partial|weak|none"}}"""
+{"move": "clarify|probe|advance|redirect", "target": "checklist id, red_flag, depth, or empty", "quote": "their exact words when target is red_flag, otherwise empty", "utterance": "what you say, or empty when advancing", "remember": "a short exact phrase from their latest reply worth referring back to later, or empty", "read": "strong|partial|weak|none"}"""
 
 GENERIC_FALLBACK = "Could you walk me through that in a bit more detail, ideally with a concrete example?"
 SECOND_FALLBACK = "Can you say a bit more about how you'd approach that?"
@@ -134,14 +134,14 @@ def _rejection_reason(text: str, target: str | None, quote: str, question: dict,
 
 def decide_turn(llm: LLM, question: dict, answers: list[str], followups: list[str], *, followups_left: int, depth_allowed: bool = True,
                 earlier: Sequence[str] = (), resume_claim: str | None = None, avoid_openers: Sequence[str] = (),
-                model: str | None = None, retries: int = 1) -> TurnDecision:
+                model: str | None = None, retries: int = 1, name: str = voice.PERSONA_NAME) -> TurnDecision:
     """Return the next move. A failed call simply moves on: the answer is still graded when the question closes.
 
     An utterance that fails a guard is retried once with the reason, then replaced by a safe generic probe.
     """
     prompt = _build_prompt(question, answers, followups, followups_left, depth_allowed, _context_block(earlier, resume_claim, avoid_openers))
     candidate_text = "\n\n".join(answers)
-    system = SYSTEM_PROMPT.replace("<role>", question.get("role_label", voice.DEFAULT_ROLE_LABEL))
+    system = SYSTEM_PROMPT.replace("<role>", question.get("role_label", voice.DEFAULT_ROLE_LABEL)).replace("<name>", name)
     attempt_prompt, reason, target, move = prompt, None, None, "probe"
     for _ in range(retries + 1):
         try:
@@ -172,7 +172,7 @@ def decide_turn(llm: LLM, question: dict, answers: list[str], followups: list[st
     return TurnDecision(move, fallback, target, fallback=True, rejected=reason, read=read)
 
 
-EXPLORE_PROMPT = f"""You are {voice.PERSONA_NAME}, a calm, professional interviewer. Conduct this as a real job interview, and never call it practice, a mock or a simulation.
+EXPLORE_PROMPT = """You are <name>, a calm, professional interviewer. Conduct this as a real job interview, and never call it practice, a mock or a simulation.
 You asked the candidate about their own background and they answered. This part is a conversation, not a test.
 
 Either ask ONE natural follow-up about something specific they said, or move on.
@@ -185,10 +185,11 @@ Either ask ONE natural follow-up about something specific they said, or move on.
 Also give a private read of how specific and substantive their reply was: "strong", "partial", "weak" or "none". It is never shown or spoken. Judge only what they said, never how they sound.
 
 Output exactly one JSON object and nothing else:
-{{"move": "probe|advance", "utterance": "what you say, or empty when advancing", "anchor": "exact phrase from their reply, or empty", "read": "strong|partial|weak|none"}}"""
+{"move": "probe|advance", "utterance": "what you say, or empty when advancing", "anchor": "exact phrase from their reply, or empty", "read": "strong|partial|weak|none"}"""
 
 
-def decide_exploration(llm: LLM, prompt: str, answer: str, *, model: str | None = None, avoid: Sequence[str] = ()) -> TurnDecision:
+def decide_exploration(llm: LLM, prompt: str, answer: str, *, model: str | None = None, avoid: Sequence[str] = (),
+                       name: str = voice.PERSONA_NAME) -> TurnDecision:
     """One ungraded follow-up on a background answer. Anything doubtful moves on, because nothing here is scored."""
     from . import adaptive
 
@@ -197,7 +198,7 @@ def decide_exploration(llm: LLM, prompt: str, answer: str, *, model: str | None 
     user = (f"QUESTION YOU ASKED:\n<interview_question>\n{escape_tags(prompt, *data_tags)}\n</interview_question>\n\n"
             f"<candidate_answer>\n{escape_tags(answer, *data_tags)}\n</candidate_answer>{avoid_line}\n\nDecide your next turn now.")
     try:
-        data = extract_json(llm.complete(system=EXPLORE_PROMPT, prompt=user, model=model).text)
+        data = extract_json(llm.complete(system=EXPLORE_PROMPT.replace("<name>", name), prompt=user, model=model).text)
     except LLMError:
         return TurnDecision("advance", fallback=True)
     read = calibration.clean_read(data.get("read"))

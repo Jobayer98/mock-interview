@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass
 
 from mockinterview.resume.profile import probe_targets
-from .voice import GENERIC_EXPLORATIONS, GOALS, WARMUPS
+from .voice import DEFAULT_INTERVIEWER, GENERIC_EXPLORATIONS, GOALS, INTERVIEWERS, WARMUPS
 
 # Interview order: core competencies, then a practical scenario, then how they work.
 PHASES = ("technical", "problem_solving", "communication", "practical", "behavioral", "adaptability")
@@ -22,12 +22,15 @@ class Preferences:
     phases: tuple[str, ...] = PHASES
     job_description: str = ""
     goals: str = ""
+    interviewer: str = DEFAULT_INTERVIEWER
 
     def __post_init__(self):
         if (self.role.lower().strip(), self.level.lower().strip()) != ("software engineer", "junior"):
             raise ValueError("Only junior software engineer interviews are supported.")
         if not self.phases or len(set(self.phases)) != len(self.phases) or set(self.phases) - set(PHASES):
             raise ValueError("Choose distinct supported phases.")
+        if self.interviewer not in INTERVIEWERS:
+            raise ValueError("Choose a female or male interviewer.")
         if self.difficulty not in DIFFICULTIES:
             raise ValueError("Choose foundation, standard or stretch difficulty.")
         if not math.isfinite(self.minutes) or not 2 + 3 * len(self.phases) <= self.minutes <= 120:

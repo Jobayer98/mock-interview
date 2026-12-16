@@ -54,7 +54,7 @@ class LocalApp:
                 current = saved.current()
                 if current["finished"] or current["seq"] != data["seq"]:
                     raise SequenceError("Voice session is stale")
-                credentials = realtime.negotiate(data)
+                credentials = realtime.negotiate({**data, "interviewer": saved.interviewer()})
                 if not self.live_checkpoint or self.live_checkpoint.path != saved.path:
                     self.live_checkpoint = saved
                 credentials["context"] = self.live_checkpoint.connect_voice()
@@ -112,7 +112,8 @@ class LocalApp:
         if profile:
             questions, _ = personalize_plan(grade.for_purpose("resume"), questions, profile, text)
         response = Checkpoint(self.folder, sid, grade, self.turns).start(questions, prefs.minutes, explore=True, calibrate=True,
-                                                                              job_description=prefs.job_description)
+                                                                              job_description=prefs.job_description,
+                                                                              interviewer=prefs.interviewer)
         self.openers.appendleft(questions[0]["warmup_prompt"])
         # Shown to the candidate so they can see what the interview was tailored from. Not saved in the checkpoint.
         return {**response, "resume": self._summary(profile)} if profile else response
@@ -166,7 +167,7 @@ def make_server(app: LocalApp, port=8765):
             self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Content-Security-Policy", "default-src 'self'; connect-src 'self' "
+            self.send_header("Content-Security-Policy", "default-src 'self'; img-src 'self' data:; connect-src 'self' "
                              "wss://generativelanguage.googleapis.com; frame-ancestors 'none'; "
                              "base-uri 'none'; form-action 'none'")
             self.end_headers()

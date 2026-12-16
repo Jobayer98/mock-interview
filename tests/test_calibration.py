@@ -198,7 +198,7 @@ def test_the_level_path_is_saved_with_the_session_and_survives_a_restart():
     actions = reply(restored)
     actions += reply(restored, "No")
     session = next(a for a in actions if isinstance(a, Finished)).session
-    assert session["calibration"]["path"][0]["to"] == "stretch" and session["versions"]["interviewer"] == "interviewer/0.8"
+    assert session["calibration"]["path"][0]["to"] == "stretch" and session["versions"]["interviewer"] == "interviewer/0.9"
 
 
 # --- a human opening ---

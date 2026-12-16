@@ -114,6 +114,7 @@ class SessionState:
     calibrate: bool = False  # pitch each phase's question at the level the candidate has shown
     calibration: dict | None = None
     exploration: dict | None = None
+    interviewer: str = voice.DEFAULT_INTERVIEWER
     role_facts: list[str] = field(default_factory=list)  # safe sentences from the candidate's job description, for their questions
     role_facts_used: list[str] = field(default_factory=list)
     questions_answered: int = 0
@@ -171,10 +172,10 @@ class InterviewEngine:
     @classmethod
     def new(cls, llm: LLM, questions: list[dict], *, model: str | None = None, turn_model: str | None = None, max_followups: int = MAX_FOLLOWUPS,
             warmup: bool = True, ask_candidate_questions: bool = True, time_budget_s: float | None = None, phrasing_seed: int | None = None,
-            explore: bool = False, calibrate: bool = False, job_description: str = "",
+            explore: bool = False, calibrate: bool = False, job_description: str = "", interviewer: str = voice.DEFAULT_INTERVIEWER,
             turn_llm: LLM | None = None, clock: Callable[[], float] = time.time, grade_in_background: bool = True) -> "InterviewEngine":
         state = SessionState(questions=questions, model=model, turn_model=turn_model, max_followups=max_followups, warmup=warmup,
-                             explore=explore and warmup, calibrate=calibrate, role_facts=candidate_questions.role_facts(job_description),
+                             explore=explore and warmup, calibrate=calibrate, interviewer=interviewer, role_facts=candidate_questions.role_facts(job_description),
                              ask_candidate_questions=ask_candidate_questions, time_budget_s=time_budget_s, phrasing=voice.Phrasing(phrasing_seed),
                              llm_calls=llm.log if isinstance(llm, MeteredLLM) else [], started_at=time.time(), started_clock=clock())
         return cls(llm, state, turn_llm=turn_llm, clock=clock, grade_in_background=grade_in_background)
@@ -288,6 +289,10 @@ class InterviewEngine:
         self.state.ended_reason = kind
         return self._say(voice.CRISIS if kind == "crisis" else voice.STOPPING, "support" if kind == "crisis" else "outro", question_id=question_id)
 
+    @property
+    def interviewer_name(self) -> str:
+        return voice.INTERVIEWERS[self.state.interviewer]
+
     def _elapsed(self) -> float:
         return self._clock() - self.state.started_clock
 
@@ -299,7 +304,7 @@ class InterviewEngine:
         if s.calibrate:
             s.calibration = calibration.begin(first.get("requested_difficulty"))
         structure = [q["phase"] for q in s.questions if "phase" in q] if s.explore else []
-        yield self._say(voice.opening(first.get("role_label", voice.DEFAULT_ROLE_LABEL), phases=structure,
+        yield self._say(voice.opening(first.get("role_label", voice.DEFAULT_ROLE_LABEL), self.interviewer_name, phases=structure,
                                       questions_at_end=s.ask_candidate_questions), "intro")
         if s.warmup and s.explore:
             # Human opening: say hello and ask one thing. The introduction is the next turn.
@@ -454,7 +459,8 @@ class InterviewEngine:
                     and text.casefold() != s.exploration["prompt"].casefold()):
                 decision = TurnDecision("probe", text, remember=anchor, read=decision.read)
             return decision
-        return decide_exploration(self._turn_llm, s.exploration["prompt"], reply, model=s.turn_model, avoid=list(s.recent_openers))
+        return decide_exploration(self._turn_llm, s.exploration["prompt"], reply, model=s.turn_model, avoid=list(s.recent_openers),
+                                  name=self.interviewer_name)
 
     def _end_exploration(self) -> Iterator[Action]:
         """Ask what they want to do next, unless they have already said it or the time is needed for the scored questions."""
@@ -585,7 +591,8 @@ class InterviewEngine:
         return decide_turn(self._turn_llm, q, rec["answers"], rec["followups"], followups_left=followups_left,
                            depth_allowed=q.get("difficulty") != "foundation" and rec["depth_followups"] < MAX_DEPTH_FOLLOWUPS, model=s.turn_model,
                            earlier=[quote for question_id, quote in s.memory if question_id != q["id"]],
-                           resume_claim=(q.get("personalized_from") or {}).get("quote"), avoid_openers=list(s.recent_openers))
+                           resume_claim=(q.get("personalized_from") or {}).get("quote"), avoid_openers=list(s.recent_openers),
+                           name=self.interviewer_name)
 
     def _apply_turn(self, q: dict, rec: dict, decision: TurnDecision) -> Iterator[Action]:
         s = self.state
