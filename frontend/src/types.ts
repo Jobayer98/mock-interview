@@ -6,6 +6,8 @@ export type Options = {
   mode: string;
   voice?: boolean;
   captions?: boolean;
+  interviewer?: "female" | "male";
+  photo?: string; // a small square data URL, kept in this tab only
 };
 export type Preferences = {
   role: string;
@@ -15,6 +17,7 @@ export type Preferences = {
   job_description: string;
   difficulty: string;
   phases: string[];
+  interviewer: "female" | "male";
 };
 export type Turn = {
   followup?: number;
@@ -27,6 +30,7 @@ export type Turn = {
   number?: number;
   total?: number;
   resume?: ProfileData;
+  interviewer?: string;
 };
 export type Session = { id: string; mode: string; turn?: Turn };
 export type Experience = {

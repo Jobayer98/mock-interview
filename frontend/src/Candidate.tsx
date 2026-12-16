@@ -1,6 +1,9 @@
 import type { Preferences, ProfileData } from "./types";
 import { Fragment, useLayoutEffect, useRef } from "react";
-import { call, cli, encode, Icon, Mode, newId, phases, ProviderHint, titleCase, useStudio } from "./shared";
+import {
+  Avatar, call, cli, encode, Icon, interviewerLabel, Mode, newId, phases, portrait, ProviderHint, titleCase, useStudio,
+} from "./shared";
+import type { Interviewer } from "./shared";
 import { providers, isNative } from "./voice";
 
 function ResumeInput(props: React.ComponentProps<"input">) {
@@ -142,7 +145,20 @@ export function Resume() {
   );
 }
 export function Profile() {
-  const { name, options } = useStudio();
+  const { name, options, update, task, message, busy } = useStudio();
+  function choose(e: React.ChangeEvent<HTMLInputElement>) {
+    const input = e.target;
+    const photo = input.files?.[0];
+    if (!photo) return;
+    task(async () => {
+      try {
+        update({ photo: await portrait(photo) });
+      } finally {
+        input.value = "";
+      }
+      message("Photo saved.");
+    });
+  }
   return (
     <section id="profile" className="narrow">
       <h1>Candidate profile</h1>
@@ -151,7 +167,24 @@ export function Profile() {
           <h2 className="username">{name}</h2>
           <a href="#settings">Edit profile</a>
         </div>
-        <p>Junior software engineer</p>
+        <div className="photoRow">
+          <Avatar className="large" />
+          <div>
+            <p>Junior software engineer</p>
+            <div className="actions">
+              <label className="button">
+                {options.photo ? "Change photo" : "Add photo"}
+                <input id="photo" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy} onChange={choose} />
+              </label>
+              {options.photo && (
+                <button type="button" id="removePhoto" onClick={() => update({ photo: "" })}>
+                  Remove
+                </button>
+              )}
+            </div>
+            <small>Shown beside the interviewer. It stays in this browser tab and is never uploaded.</small>
+          </div>
+        </div>
         <p id="goal">{options.goal || "Set a practice goal in settings."}</p>
         <a href="#setup">
           Configure interview <Icon name="arrow-right" />
@@ -252,8 +285,8 @@ export function Settings() {
   );
 }
 export function Setup() {
-  const { prefs, edit, file, resume, missing, setReady, go, message, busy } = useStudio();
-  function field(name: keyof Omit<Preferences, "phases">) {
+  const { prefs, edit, update, file, resume, missing, setReady, go, message, busy } = useStudio();
+  function field(name: keyof Omit<Preferences, "phases" | "interviewer">) {
     return {
       name,
       value: prefs[name],
@@ -341,10 +374,27 @@ export function Setup() {
             <input {...field("goals")} maxLength={1000} placeholder="For example, SQL and testing" />
           </label>
         </details>
-        <label>
-          Interview mode
-          <Mode />
-        </label>
+        <div className="grid">
+          <label>
+            Interview mode
+            <Mode />
+          </label>
+          <label>
+            Interviewer
+            <select
+              name="interviewer"
+              value={prefs.interviewer}
+              onChange={(e) => {
+                const interviewer = e.target.value as Interviewer;
+                update({ interviewer });
+                edit({ interviewer });
+              }}
+            >
+              <option value="female">{interviewerLabel("female")}</option>
+              <option value="male">{interviewerLabel("male")}</option>
+            </select>
+          </label>
+        </div>
         <ProviderHint />
         <button disabled={busy} className="primary">
           Continue <Icon name="arrow-right" />
@@ -379,6 +429,7 @@ export function Prepare() {
           {prefs.phases.map(titleCase).join(" · ")}
           {file && " · Resume attached"}
         </p>
+        <p id="interviewer">Interviewer: {interviewerLabel(prefs.interviewer)}</p>
         <ol>
           <li>Introduce yourself briefly. This warm-up is unscored.</li>
           <li id="instructions">{instructions}</li>

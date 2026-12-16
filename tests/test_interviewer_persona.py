@@ -1,5 +1,7 @@
 """The interviewer's name and voice come from one choice, so a male voice never says a female name."""
 import json
+import re
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -57,3 +59,10 @@ def test_an_unknown_interviewer_is_rejected_and_old_sessions_still_open():
     saved = engine.snapshot()
     saved.pop("interviewer")
     assert InterviewEngine.restore(Model(), saved).interviewer_name == voice.PERSONA_NAME
+
+
+def test_every_choice_has_a_name_a_voice_and_a_label_in_the_app():
+    source = (Path(__file__).parents[1] / "frontend/src/shared.tsx").read_text(encoding="utf-8")
+    shown = dict(re.findall(r'(\w+): "(\w+)"', re.search(r"interviewers = \{(.+?)\}", source).group(1)))
+    assert shown == voice.INTERVIEWERS
+    assert all(set(voices) == set(voice.INTERVIEWERS) for voices in realtime.VOICES.values())

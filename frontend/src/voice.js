@@ -1,6 +1,8 @@
 ﻿"use strict";
 // Provider audio never traverses the Python server. Only the input transcription
 // can be committed as evidence. The tool can only select a bounded move.
+import { analyser, listen } from "./meter";
+
 export const providers = { openai: "OpenAI Realtime", gemini: "Gemini 3.8 Live" };
 export const available = document.body.dataset.providers.split(" ").filter(Boolean);
 export const isNative = (mode) => Object.hasOwn(providers, mode);
@@ -90,6 +92,12 @@ export class LiveRoom {
       this.track = stream.getAudioTracks()[0];
       this.track.onended = () => this.fail("Microphone disconnected.");
       this.ui.update({ heard: "Setting up live audio…" });
+      // One context per side for Gemini. OpenAI plays through WebRTC, so its context only measures.
+      this.input ||= new AudioContext();
+      this.mic = this.input.createMediaStreamSource(stream);
+      const heard = analyser(this.input);
+      this.mic.connect(heard);
+      listen("candidate", heard);
       if (this.provider === "openai") await this.openai();
       else await this.gemini();
     } catch (error) {
@@ -115,6 +123,8 @@ export class LiveRoom {
   close() {
     if (this.closed) return;
     this.closed = true;
+    listen("interviewer", null);
+    listen("candidate", null);
     clearTimeout(this.timeout);
     clearTimeout(this.wait);
     clearTimeout(this.watch);
@@ -269,7 +279,10 @@ export class LiveRoom {
     const pc = (this.pc = new RTCPeerConnection());
     this.audio = new Audio();
     pc.ontrack = (e) => {
-      this.audio.srcObject = e.streams[0] || new MediaStream([e.track]);
+      const remote = (this.audio.srcObject = e.streams[0] || new MediaStream([e.track]));
+      const spoken = analyser(this.input);
+      this.input.createMediaStreamSource(remote).connect(spoken);
+      listen("interviewer", spoken);
       this.audio.play().catch(() => this.fail("Audio playback was blocked.", false));
     };
     pc.onconnectionstatechange = () => {
@@ -345,7 +358,10 @@ export class LiveRoom {
     await this.input.audioWorklet.addModule("/capture.js");
     if (this.closed) return;
     this.worklet = new AudioWorkletNode(this.input, "capture");
-    this.input.createMediaStreamSource(this.stream).connect(this.worklet);
+    this.mic.connect(this.worklet);
+    this.speaker = analyser(this.output);
+    this.speaker.connect(this.output.destination);
+    listen("interviewer", this.speaker);
     this.worklet.connect(this.input.destination);
     const { token, setup, context } = await this.ui.call("voice", {
       provider: this.provider,
@@ -407,7 +423,7 @@ export class LiveRoom {
       Float32Array.from(samples, (n) => n / 32768),
       0,
     );
-    source.connect(context.destination);
+    source.connect(this.speaker);
     this.playing.add(source);
     source.onended = () => {
       this.playing.delete(source);

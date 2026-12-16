@@ -1,5 +1,5 @@
 import { Fragment, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Icon, pages, useStudio } from "./shared";
+import { Avatar, Icon, pages, useStudio } from "./shared";
 
 function mediaQuery(query: string) {
   const media = matchMedia(query);
@@ -98,14 +98,7 @@ export default function Shell({ children }: React.PropsWithChildren) {
             Settings
           </a>
           <a className="account" href="#profile" aria-current={current("profile")}>
-            <b className="avatar">
-              {name
-                .split(/\s+/)
-                .slice(0, 2)
-                .map((s) => s[0])
-                .join("")
-                .toUpperCase()}
-            </b>
+            <Avatar />
             <span>
               <strong className="username">{name}</strong>
               <small>Candidate profile</small>

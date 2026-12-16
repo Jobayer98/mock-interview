@@ -1,6 +1,7 @@
 import type { Turn, Card } from "./types";
 import { useEffect, useRef, useState } from "react";
-import { ConfirmDialog, Icon, Orb, call, titleCase, useStudio } from "./shared";
+import { Avatar, ConfirmDialog, Icon, Orb, interviewers, call, titleCase, useStudio } from "./shared";
+import { listen, Person } from "./meter";
 import { createSpeech } from "./speech";
 import { isNative, LiveRoom, providers } from "./voice";
 
@@ -23,21 +24,9 @@ function position(turn: Turn) {
 }
 const clock = (seconds: number) =>
   String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
-// Decorative level meters beside the avatar. Heights are fixed; the stage state decides whether they move.
-const levels = Array.from({ length: 34 }, (_, i) => {
-  const centre = 1 - i / 34;
-  return Math.round(10 + 78 * centre * centre * (0.35 + 0.65 * Math.abs(Math.sin(i * 1.9 + 0.6))));
-});
-function Bars({ side }: { side: "left" | "right" }) {
-  const order = side === "left" ? [...levels].reverse() : levels;
-  return (
-    <div className={"bars " + side} aria-hidden="true">
-      {order.map((h, i) => (
-        <span key={i} style={{ height: h + "%", ["--i" as string]: i }} />
-      ))}
-    </div>
-  );
-}
+// Stable elements, so the memoized tiles are not rendered again with every caption.
+const orb = <Orb />;
+const avatar = <Avatar own />;
 function Waves() {
   return (
     <svg className="waves" viewBox="0 0 1440 320" preserveAspectRatio="none" aria-hidden="true">
@@ -127,7 +116,7 @@ export default function Interview() {
     muted: false,
     heard: "Reconnect to resume microphone audio and automatic submission.",
   });
-  const [speech] = useState(() => createSpeech({ sound, setAnswer, setRecording, message }));
+  const [speech] = useState(() => createSpeech({ sound, setAnswer, setRecording, message, who: options.interviewer || "female" }));
   const room = useRef<LiveRoom | null>(null);
   const retries = useRef({ count: 0, timer: 0 as number | ReturnType<typeof setTimeout> });
   const box = useRef<HTMLDivElement>(null);
@@ -217,6 +206,15 @@ export default function Interview() {
       speech.stop();
     };
   }, []);
+  useEffect(() => {
+    if (mode !== "manual") return;
+    listen("interviewer", /^AI speaking/.test(audio) ? "simulated" : null);
+    listen("candidate", recording ? "simulated" : null);
+    return () => {
+      listen("interviewer", null);
+      listen("candidate", null);
+    };
+  }, [audio, recording]);
   const over = !!turn?.finished;
   useEffect(() => {
     // Reloading or closing the tab ends live audio and abandons the dictation in progress.
@@ -261,22 +259,12 @@ export default function Interview() {
   const unheard =
     mode === "text" || (native && !connected) || (mode === "manual" && !window.speechSynthesis);
   const captions = options.captions !== false || unheard || turn.finished;
-  const stage = turn.finished
-    ? "done"
-    : state.muted
-      ? "muted"
-      : /^AI speaking/.test(audio)
-        ? "speaking"
-        : busy || /^(Preparing|Processing|Connecting)/.test(audio)
-          ? "thinking"
-          : /^Listening/.test(audio)
-            ? "listening"
-            : "idle";
   const tone = /^(Disconnected|Paused)/.test(state.connection) ? "bad" : /^(Live|Connected)/.test(state.connection) ? "good" : "";
   const online = tone === "good" ? "Online" : state.connection;
   const tailored = sessionStorage.tailored;
+  const interviewer = turn.interviewer || interviewers[options.interviewer || "female"];
   return (
-    <section id="interview" className="room" data-stage={stage}>
+    <section id="interview" className="room">
       <Waves />
       <TimeBar done={turn.finished} />
       <div className="roomBar">
@@ -293,15 +281,13 @@ export default function Interview() {
         </div>
       </div>
       <div className="stage">
-        <div className="stageRow">
-          <Bars side="left" />
-          <div className="portrait">
-            <Orb />
-          </div>
-          <Bars side="right" />
-        </div>
-        <div className="namePill">
-          <Icon name="audio-lines" /> AI Interviewer
+        <div className="people">
+          <Person side="interviewer" name={interviewer} role="AI interviewer">
+            {orb}
+          </Person>
+          <Person side="candidate" name={options.displayName || "You"} role={state.muted ? "Muted" : "Candidate"}>
+            {avatar}
+          </Person>
         </div>
         <small id="sound" aria-live="polite">
           {audio || (mode === "text" ? "Text mode" : "Microphone off")}
@@ -319,7 +305,7 @@ export default function Interview() {
               <Icon name="audio-lines" />
             </span>
             <div className="bubble">
-              <p className="who">AI Interviewer</p>
+              <p className="who">{interviewer}</p>
               <div id="question" aria-live="polite">
                 {turn.lines.map((line, i) => (
                   <p key={i}>{line}</p>

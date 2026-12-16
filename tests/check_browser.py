@@ -1,4 +1,5 @@
 ﻿"""Run via uv run --no-project --with playwright python tests/check_browser.py."""
+import base64
 import os
 import subprocess
 import tempfile
@@ -65,7 +66,9 @@ def check_native(browser, port, provider):
     page.select_option("#mode", provider)
     page.click(".hero a")
     assert page.input_value("#preferences [name=mode]") == provider
+    page.select_option("[name=interviewer]", "male")
     page.click("#preferences button.primary")
+    assert "Daniel" in page.inner_text("#interviewer") and "Male voice" in page.inner_text("#interviewer")
     page.check("[name=consent]")
     page.click("#ready button")
     if provider == "gemini":
@@ -142,6 +145,7 @@ def check_native(browser, port, provider):
         wait_for_event("sent.filter(m=>m.toolResponse).length === 2")
     assert answers[-1]["probe"] == example
     assert example in page.inner_text("#question")
+    check_people(page, provider, wait_for_event)
     check_long_answer(page, provider, answers, wait_for_event)
     # The room shows what each side said, and has no Skip button: declining is understood from the words.
     assert not page.locator("#skip").count()
@@ -187,9 +191,30 @@ def speak(page, provider, text, turn):
             toolCall:{functionCalls:[{id,name:"next_turn",args:{move:"advance"}}]}})""", [text + " ", turn])
 
 
+def check_people(page, provider, wait_for_event):
+    """Two tiles side by side, and the audio itself lights up the side that is talking."""
+    boxes = [page.locator(f".person.{side}").bounding_box() for side in ("interviewer", "candidate")]
+    assert boxes[0]["y"] == boxes[1]["y"] and boxes[0]["x"] + boxes[0]["width"] <= boxes[1]["x"]
+    assert page.inner_text(".person.interviewer strong") == "Daniel" and "I'm Daniel," not in page.inner_text(".person.candidate")
+    assert page.locator(".person.candidate .icon").count() == 1  # no name yet, so no initials from the sample profile
+    talking = "document.querySelector('.person.%s').hasAttribute('data-talking')"
+    wait_for_event("!" + talking % "interviewer")
+    if provider == "gemini":
+        page.evaluate("""() => {
+            const tone = new Int16Array(24000), bytes = new Uint8Array(tone.buffer);
+            for (let i = 0; i < tone.length; i++) for (const hz of [150,300,600,900,1400,2100,3000])
+                tone[i] += 4000 * Math.sin(2 * Math.PI * hz * i / 24000);
+            let text = ""; for (const b of bytes) text += String.fromCharCode(b);
+            receive({serverContent:{modelTurn:{parts:[{inlineData:{data:btoa(text)}}]}}});
+        }""")
+        wait_for_event(talking % "interviewer")
+        assert not page.evaluate(talking % "candidate")
+        wait_for_event("!" + talking % "interviewer")
+
+
 def check_long_answer(page, provider, answers, wait_for_event):
     """A long answer with thinking pauses is one answer, and nothing in the room moves when the question changes."""
-    layout = """JSON.stringify([".portrait",".namePill","#captions",".controls"].map(s=>{
+    layout = """JSON.stringify([".people",".person.candidate .portrait","#captions",".controls"].map(s=>{
         const e=document.querySelector(s); return [Math.round(e.offsetLeft),Math.round(e.offsetTop),e.offsetWidth,e.offsetHeight];}))"""
     before, count = page.evaluate(layout), len(answers)
     asked = page.inner_text("#question")
@@ -261,6 +286,16 @@ def check():
                     page.click("#options button")
                     page.click('nav a[href="#profile"]')
                     assert page.inner_text("#profile .username") == "Test Candidate"
+                    # A wide photo is cropped to a small square, kept in the tab and shown in the app.
+                    photo = page.evaluate("""() => { const c = document.createElement("canvas"); c.width = 900; c.height = 500;
+                        c.getContext("2d").fillRect(0, 0, 900, 500); return c.toDataURL("image/png").split(",")[1]; }""")
+                    page.set_input_files("#photo", {"name": "me.png", "mimeType": "image/png", "buffer": base64.b64decode(photo)})
+                    page.locator("#status", has_text="Photo saved").wait_for()
+                    assert page.evaluate("""async () => { const i = document.querySelector("#profile img.avatar");
+                        await i.decode(); return [i.naturalWidth, i.naturalHeight]; }""") == [320, 320]
+                    assert page.evaluate("JSON.parse(sessionStorage.options).photo.length") < 60000
+                    page.set_input_files("#photo", {"name": "me.gif", "mimeType": "image/gif", "buffer": b"GIF89a"})
+                    page.locator("#status", has_text="Choose a JPG").wait_for()
                     page.click('nav a[href="#analytics"]')
                     page.select_option("#breakdown select", "7")
                     page.locator("#detail button").first.click()
@@ -326,6 +361,9 @@ def check():
                 page.get_by_text("Send answer", exact=False).click()
                 page.locator("#status", has_text="Connection lost").wait_for()
                 assert page.input_value("#answer") == "A corrected example."
+                if width == 1280:
+                    assert page.locator(".person.candidate img.avatar").count() == 1
+                    assert page.inner_text(".person.candidate strong") == "Test Candidate"
                 places = set()
                 for index in range(12):  # greeting, introduction, background and follow-up, career goals, six questions, closing
                     if index:

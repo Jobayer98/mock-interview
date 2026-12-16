@@ -311,6 +311,40 @@ nav small {
   border-radius: 50%;
   font-size: 13px;
 }
+img.avatar {
+  object-fit: cover;
+}
+.avatar.large {
+  width: 84px;
+  height: 84px;
+  font-size: 26px;
+}
+.photoRow {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 12px 0;
+}
+.photoRow input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+label.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+}
+label.button:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 .account small {
   display: block;
   font-size: 12px;
@@ -1215,7 +1249,6 @@ body.live main {
   border: 1px solid var(--glass-line);
   border-radius: 30px;
   background: var(--glass);
-  backdrop-filter: blur(10px);
   font-size: 13px;
 }
 .roomTitle h1 {
@@ -1286,75 +1319,86 @@ body.live main {
   justify-items: center;
   gap: 10px;
 }
-.stageRow {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
+/* Two people side by side. The tile of whoever is talking lights up; meter.tsx sets data-talking from the audio. */
+.people {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
+  width: 100%;
+}
+.person {
+  --voice: #9d8aff;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 16px 16px 12px;
+  position: relative;
+  contain: layout;
+  border: 1px solid var(--card-line);
+  border-radius: 24px;
+  background: var(--card);
+}
+.person.candidate {
+  --voice: #5b9bff;
+}
+/* Only opacity changes, which the compositor handles without repainting the tile. */
+.person::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--voice);
+  border-radius: inherit;
+  box-shadow: 0 0 34px color-mix(in srgb, var(--voice) 45%, transparent);
+  opacity: 0;
+  transition: opacity 0.2s;
+  pointer-events: none;
+}
+.person[data-talking]::before {
+  opacity: 1;
+}
+.person strong {
+  max-width: 100%;
+  margin-top: 10px;
+  font-size: 17px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.person small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.meter {
+  width: min(100%, 240px);
+  height: 38px;
+  margin-top: 4px;
+  color: var(--voice);
 }
 .portrait {
-  flex: none;
-  width: 140px;
+  width: clamp(92px, 14dvh, 132px);
   aspect-ratio: 1;
-  padding: 6px;
+  padding: 5px;
   border-radius: 50%;
-  background: conic-gradient(from 200deg, #8e7bff, #3b7bff, #b27dff, #8e7bff);
-  box-shadow:
-    0 0 0 6px #5b4bff2e,
-    0 0 70px #6a4cff88;
-  transition: opacity 0.3s;
+  background: var(--voice);
+}
+.portrait .orb,
+.portrait .avatar {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  font-size: 36px;
+}
+.portrait .avatar .icon {
+  width: 44px;
+  height: 44px;
 }
 .portrait .orb {
-  width: 100%;
   box-shadow:
     inset 2px 3px 8px #fff8,
     inset -4px -8px 14px #d8b6ff80;
-}
-.bars {
-  flex: 1;
-  min-width: 0;
-  height: 84px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  overflow: hidden;
-}
-.bars.left {
-  justify-content: flex-end;
-}
-.bars.right {
-  justify-content: flex-start;
-}
-.bars span {
-  flex: none;
-  width: 3px;
-  border-radius: 3px;
-  transform: scaleY(0.4);
-  transition: transform 0.3s;
-}
-.bars.left span {
-  background: linear-gradient(#b27dff, #6a3bff);
-}
-.bars.right span {
-  background: linear-gradient(#5b9bff, #2f56ff);
-}
-.namePill {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 26px;
-  margin-top: -22px;
-  position: relative;
-  border: 1px solid var(--glass-line);
-  border-radius: 30px;
-  background: var(--pill);
-  backdrop-filter: blur(10px);
-  font-size: 17px;
-  font-weight: 600;
-}
-.namePill .icon {
-  color: var(--accent);
 }
 #sound {
   color: var(--ink);
@@ -1386,11 +1430,10 @@ body.live main {
   border: 1px solid var(--card-line);
   border-radius: 26px;
   padding: 22px 28px;
-  height: clamp(190px, 34dvh, 320px);
+  height: clamp(170px, 28dvh, 300px);
   overflow: auto;
   scrollbar-gutter: stable;
   box-shadow: var(--card-shadow);
-  backdrop-filter: blur(14px);
 }
 .bubbleRow {
   display: flex;
@@ -1519,13 +1562,7 @@ button[aria-pressed="true"]:not(.primary) {
   width: 34px;
   height: 34px;
 }
-/* Animations always run on the same clock and only pause between states. Starting or removing one would make it jump. */
-.iconBtn.big {
-  animation: halo 1.8s infinite ease-in-out paused;
-}
-[data-stage="listening"] .iconBtn.big {
-  animation-play-state: running;
-}
+
 .endBtn {
   width: 140px;
   height: 56px;
@@ -1599,51 +1636,6 @@ button[aria-pressed="true"]:not(.primary) {
   opacity: 1;
   transform: translate(-50%, 0);
 }
-.portrait {
-  animation: breathe 2s infinite ease-in-out paused;
-}
-[data-stage="speaking"] .portrait,
-[data-stage="thinking"] .portrait {
-  animation-play-state: running;
-}
-[data-stage="muted"] .portrait,
-[data-stage="idle"] .portrait {
-  opacity: 0.75;
-}
-.bars span {
-  animation: level 0.9s infinite alternate ease-in-out paused;
-  animation-delay: calc(var(--i) * -70ms);
-}
-[data-stage="speaking"] .bars span,
-[data-stage="listening"] .bars span {
-  animation-play-state: running;
-}
-.portrait .orb svg {
-  animation: pulse 0.85s infinite alternate ease-in-out paused;
-}
-[data-stage="listening"] .portrait .orb svg {
-  animation-play-state: running;
-}
-@keyframes level {
-  from {
-    transform: scaleY(0.25);
-  }
-  to {
-    transform: scaleY(1);
-  }
-}
-@keyframes breathe {
-  50% {
-    transform: scale(1.04);
-  }
-}
-@keyframes halo {
-  50% {
-    box-shadow:
-      0 0 0 16px #6a4cff14,
-      0 0 52px #6a4cffcc;
-  }
-}
 .confirm {
   width: min(92vw, 440px);
   padding: 26px;
@@ -1711,20 +1703,24 @@ summary .pill {
   #position {
     display: none;
   }
-  .portrait {
-    width: 112px;
+  .people {
+    gap: 10px;
   }
-  .bars {
-    height: 64px;
-    gap: 3px;
+  .person {
+    padding: 14px 8px 10px;
+    border-radius: 18px;
   }
-  .bars span {
-    width: 2px;
-  }
-  .namePill {
-    margin-top: -18px;
-    padding: 7px 20px;
+  .person strong {
     font-size: 15px;
+  }
+  .portrait {
+    width: 92px;
+  }
+  .portrait .avatar {
+    font-size: 28px;
+  }
+  .meter {
+    height: 34px;
   }
   .captions {
     padding: 14px;

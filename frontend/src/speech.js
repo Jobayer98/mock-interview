@@ -1,4 +1,16 @@
-﻿export function createSpeech({ setRecording, sound, message, setAnswer }) {
+﻿// The browser names its voices but does not say which are female or male, so go by the names the systems ship.
+const NAMES = {
+  female: /\b(female|zira|aria|jenny|michelle|ana|emma|ava|samantha|karen|moira|tessa|victoria|susan|hazel|sonia|libby)\b/i,
+  male: /\b(male|david|mark|guy|ryan|daniel|alex|fred|george|james|christopher|eric|roger|steffan|thomas|brian|andrew)\b/i,
+};
+export function pickVoice(voices, who) {
+  const english = voices.filter((v) => /^en\b/i.test(v.lang));
+  const fits = english.filter((v) => NAMES[who].test(v.name));
+  return fits.find((v) => /^en[-_]US/i.test(v.lang)) || fits[0] || null;
+}
+window.speechSynthesis?.getVoices(); // Chrome loads the list on the first request
+
+export function createSpeech({ setRecording, sound, message, setAnswer, who }) {
   const speech = {
     active: null,
     stop() {
@@ -23,6 +35,8 @@
         if (this.sentence === sentence) sound();
       };
       sentence.lang = "en-US";
+      const voice = pickVoice(window.speechSynthesis.getVoices?.() || [], who);
+      if (voice) sentence.voice = voice;
       sentence.onerror = (e) => {
         sentence.onend();
         if (!["canceled", "interrupted"].includes(e.error))

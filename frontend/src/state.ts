@@ -35,6 +35,7 @@ export function useStudioState() {
     job_description: "",
     difficulty: "standard",
     phases,
+    interviewer: options.interviewer || "female",
   });
   const [ready, setReady] = useState(false);
   const [session, setSession] = useState<Session | null>(() =>

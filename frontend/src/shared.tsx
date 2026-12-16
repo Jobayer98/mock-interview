@@ -30,6 +30,10 @@ export const phases = [
   "behavioral",
   "adaptability",
 ];
+// Keep the names in step with INTERVIEWERS in interview/voice.py.
+export const interviewers = { female: "Sarah", male: "Daniel" };
+export type Interviewer = keyof typeof interviewers;
+export const interviewerLabel = (who: Interviewer) => `${interviewers[who]} · ${titleCase(who)} voice`;
 export const newId = () => crypto.randomUUID().replaceAll("-", "");
 export const cli = document.body.dataset.cli === "true";
 export function useStored<T>(key: string, fallback: T): [T, (next: T) => void] {
@@ -118,6 +122,40 @@ export function ConfirmDialog({
       </div>
     </dialog>
   );
+}
+const initials = (name: string) =>
+  name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((s) => s[0])
+    .join("")
+    .toUpperCase();
+// `own` is for the interview itself, where the sample profile's initials would be someone else's.
+export function Avatar({ className = "", own = false }: { className?: string; own?: boolean }) {
+  const { name, options } = useStudio();
+  return options.photo ? (
+    <img className={"avatar " + className} src={options.photo} alt="" decoding="async" />
+  ) : (
+    <b className={"avatar " + className} aria-hidden="true">
+      {own && !options.displayName ? <Icon name="user-round" /> : initials(name)}
+    </b>
+  );
+}
+// Cropped to a small square here in the browser. This also drops the location and camera details phones add to photos.
+export async function portrait(file: File) {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 10 * 1024 * 1024)
+    throw Error("Choose a JPG, PNG or WebP photo up to 10 MB.");
+  const image = await createImageBitmap(file).catch(() => {
+    throw Error("That photo could not be read. Try another one.");
+  });
+  const side = Math.min(image.width, image.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 320;
+  canvas
+    .getContext("2d")!
+    .drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 320, 320);
+  image.close();
+  return canvas.toDataURL("image/jpeg", 0.85);
 }
 export function Orb() {
   return (
