@@ -1,6 +1,6 @@
 # Mock Interview AI
 
-A local English practice interview for junior software engineers. Choose a duration and difficulty, add an optional resume, and practise technical reasoning, problem solving, practical work, communication, behavior and adaptability. Inspect the quotes behind the feedback and try the recommended drills.
+A local English practice interview for software engineering, data and product roles. Choose a duration and difficulty, add an optional resume, and practise technical reasoning, problem solving, practical work, communication, behavior and adaptability. Inspect the quotes behind the feedback and try the recommended drills.
 
 **Development preview.** The rubrics and automated grades still need human review. Use synthetic examples while testing. This application is for preparation and self-assessment. Do not use it to make hiring decisions or expose the local server to a network.
 
@@ -35,13 +35,23 @@ For API mode, set ANTHROPIC_API_KEY and run the default command.
 uv run --locked python -m mockinterview.web
 ```
 
-Open [the local studio](http://127.0.0.1:8765/). Choose at least one topic and allow two minutes plus three per topic. Review the data notice before consenting. PDF, DOCX and TXT are supported up to 5 MB.
+Open [the local studio](http://127.0.0.1:8765/). Choose a role and level, then choose at least one topic. Allow two minutes plus one per topic, with a minimum of five minutes. A ten-minute interview can include all six topics. Review the data notice before consenting. PDF, DOCX and TXT are supported up to 5 MB.
+
+### How the interview adapts
+
+The interviewer greets you, invites an introduction and explores a project, job, course or learning experience before the scored questions. Mentioning a project listed on your resume can steer the discussion toward it. The opening is ungraded. You can ask for time, request a repeat, skip a single question or say “Go straight to the technical questions.”
+
+Software engineering supports intern, junior, mid, senior and lead levels. The other profiles are junior backend engineer, junior frontend engineer, junior data analyst, senior data scientist and mid product manager. Set the role explicitly. A job description helps choose topics within it. The additional profiles use draft rubrics.
+
+The duration is a budget. The interviewer can add cases when answers are short and move to closing when the remaining time is tight. It can finish early. Extra cases share a competency's weight. A partial interview produces partial feedback.
+
+See the [engineering verification report](docs/engineering-fixes.md) for the role matrix, timing and reliability results. See the [interview lifecycle](docs/interview-lifecycle.md) for the decision rules, time limits and offline checks.
 
 ### Live speech in the browser
 
 Choose a voice provider on the dashboard. Set its key in the server environment before launch. Claude handles interview planning, text turn decisions and scoring. The browser needs no LiveKit worker.
 
-The interview rotates opening prompts and checks the last three saved sessions for recently asked questions. When several questions fit the same phase and difficulty equally well, your introduction and recent answers help select the topic. Mentioning PostgreSQL can lead to a SQL question. A small question pool can still lead to repeats.
+The interview rotates opening prompts and checks saved question IDs for the same role and level. In the browser, history is scoped to the local browser cookie. Active plans also count toward rotation. When several questions fit the same phase and difficulty equally well, your introduction and recent answers help select the topic. Mentioning PostgreSQL can lead to a SQL question. A small question pool can still lead to repeats.
 
 During a live interview the voice model can propose a follow-up tied to something you just said. The server checks the transcript, screens for duplicate questions and enforces the phase budget locally. The interview room counts follow-ups separately, and new reports pair them with your replies.
 

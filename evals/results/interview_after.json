@@ -1,0 +1,1261 @@
+{
+  "roles": {
+    "intern software engineer": "rapport",
+    "junior software engineer": "rapport",
+    "mid software engineer": "rapport",
+    "senior software engineer": "rapport",
+    "lead software engineer": "rapport",
+    "junior backend engineer": "rapport",
+    "junior frontend engineer": "rapport",
+    "junior data analyst": "rapport",
+    "senior data scientist": "rapport",
+    "mid product manager": "rapport"
+  },
+  "role_runs": {
+    "intern software engineer": {
+      "intro": "Hi, thanks for joining today. I'm Sarah, and I'll be interviewing you for the intern software engineer role.",
+      "questions": [
+        "With a mentor, suppose a merge restores an old bug. What small test would you try before asking for help?",
+        "Let's say two buyers reserve the last seat. How would you isolate the cause?",
+        "An incident disrupts work and the cause is still unknown. How would you brief a customer?",
+        "Imagine a checkout request creates duplicate payments. How would you test your proposed change?",
+        "Tell me about feedback that changed your approach. What was your role?",
+        "A key dependency will arrive late. How would you adapt if your first idea failed?"
+      ],
+      "phases": [
+        "technical",
+        "problem_solving",
+        "communication",
+        "practical",
+        "behavioral",
+        "adaptability"
+      ],
+      "role": "intern software engineer"
+    },
+    "junior software engineer": {
+      "intro": "Hi, thanks for joining today. I'm Sarah, and I'll be interviewing you for the junior software engineer role.",
+      "questions": [
+        "When would you use a dictionary, also called a hash map, instead of a list, and why?",
+        "How would you split a long list of search results into pages, so nothing is repeated or missed?",
+        "You have to stop before a bug is fixed. How would you hand the work over to a teammate?",
+        "Imagine a report drops customers without orders. How would you test your proposed change?",
+        "Tell me about a time you were close to missing a deadline, and what you did.",
+        "Tell me about a time you had to learn a new technology quickly, and how you did it."
+      ],
+      "phases": [
+        "technical",
+        "problem_solving",
+        "communication",
+        "practical",
+        "behavioral",
+        "adaptability"
+      ],
+      "role": "junior software engineer"
+    },
+    "mid software engineer": {
+      "intro": "Hi, thanks for joining today. I'm Sarah, and I'll be interviewing you for the mid software engineer role.",
+      "questions": [
+        "As the service owner, suppose a traffic spike overwhelms one partition. How would you fix this and monitor the change?",
+        "Let's say a product search slows as the catalog grows. How would you isolate the cause?",
+        "Early results look promising but the sample is small. How would you brief a customer?",
+        "Imagine a checkout request creates duplicate payments. How would you test your proposed change?",
+        "Describe a time you helped someone who was stuck. What was your role?",
+        "A requirement changes halfway through delivery. How would you adapt if your first idea failed?"
+      ],
+      "phases": [
+        "technical",
+        "problem_solving",
+        "communication",
+        "practical",
+        "behavioral",
+        "adaptability"
+      ],
+      "role": "mid software engineer"
+    },
+    "senior software engineer": {
+      "intro": "Hi, thanks for joining today. I'm Sarah, and I'll be interviewing you for the senior software engineer role.",
+      "questions": [
+        "Suppose a traffic spike overwhelms one partition. How would you weigh a quick mitigation against a durable fix?",
+        "Let's say a regional failure interrupts order processing. How would you isolate the cause?",
+        "Early results look promising but the sample is small. How would you brief a customer?",
+        "Imagine a dependency outage triggers a retry storm. How would you test your proposed change?",
+        "Describe a time you helped someone who was stuck. What was your role?",
+        "The team switches to an unfamiliar tool. How would you adapt if your first idea failed?"
+      ],
+      "phases": [
+        "technical",
+        "problem_solving",
+        "communication",
+        "practical",
+        "behavioral",
+        "adaptability"
+      ],
+      "role": "senior software engineer"
+    },
+    "lead software engineer": {
+      "intro": "Hi, thanks for joining today. I'm Sarah, and I'll be interviewing you for the lead software engineer role.",
+      "questions": [
+        "Suppose a traffic spike overwhelms one partition. How would you align the teams on a fix and a rollout plan?",
+        "Let's say a regional failure interrupts order processing. How would you isolate the cause?",
+        "Early results look promising but the sample is small. How would you brief a customer?",
+        "Imagine a dependency outage triggers a retry storm. How would you test your proposed change?",
+        "Describe a time you helped someone who was stuck. What was your role?",
+        "The team switches to an unfamiliar tool. How would you adapt if your first idea failed?"
+      ],
+      "phases": [
+        "technical",
+        "problem_solving",
+        "communication",
+        "practical",
+        "behavioral",
+        "adaptability"
+      ],
+      "role": "lead software engineer"
+    },
+    "junior backend engineer": {
+      "intro": "Hi, thanks for joining today. I'm Sarah, and I'll be interviewing you for the junior backend engineer role.",
+      "questions": [
+        "On the API team, suppose a private endpoint returns another user's account. How would you fix it?",
+        "Let's say clients retry a timed-out order. How would you isolate the cause?",
+        "Early results look promising but the sample is small. How would you brief a customer?",
+        "Imagine customers see outdated product prices. How would you test your proposed change?",
+        "Describe a time you helped someone who was stuck. What was your role?",
+        "The team switches to an unfamiliar tool. How would you adapt if your first idea failed?"
+      ],
+      "phases": [
+        "technical",
+        "problem_solving",
+        "communication",
+        "practical",
+        "behavioral",
+        "adaptability"
+      ],
+      "role": "junior backend engineer"
+    },
+    "junior frontend engineer": {
+      "intro": "Hi, thanks for joining today. I'm Sarah, and I'll be interviewing you for the junior frontend engineer role.",
+      "questions": [
+        "In a web application, suppose a large list freezes during scrolling. How would you fix it?",
+        "Let's say a React search box shows results for an older query. How would you isolate the cause?",
+        "Early results look promising but the sample is small. How would you brief a customer?",
+        "Imagine keyboard users cannot exit a dialog. How would you test your proposed change?",
+        "Describe a time you helped someone who was stuck. What was your role?",
+        "The team switches to an unfamiliar tool. How would you adapt if your first idea failed?"
+      ],
+      "phases": [
+        "technical",
+        "problem_solving",
+        "communication",
+        "practical",
+        "behavioral",
+        "adaptability"
+      ],
+      "role": "junior frontend engineer"
+    },
+    "junior data analyst": {
+      "intro": "Hi, thanks for joining today. I'm Sarah, and I'll be interviewing you for the junior data analyst role.",
+      "questions": [
+        "For a business report, suppose a weekly report has missing dates. How would you fix it?",
+        "Let's say joining orders and products doubles revenue. How would you isolate the cause?",
+        "Early results look promising but the sample is small. How would you brief a customer?",
+        "Imagine a few large purchases distort average spend. How would you test your proposed change?",
+        "Describe a time you helped someone who was stuck. What was your role?",
+        "The team switches to an unfamiliar tool. How would you adapt if your first idea failed?"
+      ],
+      "phases": [
+        "technical",
+        "problem_solving",
+        "communication",
+        "practical",
+        "behavioral",
+        "adaptability"
+      ],
+      "role": "junior data analyst"
+    },
+    "senior data scientist": {
+      "intro": "Hi, thanks for joining today. I'm Sarah, and I'll be interviewing you for the senior data scientist role.",
+      "questions": [
+        "Owning a production model, suppose high-confidence predictions fail for a new segment. How would you weigh a quick mitigation against a durable fix?",
+        "Let's say prediction quality drops after a market shift. How would you isolate the cause?",
+        "Early results look promising but the sample is small. How would you brief a customer?",
+        "Imagine a new ranker improves clicks but reduces retention. How would you test your proposed change?",
+        "Describe a time you helped someone who was stuck. What was your role?",
+        "The team switches to an unfamiliar tool. How would you adapt if your first idea failed?"
+      ],
+      "phases": [
+        "technical",
+        "problem_solving",
+        "communication",
+        "practical",
+        "behavioral",
+        "adaptability"
+      ],
+      "role": "senior data scientist"
+    },
+    "mid product manager": {
+      "intro": "Hi, thanks for joining today. I'm Sarah, and I'll be interviewing you for the mid product manager role.",
+      "questions": [
+        "As product owner, suppose a launch grows adoption but increases support costs. How would you decide what to prioritize?",
+        "Let's say trial signups rise but renewals fall. How would you isolate the cause?",
+        "Early results look promising but the sample is small. How would you brief a customer?",
+        "Imagine customers abandon onboarding at the final step. How would you test your proposed change?",
+        "Describe a time you helped someone who was stuck. What was your role?",
+        "The team switches to an unfamiliar tool. How would you adapt if your first idea failed?"
+      ],
+      "phases": [
+        "technical",
+        "problem_solving",
+        "communication",
+        "practical",
+        "behavioral",
+        "adaptability"
+      ],
+      "role": "mid product manager"
+    }
+  },
+  "job_descriptions": {
+    "Junior backend engineer building REST APIs in Django": {
+      "intro": "Hi, thanks for joining today. I'm Sarah, and I'll be interviewing you for the junior software engineer role.",
+      "topics": [
+        "http_rest",
+        "pagination",
+        "handover",
+        "sql",
+        "ownership",
+        "learning"
+      ],
+      "matches": [
+        "http_rest"
+      ]
+    },
+    "Junior frontend engineer using React and TypeScript": {
+      "intro": "Hi, thanks for joining today. I'm Sarah, and I'll be interviewing you for the junior software engineer role.",
+      "topics": [
+        "data_structures",
+        "pagination",
+        "handover",
+        "sql",
+        "ownership",
+        "learning"
+      ],
+      "matches": []
+    },
+    "Data analyst writing SQL queries and Power BI dashboards": {
+      "intro": "Hi, thanks for joining today. I'm Sarah, and I'll be interviewing you for the junior software engineer role.",
+      "topics": [
+        "sql",
+        "pagination",
+        "handover",
+        "concurrency",
+        "ownership",
+        "learning"
+      ],
+      "matches": [
+        "sql"
+      ]
+    },
+    "Senior software engineer leading distributed systems design": {
+      "intro": "Hi, thanks for joining today. I'm Sarah, and I'll be interviewing you for the junior software engineer role.",
+      "topics": [
+        "data_structures",
+        "pagination",
+        "handover",
+        "sql",
+        "ownership",
+        "learning"
+      ],
+      "matches": []
+    }
+  },
+  "bank": {
+    "technical": {
+      "standard": 7,
+      "foundation": 2,
+      "stretch": 1
+    },
+    "problem_solving": {
+      "standard": 2,
+      "foundation": 1,
+      "stretch": 1
+    },
+    "communication": {
+      "foundation": 1,
+      "standard": 1,
+      "stretch": 1
+    },
+    "practical": {
+      "standard": 3,
+      "foundation": 1,
+      "stretch": 1
+    },
+    "behavioral": {
+      "standard": 3,
+      "foundation": 1,
+      "stretch": 1
+    },
+    "adaptability": {
+      "standard": 1,
+      "foundation": 1,
+      "stretch": 1
+    }
+  },
+  "stress_20min": {
+    "elapsed_s": 1010,
+    "remaining_at_qa_s": 200,
+    "seconds_by_stage": {
+      "rapport": 10,
+      "warmup": 30,
+      "exploration": 60,
+      "technical": 300,
+      "problem_solving": 300,
+      "communication": 300,
+      "closing": 10
+    },
+    "scored_stages_reached": 3,
+    "questions": 3,
+    "probes": 0,
+    "reason": "time"
+  },
+  "timing": {
+    "10min_full_brief": {
+      "elapsed_s": 380,
+      "remaining_at_qa_s": 230,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 45,
+        "problem_solving": 45,
+        "communication": 45,
+        "practical": 45,
+        "behavioral": 45,
+        "adaptability": 45,
+        "closing": 10
+      },
+      "scored_stages_reached": 6,
+      "questions": 6,
+      "probes": 0,
+      "reason": null
+    },
+    "10min_full_probes": {
+      "elapsed_s": 470,
+      "remaining_at_qa_s": 140,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 60,
+        "problem_solving": 60,
+        "communication": 60,
+        "practical": 60,
+        "behavioral": 60,
+        "adaptability": 60,
+        "closing": 10
+      },
+      "scored_stages_reached": 6,
+      "questions": 6,
+      "probes": 0,
+      "reason": null
+    },
+    "10min_full_long": {
+      "elapsed_s": 530,
+      "remaining_at_qa_s": 80,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 210,
+        "problem_solving": 210,
+        "closing": 10
+      },
+      "scored_stages_reached": 2,
+      "questions": 2,
+      "probes": 0,
+      "reason": "time"
+    },
+    "10min_pair_probes": {
+      "elapsed_s": 530,
+      "remaining_at_qa_s": 80,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 180,
+        "practical": 240,
+        "closing": 10
+      },
+      "scored_stages_reached": 2,
+      "questions": 3,
+      "probes": 4,
+      "reason": null
+    },
+    "15min_full_brief": {
+      "elapsed_s": 560,
+      "remaining_at_qa_s": 350,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 90,
+        "problem_solving": 90,
+        "communication": 45,
+        "practical": 90,
+        "behavioral": 90,
+        "adaptability": 45,
+        "closing": 10
+      },
+      "scored_stages_reached": 6,
+      "questions": 10,
+      "probes": 0,
+      "reason": null
+    },
+    "15min_full_probes": {
+      "elapsed_s": 830,
+      "remaining_at_qa_s": 80,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 120,
+        "problem_solving": 120,
+        "communication": 120,
+        "practical": 120,
+        "behavioral": 120,
+        "adaptability": 120,
+        "closing": 10
+      },
+      "scored_stages_reached": 6,
+      "questions": 6,
+      "probes": 6,
+      "reason": null
+    },
+    "15min_full_long": {
+      "elapsed_s": 740,
+      "remaining_at_qa_s": 170,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 210,
+        "problem_solving": 210,
+        "communication": 210,
+        "closing": 10
+      },
+      "scored_stages_reached": 3,
+      "questions": 3,
+      "probes": 0,
+      "reason": "time"
+    },
+    "15min_pair_probes": {
+      "elapsed_s": 830,
+      "remaining_at_qa_s": 80,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 360,
+        "practical": 360,
+        "closing": 10
+      },
+      "scored_stages_reached": 2,
+      "questions": 6,
+      "probes": 6,
+      "reason": null
+    },
+    "20min_full_brief": {
+      "elapsed_s": 740,
+      "remaining_at_qa_s": 470,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 135,
+        "problem_solving": 90,
+        "communication": 45,
+        "practical": 180,
+        "behavioral": 135,
+        "adaptability": 45,
+        "closing": 10
+      },
+      "scored_stages_reached": 6,
+      "questions": 14,
+      "probes": 0,
+      "reason": null
+    },
+    "20min_full_probes": {
+      "elapsed_s": 1070,
+      "remaining_at_qa_s": 140,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 120,
+        "problem_solving": 180,
+        "communication": 180,
+        "practical": 180,
+        "behavioral": 180,
+        "adaptability": 120,
+        "closing": 10
+      },
+      "scored_stages_reached": 6,
+      "questions": 6,
+      "probes": 10,
+      "reason": null
+    },
+    "20min_full_long": {
+      "elapsed_s": 950,
+      "remaining_at_qa_s": 260,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 210,
+        "problem_solving": 210,
+        "communication": 210,
+        "practical": 210,
+        "closing": 10
+      },
+      "scored_stages_reached": 4,
+      "questions": 4,
+      "probes": 0,
+      "reason": "time"
+    },
+    "20min_pair_probes": {
+      "elapsed_s": 1130,
+      "remaining_at_qa_s": 80,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 480,
+        "practical": 540,
+        "closing": 10
+      },
+      "scored_stages_reached": 2,
+      "questions": 8,
+      "probes": 9,
+      "reason": null
+    },
+    "30min_full_brief": {
+      "elapsed_s": 875,
+      "remaining_at_qa_s": 935,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 270,
+        "problem_solving": 90,
+        "communication": 45,
+        "practical": 180,
+        "behavioral": 135,
+        "adaptability": 45,
+        "closing": 10
+      },
+      "scored_stages_reached": 6,
+      "questions": 17,
+      "probes": 0,
+      "reason": null
+    },
+    "30min_full_probes": {
+      "elapsed_s": 1430,
+      "remaining_at_qa_s": 380,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 240,
+        "problem_solving": 240,
+        "communication": 180,
+        "practical": 240,
+        "behavioral": 240,
+        "adaptability": 180,
+        "closing": 10
+      },
+      "scored_stages_reached": 6,
+      "questions": 10,
+      "probes": 12,
+      "reason": null
+    },
+    "30min_full_long": {
+      "elapsed_s": 1370,
+      "remaining_at_qa_s": 440,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 210,
+        "problem_solving": 210,
+        "communication": 210,
+        "practical": 210,
+        "behavioral": 210,
+        "adaptability": 210,
+        "closing": 10
+      },
+      "scored_stages_reached": 6,
+      "questions": 6,
+      "probes": 0,
+      "reason": null
+    },
+    "30min_pair_probes": {
+      "elapsed_s": 1490,
+      "remaining_at_qa_s": 320,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 780,
+        "practical": 600,
+        "closing": 10
+      },
+      "scored_stages_reached": 2,
+      "questions": 10,
+      "probes": 13,
+      "reason": null
+    },
+    "45min_full_brief": {
+      "elapsed_s": 875,
+      "remaining_at_qa_s": 1835,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 270,
+        "problem_solving": 90,
+        "communication": 45,
+        "practical": 180,
+        "behavioral": 135,
+        "adaptability": 45,
+        "closing": 10
+      },
+      "scored_stages_reached": 6,
+      "questions": 17,
+      "probes": 0,
+      "reason": null
+    },
+    "45min_full_probes": {
+      "elapsed_s": 1910,
+      "remaining_at_qa_s": 800,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 420,
+        "problem_solving": 240,
+        "communication": 180,
+        "practical": 420,
+        "behavioral": 360,
+        "adaptability": 180,
+        "closing": 10
+      },
+      "scored_stages_reached": 6,
+      "questions": 13,
+      "probes": 17,
+      "reason": null
+    },
+    "45min_full_long": {
+      "elapsed_s": 2420,
+      "remaining_at_qa_s": 290,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 420,
+        "problem_solving": 420,
+        "communication": 420,
+        "practical": 420,
+        "behavioral": 420,
+        "adaptability": 210,
+        "closing": 10
+      },
+      "scored_stages_reached": 6,
+      "questions": 6,
+      "probes": 5,
+      "reason": null
+    },
+    "45min_pair_probes": {
+      "elapsed_s": 1670,
+      "remaining_at_qa_s": 1040,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 1020,
+        "practical": 540,
+        "closing": 10
+      },
+      "scored_stages_reached": 2,
+      "questions": 10,
+      "probes": 16,
+      "reason": null
+    },
+    "60min_full_brief": {
+      "elapsed_s": 875,
+      "remaining_at_qa_s": 2735,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 270,
+        "problem_solving": 90,
+        "communication": 45,
+        "practical": 180,
+        "behavioral": 135,
+        "adaptability": 45,
+        "closing": 10
+      },
+      "scored_stages_reached": 6,
+      "questions": 17,
+      "probes": 0,
+      "reason": null
+    },
+    "60min_full_probes": {
+      "elapsed_s": 2150,
+      "remaining_at_qa_s": 1460,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 540,
+        "problem_solving": 240,
+        "communication": 180,
+        "practical": 540,
+        "behavioral": 360,
+        "adaptability": 180,
+        "closing": 10
+      },
+      "scored_stages_reached": 6,
+      "questions": 16,
+      "probes": 18,
+      "reason": null
+    },
+    "60min_full_long": {
+      "elapsed_s": 2630,
+      "remaining_at_qa_s": 980,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 420,
+        "problem_solving": 420,
+        "communication": 420,
+        "practical": 420,
+        "behavioral": 420,
+        "adaptability": 420,
+        "closing": 10
+      },
+      "scored_stages_reached": 6,
+      "questions": 6,
+      "probes": 6,
+      "reason": null
+    },
+    "60min_pair_probes": {
+      "elapsed_s": 1670,
+      "remaining_at_qa_s": 1940,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 1020,
+        "practical": 540,
+        "closing": 10
+      },
+      "scored_stages_reached": 2,
+      "questions": 10,
+      "probes": 16,
+      "reason": null
+    }
+  },
+  "memory": {
+    "10": {
+      "correction_after_restore": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "elapsed_s": 420,
+      "intro_in_transcript": true,
+      "intro_in_turn_prompt": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "phases": [
+        "technical",
+        "technical",
+        "problem_solving",
+        "problem_solving",
+        "communication",
+        "practical",
+        "practical",
+        "behavioral",
+        "behavioral",
+        "adaptability"
+      ]
+    },
+    "15": {
+      "correction_after_restore": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "elapsed_s": 670,
+      "intro_in_transcript": true,
+      "intro_in_turn_prompt": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "phases": [
+        "technical",
+        "technical",
+        "problem_solving",
+        "problem_solving",
+        "communication",
+        "practical",
+        "practical",
+        "behavioral",
+        "behavioral",
+        "adaptability"
+      ]
+    },
+    "20": {
+      "correction_after_restore": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "elapsed_s": 920,
+      "intro_in_transcript": true,
+      "intro_in_turn_prompt": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "phases": [
+        "technical",
+        "technical",
+        "problem_solving",
+        "problem_solving",
+        "communication",
+        "practical",
+        "practical",
+        "behavioral",
+        "behavioral",
+        "adaptability"
+      ]
+    },
+    "30": {
+      "correction_after_restore": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "elapsed_s": 1220,
+      "intro_in_transcript": true,
+      "intro_in_turn_prompt": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "phases": [
+        "technical",
+        "technical",
+        "technical",
+        "problem_solving",
+        "problem_solving",
+        "communication",
+        "practical",
+        "practical",
+        "practical",
+        "behavioral",
+        "behavioral",
+        "behavioral",
+        "adaptability"
+      ]
+    },
+    "45": {
+      "correction_after_restore": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "elapsed_s": 1400,
+      "intro_in_transcript": true,
+      "intro_in_turn_prompt": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "phases": [
+        "technical",
+        "technical",
+        "technical",
+        "technical",
+        "problem_solving",
+        "problem_solving",
+        "communication",
+        "practical",
+        "practical",
+        "practical",
+        "practical",
+        "behavioral",
+        "behavioral",
+        "behavioral",
+        "adaptability"
+      ]
+    },
+    "60": {
+      "correction_after_restore": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "elapsed_s": 1580,
+      "intro_in_transcript": true,
+      "intro_in_turn_prompt": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "phases": [
+        "technical",
+        "technical",
+        "technical",
+        "technical",
+        "technical",
+        "technical",
+        "problem_solving",
+        "problem_solving",
+        "communication",
+        "practical",
+        "practical",
+        "practical",
+        "practical",
+        "behavioral",
+        "behavioral",
+        "behavioral",
+        "adaptability"
+      ]
+    }
+  },
+  "rotation": {
+    "foundation": {
+      "technical": [
+        "junior_software_engineer_technical_sql_aggregation_foundation",
+        "junior_software_engineer_technical_sql_foundation",
+        "junior_software_engineer_technical_sql_nulls_foundation",
+        "junior_software_engineer_technical_git_foundation",
+        "junior_software_engineer_technical_concurrency_foundation",
+        "junior_software_engineer_technical_database_indexes_foundation",
+        "phase_processes",
+        "phase_complexity",
+        "junior_software_engineer_technical_testing_foundation",
+        "junior_software_engineer_technical_http_rest_foundation",
+        "junior_software_engineer_technical_authorization_foundation",
+        "junior_software_engineer_technical_sql_aggregation_foundation",
+        "junior_software_engineer_technical_sql_foundation",
+        "junior_software_engineer_technical_sql_nulls_foundation",
+        "junior_software_engineer_technical_git_foundation",
+        "junior_software_engineer_technical_concurrency_foundation",
+        "junior_software_engineer_technical_database_indexes_foundation",
+        "phase_processes",
+        "phase_complexity",
+        "junior_software_engineer_technical_testing_foundation",
+        "junior_software_engineer_technical_http_rest_foundation",
+        "junior_software_engineer_technical_authorization_foundation",
+        "junior_software_engineer_technical_sql_aggregation_foundation",
+        "junior_software_engineer_technical_sql_foundation"
+      ],
+      "unique": 11,
+      "difficulty": {
+        "foundation": 24
+      },
+      "adjacent_repeats": 0,
+      "first_repeat": 12,
+      "probes": {
+        "Which detail would you check first?": 4,
+        "How would you explain that decision?": 4,
+        "What led you to that conclusion?": 4,
+        "Could you walk me through your reasoning?": 4,
+        "What assumption matters most here?": 4,
+        "Which part would you want to verify?": 4
+      }
+    },
+    "standard": {
+      "technical": [
+        "junior_software_engineer_technical_sql_nulls_standard",
+        "tech_sql_joins",
+        "junior_software_engineer_technical_sql_aggregation_standard",
+        "junior_software_engineer_technical_sql_standard",
+        "tech_git_merge_rebase",
+        "junior_software_engineer_technical_authorization_standard",
+        "phase_authorization",
+        "tech_hashmap",
+        "junior_software_engineer_technical_concurrency_standard",
+        "phase_database_indexes",
+        "junior_software_engineer_technical_database_indexes_standard",
+        "junior_software_engineer_technical_http_rest_standard",
+        "tech_composition",
+        "junior_software_engineer_technical_git_standard",
+        "junior_software_engineer_technical_testing_standard",
+        "tech_http_methods",
+        "junior_software_engineer_technical_sql_nulls_standard",
+        "tech_sql_joins",
+        "junior_software_engineer_technical_sql_aggregation_standard",
+        "junior_software_engineer_technical_sql_standard",
+        "tech_git_merge_rebase",
+        "junior_software_engineer_technical_authorization_standard",
+        "phase_authorization",
+        "tech_hashmap"
+      ],
+      "unique": 16,
+      "difficulty": {
+        "standard": 24
+      },
+      "adjacent_repeats": 0,
+      "first_repeat": 17,
+      "probes": {
+        "Which detail would you check first?": 4,
+        "How would you explain that decision?": 4,
+        "What led you to that conclusion?": 4,
+        "Could you walk me through your reasoning?": 4,
+        "What assumption matters most here?": 4,
+        "Which part would you want to verify?": 4
+      }
+    },
+    "stretch": {
+      "technical": [
+        "junior_software_engineer_technical_sql_nulls_stretch",
+        "junior_software_engineer_technical_sql_aggregation_stretch",
+        "junior_software_engineer_technical_sql_stretch",
+        "junior_software_engineer_technical_http_rest_stretch",
+        "junior_software_engineer_technical_concurrency_stretch",
+        "junior_software_engineer_technical_database_indexes_stretch",
+        "junior_software_engineer_technical_authorization_stretch",
+        "junior_software_engineer_technical_testing_stretch",
+        "phase_concurrency",
+        "junior_software_engineer_technical_git_stretch",
+        "junior_software_engineer_technical_sql_nulls_stretch",
+        "junior_software_engineer_technical_sql_aggregation_stretch",
+        "junior_software_engineer_technical_sql_stretch",
+        "junior_software_engineer_technical_http_rest_stretch",
+        "junior_software_engineer_technical_concurrency_stretch",
+        "junior_software_engineer_technical_database_indexes_stretch",
+        "junior_software_engineer_technical_authorization_stretch",
+        "junior_software_engineer_technical_testing_stretch",
+        "phase_concurrency",
+        "junior_software_engineer_technical_git_stretch",
+        "junior_software_engineer_technical_sql_nulls_stretch",
+        "junior_software_engineer_technical_sql_aggregation_stretch",
+        "junior_software_engineer_technical_sql_stretch",
+        "junior_software_engineer_technical_http_rest_stretch"
+      ],
+      "unique": 10,
+      "difficulty": {
+        "stretch": 24
+      },
+      "adjacent_repeats": 0,
+      "first_repeat": 11,
+      "probes": {
+        "Which detail would you check first?": 4,
+        "How would you explain that decision?": 4,
+        "What led you to that conclusion?": 4,
+        "Could you walk me through your reasoning?": 4,
+        "What assumption matters most here?": 4,
+        "Which part would you want to verify?": 4
+      }
+    }
+  },
+  "sql_goal": {
+    "technical": [
+      "junior_software_engineer_technical_sql_nulls_standard",
+      "tech_sql_joins",
+      "junior_software_engineer_technical_sql_aggregation_standard",
+      "junior_software_engineer_technical_sql_standard",
+      "tech_git_merge_rebase",
+      "junior_software_engineer_technical_authorization_standard",
+      "phase_authorization",
+      "tech_hashmap",
+      "junior_software_engineer_technical_concurrency_standard",
+      "phase_database_indexes",
+      "junior_software_engineer_technical_database_indexes_standard",
+      "junior_software_engineer_technical_http_rest_standard",
+      "tech_composition",
+      "junior_software_engineer_technical_git_standard",
+      "junior_software_engineer_technical_testing_standard",
+      "tech_http_methods",
+      "junior_software_engineer_technical_sql_nulls_standard",
+      "tech_sql_joins",
+      "junior_software_engineer_technical_sql_aggregation_standard",
+      "junior_software_engineer_technical_sql_standard",
+      "tech_git_merge_rebase",
+      "junior_software_engineer_technical_authorization_standard",
+      "phase_authorization",
+      "tech_hashmap"
+    ],
+    "unique": 16,
+    "difficulty": {
+      "standard": 24
+    },
+    "adjacent_repeats": 0,
+    "first_repeat": 17,
+    "probes": {
+      "Which detail would you check first?": 4,
+      "How would you explain that decision?": 4,
+      "What led you to that conclusion?": 4,
+      "Could you walk me through your reasoning?": 4,
+      "What assumption matters most here?": 4,
+      "Which part would you want to verify?": 4
+    }
+  },
+  "fresh": {
+    "technical": [
+      "junior_software_engineer_technical_sql_nulls_standard",
+      "tech_sql_joins",
+      "junior_software_engineer_technical_sql_nulls_standard",
+      "junior_software_engineer_technical_sql_nulls_standard",
+      "junior_software_engineer_technical_sql_standard",
+      "junior_software_engineer_technical_sql_aggregation_standard",
+      "junior_software_engineer_technical_sql_standard",
+      "junior_software_engineer_technical_sql_standard",
+      "junior_software_engineer_technical_sql_aggregation_standard",
+      "junior_software_engineer_technical_sql_nulls_standard",
+      "junior_software_engineer_technical_sql_aggregation_standard",
+      "junior_software_engineer_technical_sql_standard",
+      "junior_software_engineer_technical_sql_standard",
+      "tech_sql_joins",
+      "tech_sql_joins",
+      "junior_software_engineer_technical_sql_aggregation_standard",
+      "junior_software_engineer_technical_sql_nulls_standard",
+      "junior_software_engineer_technical_sql_nulls_standard",
+      "tech_sql_joins",
+      "junior_software_engineer_technical_sql_aggregation_standard",
+      "junior_software_engineer_technical_sql_standard",
+      "junior_software_engineer_technical_sql_aggregation_standard",
+      "junior_software_engineer_technical_sql_nulls_standard",
+      "junior_software_engineer_technical_sql_nulls_standard"
+    ],
+    "unique": 4,
+    "difficulty": {
+      "standard": 24
+    },
+    "adjacent_repeats": 6,
+    "first_repeat": 3,
+    "probes": {
+      "Which detail would you check first?": 4,
+      "Could you walk me through your reasoning?": 6,
+      "What led you to that conclusion?": 3,
+      "What assumption matters most here?": 4,
+      "How would you explain that decision?": 7
+    }
+  },
+  "reliability": {
+    "question": "What is the difference between an INNER JOIN and a LEFT JOIN, and when would you use each one?",
+    "answer": "I would look at a small example first.",
+    "spoken": [
+      "Okay.",
+      "Could you walk me through your reasoning?"
+    ],
+    "unsupported_text_draft_spoken": false,
+    "background_draft": null,
+    "score_from_reused_irrelevant_quote": null,
+    "credited": 0
+  },
+  "calibration": {
+    "inline": {
+      "next_difficulty": "stretch",
+      "eventual_score": 2,
+      "decision": {
+        "question_id": "tech_composition",
+        "difficulty": "standard",
+        "outcome": 0.9,
+        "source": "read",
+        "from": "standard",
+        "to": "stretch"
+      }
+    },
+    "background": {
+      "next_difficulty": "stretch",
+      "eventual_score": 2,
+      "decision": {
+        "question_id": "tech_composition",
+        "difficulty": "standard",
+        "outcome": 0.9,
+        "source": "read",
+        "from": "standard",
+        "to": "stretch"
+      }
+    }
+  },
+  "blocking": {
+    "grade_delay_ms": 500,
+    "both_finished_ms": 219,
+    "unrelated_read_ms": 47
+  }
+}

@@ -1,0 +1,795 @@
+{
+  "roles": {
+    "intern software engineer": "Only junior software engineer interviews are supported.",
+    "junior software engineer": "rapport",
+    "mid software engineer": "Only junior software engineer interviews are supported.",
+    "senior software engineer": "Only junior software engineer interviews are supported.",
+    "lead software engineer": "Only junior software engineer interviews are supported.",
+    "junior backend engineer": "Only junior software engineer interviews are supported.",
+    "junior frontend engineer": "Only junior software engineer interviews are supported.",
+    "junior data analyst": "Only junior software engineer interviews are supported.",
+    "senior data scientist": "Only junior software engineer interviews are supported.",
+    "mid product manager": "Only junior software engineer interviews are supported."
+  },
+  "job_descriptions": {
+    "Junior backend engineer building REST APIs in Django": {
+      "intro": "Hi, thanks for joining today. I'm Sarah, and I'll be interviewing you for the junior software engineer role.",
+      "topics": [
+        "http_rest",
+        "duplicates",
+        "explain_bug",
+        "debugging",
+        "feedback",
+        "ambiguity"
+      ],
+      "matches": [
+        "http_rest"
+      ]
+    },
+    "Junior frontend engineer using React and TypeScript": {
+      "intro": "Hi, thanks for joining today. I'm Sarah, and I'll be interviewing you for the junior software engineer role.",
+      "topics": [
+        "data_structures",
+        "duplicates",
+        "explain_bug",
+        "debugging",
+        "feedback",
+        "ambiguity"
+      ],
+      "matches": []
+    },
+    "Data analyst writing SQL queries and Power BI dashboards": {
+      "intro": "Hi, thanks for joining today. I'm Sarah, and I'll be interviewing you for the junior software engineer role.",
+      "topics": [
+        "data_structures",
+        "duplicates",
+        "explain_bug",
+        "debugging",
+        "feedback",
+        "ambiguity"
+      ],
+      "matches": [
+        "data_structures",
+        "sql"
+      ]
+    },
+    "Senior software engineer leading distributed systems design": {
+      "intro": "Hi, thanks for joining today. I'm Sarah, and I'll be interviewing you for the junior software engineer role.",
+      "topics": [
+        "data_structures",
+        "duplicates",
+        "explain_bug",
+        "debugging",
+        "feedback",
+        "ambiguity"
+      ],
+      "matches": []
+    }
+  },
+  "bank": {
+    "technical": {
+      "standard": 7,
+      "foundation": 2,
+      "stretch": 1
+    },
+    "problem_solving": {
+      "standard": 2,
+      "foundation": 1,
+      "stretch": 1
+    },
+    "communication": {
+      "foundation": 1,
+      "standard": 1,
+      "stretch": 1
+    },
+    "practical": {
+      "standard": 3,
+      "foundation": 1,
+      "stretch": 1
+    },
+    "behavioral": {
+      "standard": 3,
+      "foundation": 1,
+      "stretch": 1
+    },
+    "adaptability": {
+      "standard": 1,
+      "foundation": 1,
+      "stretch": 1
+    }
+  },
+  "stress_20min": {
+    "elapsed_s": 1310,
+    "remaining_at_qa_s": -100,
+    "seconds_by_stage": {
+      "rapport": 10,
+      "warmup": 30,
+      "exploration": 60,
+      "technical": 300,
+      "problem_solving": 300,
+      "communication": 300,
+      "practical": 300,
+      "closing": 10
+    },
+    "scored_stages_reached": 4,
+    "probes": 0,
+    "reason": "time"
+  },
+  "timing": {
+    "10min_full_brief": {
+      "rejected": "Allow two minutes for opening and closing plus three per phase, up to 120 minutes."
+    },
+    "10min_full_probes": {
+      "rejected": "Allow two minutes for opening and closing plus three per phase, up to 120 minutes."
+    },
+    "10min_full_long": {
+      "rejected": "Allow two minutes for opening and closing plus three per phase, up to 120 minutes."
+    },
+    "10min_pair_probes": {
+      "elapsed_s": 470,
+      "remaining_at_qa_s": 140,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 180,
+        "practical": 180,
+        "closing": 10
+      },
+      "scored_stages_reached": 2,
+      "probes": 4,
+      "reason": null
+    },
+    "15min_full_brief": {
+      "rejected": "Allow two minutes for opening and closing plus three per phase, up to 120 minutes."
+    },
+    "15min_full_probes": {
+      "rejected": "Allow two minutes for opening and closing plus three per phase, up to 120 minutes."
+    },
+    "15min_full_long": {
+      "rejected": "Allow two minutes for opening and closing plus three per phase, up to 120 minutes."
+    },
+    "15min_pair_probes": {
+      "elapsed_s": 470,
+      "remaining_at_qa_s": 440,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 180,
+        "practical": 180,
+        "closing": 10
+      },
+      "scored_stages_reached": 2,
+      "probes": 4,
+      "reason": null
+    },
+    "20min_full_brief": {
+      "elapsed_s": 380,
+      "remaining_at_qa_s": 830,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 45,
+        "problem_solving": 45,
+        "communication": 45,
+        "practical": 45,
+        "behavioral": 45,
+        "adaptability": 45,
+        "closing": 10
+      },
+      "scored_stages_reached": 6,
+      "probes": 0,
+      "reason": null
+    },
+    "20min_full_probes": {
+      "elapsed_s": 1070,
+      "remaining_at_qa_s": 140,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 180,
+        "problem_solving": 180,
+        "communication": 180,
+        "practical": 180,
+        "behavioral": 180,
+        "adaptability": 60,
+        "closing": 10
+      },
+      "scored_stages_reached": 6,
+      "probes": 10,
+      "reason": null
+    },
+    "20min_full_long": {
+      "elapsed_s": 1370,
+      "remaining_at_qa_s": -160,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 210,
+        "problem_solving": 210,
+        "communication": 210,
+        "practical": 210,
+        "behavioral": 210,
+        "adaptability": 210,
+        "closing": 10
+      },
+      "scored_stages_reached": 6,
+      "probes": 0,
+      "reason": null
+    },
+    "20min_pair_probes": {
+      "elapsed_s": 470,
+      "remaining_at_qa_s": 740,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 180,
+        "practical": 180,
+        "closing": 10
+      },
+      "scored_stages_reached": 2,
+      "probes": 4,
+      "reason": null
+    },
+    "30min_full_brief": {
+      "elapsed_s": 380,
+      "remaining_at_qa_s": 1430,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 45,
+        "problem_solving": 45,
+        "communication": 45,
+        "practical": 45,
+        "behavioral": 45,
+        "adaptability": 45,
+        "closing": 10
+      },
+      "scored_stages_reached": 6,
+      "probes": 0,
+      "reason": null
+    },
+    "30min_full_probes": {
+      "elapsed_s": 1190,
+      "remaining_at_qa_s": 620,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 180,
+        "problem_solving": 180,
+        "communication": 180,
+        "practical": 180,
+        "behavioral": 180,
+        "adaptability": 180,
+        "closing": 10
+      },
+      "scored_stages_reached": 6,
+      "probes": 12,
+      "reason": null
+    },
+    "30min_full_long": {
+      "elapsed_s": 1790,
+      "remaining_at_qa_s": 20,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 420,
+        "problem_solving": 420,
+        "communication": 210,
+        "practical": 210,
+        "behavioral": 210,
+        "adaptability": 210,
+        "closing": 10
+      },
+      "scored_stages_reached": 6,
+      "probes": 2,
+      "reason": null
+    },
+    "30min_pair_probes": {
+      "elapsed_s": 470,
+      "remaining_at_qa_s": 1340,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 180,
+        "practical": 180,
+        "closing": 10
+      },
+      "scored_stages_reached": 2,
+      "probes": 4,
+      "reason": null
+    },
+    "45min_full_brief": {
+      "elapsed_s": 380,
+      "remaining_at_qa_s": 2330,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 45,
+        "problem_solving": 45,
+        "communication": 45,
+        "practical": 45,
+        "behavioral": 45,
+        "adaptability": 45,
+        "closing": 10
+      },
+      "scored_stages_reached": 6,
+      "probes": 0,
+      "reason": null
+    },
+    "45min_full_probes": {
+      "elapsed_s": 1190,
+      "remaining_at_qa_s": 1520,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 180,
+        "problem_solving": 180,
+        "communication": 180,
+        "practical": 180,
+        "behavioral": 180,
+        "adaptability": 180,
+        "closing": 10
+      },
+      "scored_stages_reached": 6,
+      "probes": 12,
+      "reason": null
+    },
+    "45min_full_long": {
+      "elapsed_s": 2630,
+      "remaining_at_qa_s": 80,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 630,
+        "problem_solving": 420,
+        "communication": 420,
+        "practical": 420,
+        "behavioral": 420,
+        "adaptability": 210,
+        "closing": 10
+      },
+      "scored_stages_reached": 6,
+      "probes": 6,
+      "reason": null
+    },
+    "45min_pair_probes": {
+      "elapsed_s": 470,
+      "remaining_at_qa_s": 2240,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 180,
+        "practical": 180,
+        "closing": 10
+      },
+      "scored_stages_reached": 2,
+      "probes": 4,
+      "reason": null
+    },
+    "60min_full_brief": {
+      "elapsed_s": 380,
+      "remaining_at_qa_s": 3230,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 45,
+        "problem_solving": 45,
+        "communication": 45,
+        "practical": 45,
+        "behavioral": 45,
+        "adaptability": 45,
+        "closing": 10
+      },
+      "scored_stages_reached": 6,
+      "probes": 0,
+      "reason": null
+    },
+    "60min_full_probes": {
+      "elapsed_s": 1190,
+      "remaining_at_qa_s": 2420,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 180,
+        "problem_solving": 180,
+        "communication": 180,
+        "practical": 180,
+        "behavioral": 180,
+        "adaptability": 180,
+        "closing": 10
+      },
+      "scored_stages_reached": 6,
+      "probes": 12,
+      "reason": null
+    },
+    "60min_full_long": {
+      "elapsed_s": 3470,
+      "remaining_at_qa_s": 140,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 630,
+        "problem_solving": 630,
+        "communication": 630,
+        "practical": 630,
+        "behavioral": 630,
+        "adaptability": 210,
+        "closing": 10
+      },
+      "scored_stages_reached": 6,
+      "probes": 10,
+      "reason": null
+    },
+    "60min_pair_probes": {
+      "elapsed_s": 470,
+      "remaining_at_qa_s": 3140,
+      "seconds_by_stage": {
+        "rapport": 10,
+        "warmup": 30,
+        "exploration": 60,
+        "technical": 180,
+        "practical": 180,
+        "closing": 10
+      },
+      "scored_stages_reached": 2,
+      "probes": 4,
+      "reason": null
+    }
+  },
+  "memory": {
+    "10": {
+      "elapsed_s": 500,
+      "intro_in_transcript": true,
+      "intro_in_turn_prompt": [
+        true,
+        false
+      ],
+      "phases": [
+        "technical",
+        "practical"
+      ]
+    },
+    "15": {
+      "elapsed_s": 800,
+      "intro_in_transcript": true,
+      "intro_in_turn_prompt": [
+        true
+      ],
+      "phases": [
+        "technical",
+        "practical"
+      ]
+    },
+    "20": {
+      "elapsed_s": 1100,
+      "intro_in_transcript": true,
+      "intro_in_turn_prompt": [
+        true,
+        false,
+        false,
+        false,
+        false
+      ],
+      "phases": [
+        "technical",
+        "problem_solving",
+        "communication",
+        "practical",
+        "behavioral",
+        "adaptability"
+      ]
+    },
+    "30": {
+      "elapsed_s": 1700,
+      "intro_in_transcript": true,
+      "intro_in_turn_prompt": [
+        true,
+        false,
+        false,
+        false,
+        false
+      ],
+      "phases": [
+        "technical",
+        "problem_solving",
+        "communication",
+        "practical",
+        "behavioral",
+        "adaptability"
+      ]
+    },
+    "45": {
+      "elapsed_s": 2600,
+      "intro_in_transcript": true,
+      "intro_in_turn_prompt": [
+        true,
+        false,
+        false,
+        false,
+        false
+      ],
+      "phases": [
+        "technical",
+        "problem_solving",
+        "communication",
+        "practical",
+        "behavioral",
+        "adaptability"
+      ]
+    },
+    "60": {
+      "elapsed_s": 3500,
+      "intro_in_transcript": true,
+      "intro_in_turn_prompt": [
+        true,
+        false,
+        false,
+        false,
+        false
+      ],
+      "phases": [
+        "technical",
+        "problem_solving",
+        "communication",
+        "practical",
+        "behavioral",
+        "adaptability"
+      ]
+    }
+  },
+  "rotation": {
+    "foundation": {
+      "technical": [
+        "phase_complexity",
+        "phase_processes",
+        "tech_sql_joins",
+        "phase_authorization",
+        "phase_database_indexes",
+        "tech_composition",
+        "tech_git_merge_rebase",
+        "tech_hashmap",
+        "tech_http_methods",
+        "phase_concurrency",
+        "phase_complexity",
+        "phase_processes",
+        "phase_complexity",
+        "phase_processes",
+        "phase_complexity",
+        "phase_processes",
+        "phase_complexity",
+        "phase_processes",
+        "phase_complexity",
+        "phase_processes",
+        "phase_complexity",
+        "phase_processes",
+        "phase_complexity",
+        "phase_processes"
+      ],
+      "unique": 10,
+      "difficulty": {
+        "foundation": 16,
+        "standard": 7,
+        "stretch": 1
+      },
+      "adjacent_repeats": 0,
+      "first_repeat": 11,
+      "probes": {
+        "Why did you choose that approach?": 24
+      }
+    },
+    "standard": {
+      "technical": [
+        "tech_sql_joins",
+        "phase_database_indexes",
+        "tech_git_merge_rebase",
+        "phase_authorization",
+        "tech_http_methods",
+        "tech_composition",
+        "tech_hashmap",
+        "phase_processes",
+        "phase_complexity",
+        "phase_concurrency",
+        "tech_sql_joins",
+        "phase_database_indexes",
+        "tech_sql_joins",
+        "tech_git_merge_rebase",
+        "tech_sql_joins",
+        "phase_authorization",
+        "tech_sql_joins",
+        "tech_http_methods",
+        "tech_sql_joins",
+        "tech_composition",
+        "tech_sql_joins",
+        "tech_hashmap",
+        "tech_sql_joins",
+        "tech_http_methods"
+      ],
+      "unique": 10,
+      "difficulty": {
+        "standard": 21,
+        "foundation": 2,
+        "stretch": 1
+      },
+      "adjacent_repeats": 0,
+      "first_repeat": 11,
+      "probes": {
+        "Why did you choose that approach?": 24
+      }
+    },
+    "stretch": {
+      "technical": [
+        "phase_concurrency",
+        "tech_sql_joins",
+        "tech_git_merge_rebase",
+        "phase_authorization",
+        "phase_database_indexes",
+        "tech_composition",
+        "tech_hashmap",
+        "tech_http_methods",
+        "phase_complexity",
+        "phase_processes",
+        "phase_concurrency",
+        "tech_sql_joins",
+        "phase_concurrency",
+        "tech_sql_joins",
+        "phase_concurrency",
+        "tech_sql_joins",
+        "phase_concurrency",
+        "tech_sql_joins",
+        "phase_concurrency",
+        "tech_sql_joins",
+        "phase_concurrency",
+        "tech_sql_joins",
+        "phase_concurrency",
+        "tech_sql_joins"
+      ],
+      "unique": 10,
+      "difficulty": {
+        "stretch": 8,
+        "standard": 14,
+        "foundation": 2
+      },
+      "adjacent_repeats": 0,
+      "first_repeat": 11,
+      "probes": {
+        "Why did you choose that approach?": 24
+      }
+    }
+  },
+  "sql_goal": {
+    "technical": [
+      "tech_sql_joins",
+      "phase_database_indexes",
+      "tech_git_merge_rebase",
+      "phase_authorization",
+      "tech_http_methods",
+      "tech_composition",
+      "tech_hashmap",
+      "phase_processes",
+      "phase_complexity",
+      "phase_concurrency",
+      "tech_sql_joins",
+      "phase_database_indexes",
+      "tech_sql_joins",
+      "tech_git_merge_rebase",
+      "tech_sql_joins",
+      "phase_authorization",
+      "tech_sql_joins",
+      "tech_http_methods",
+      "tech_sql_joins",
+      "tech_composition",
+      "tech_sql_joins",
+      "tech_hashmap",
+      "tech_sql_joins",
+      "tech_http_methods"
+    ],
+    "unique": 10,
+    "difficulty": {
+      "standard": 21,
+      "foundation": 2,
+      "stretch": 1
+    },
+    "adjacent_repeats": 0,
+    "first_repeat": 11,
+    "probes": {
+      "Why did you choose that approach?": 24
+    }
+  },
+  "fresh": {
+    "technical": [
+      "tech_sql_joins",
+      "tech_sql_joins",
+      "tech_sql_joins",
+      "tech_sql_joins",
+      "tech_sql_joins",
+      "tech_sql_joins",
+      "tech_sql_joins",
+      "tech_sql_joins",
+      "tech_sql_joins",
+      "tech_sql_joins",
+      "tech_sql_joins",
+      "tech_sql_joins",
+      "tech_sql_joins",
+      "tech_sql_joins",
+      "tech_sql_joins",
+      "tech_sql_joins",
+      "tech_sql_joins",
+      "tech_sql_joins",
+      "tech_sql_joins",
+      "tech_sql_joins",
+      "tech_sql_joins",
+      "tech_sql_joins",
+      "tech_sql_joins",
+      "tech_sql_joins"
+    ],
+    "unique": 1,
+    "difficulty": {
+      "standard": 24
+    },
+    "adjacent_repeats": 23,
+    "first_repeat": 2,
+    "probes": {
+      "Why did you choose that approach?": 24
+    }
+  },
+  "reliability": {
+    "question": "What is the difference between an INNER JOIN and a LEFT JOIN, and when would you use each one?",
+    "answer": "I would look at a small example first.",
+    "spoken": [
+      "Okay.",
+      "Why did you choose Kubernetes for your deployment at Acme?"
+    ],
+    "unsupported_text_draft_spoken": true,
+    "background_draft": "Why did you deploy the portal to production?",
+    "score_from_reused_irrelevant_quote": 4,
+    "credited": 3
+  },
+  "calibration": {
+    "inline": {
+      "next_difficulty": "foundation",
+      "eventual_score": 2,
+      "decision": {
+        "question_id": "phase_database_indexes",
+        "difficulty": "standard",
+        "outcome": 0.33,
+        "source": "grade",
+        "from": "standard",
+        "to": "foundation"
+      }
+    },
+    "background": {
+      "next_difficulty": "stretch",
+      "eventual_score": 2,
+      "decision": {
+        "question_id": "phase_database_indexes",
+        "difficulty": "standard",
+        "outcome": 0.9,
+        "source": "read",
+        "from": "standard",
+        "to": "stretch"
+      }
+    }
+  },
+  "blocking": {
+    "grade_delay_ms": 500,
+    "both_finished_ms": 609,
+    "unrelated_read_ms": 578
+  }
+}
