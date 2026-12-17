@@ -12,7 +12,7 @@ function HistoryRows({ rows }: { rows: Entry[] }) {
         <Icon name={row.voice ? "audio-lines" : "code-xml"} />
       </span>
       <span>
-        Junior Software Engineer
+        {titleCase(row.role || "Junior Software Engineer")}
         <small>
           {providers[row.mode as keyof typeof providers] || (row.voice ? "Voice" : "Text")} · {row.minutes}{" "}
           min plan
@@ -265,7 +265,7 @@ export function Dashboard() {
           </small>
           <h2>Ready for your next interview?</h2>
           <p id="defaults">
-            Junior Software Engineer · {prefs.minutes} min · {prefs.phases.length}{" "}
+            {titleCase(prefs.level)} {titleCase(prefs.role)} · Up to {prefs.minutes} min · {prefs.phases.length}{" "}
             {prefs.phases.length === 1 ? "topic" : "topics"}
           </p>
           <div className="modeRow">

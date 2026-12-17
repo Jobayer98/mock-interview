@@ -78,6 +78,7 @@ export type Results = {
 };
 export type Turn_ = { speaker: "interviewer" | "candidate"; text: string; kind?: string | null };
 export type Card = Results & {
+  role?: string;
   conversation?: Turn_[];
   questions: QuestionData[];
   scored: number;
@@ -85,6 +86,7 @@ export type Card = Results & {
   disclaimer: string;
 };
 export type Row = Results & {
+  role?: string;
   id: string;
   mode?: string;
   voice: boolean;

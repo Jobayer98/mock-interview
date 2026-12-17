@@ -149,6 +149,7 @@ export function useStudioState() {
     if (!session) return;
     const row = {
       id: session.id,
+      role: card.role,
       date: Date.now(),
       voice: session.mode !== "text",
       mode: sessionStorage.startedMode || session.mode,

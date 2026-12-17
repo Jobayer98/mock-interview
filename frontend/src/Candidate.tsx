@@ -145,7 +145,7 @@ export function Resume() {
   );
 }
 export function Profile() {
-  const { name, options, update, task, message, busy } = useStudio();
+  const { name, options, update, task, message, busy, prefs } = useStudio();
   function choose(e: React.ChangeEvent<HTMLInputElement>) {
     const input = e.target;
     const photo = input.files?.[0];
@@ -170,7 +170,7 @@ export function Profile() {
         <div className="photoRow">
           <Avatar className="large" />
           <div>
-            <p>Junior software engineer</p>
+            <p>{titleCase(prefs.level)} {prefs.role}</p>
             <div className="actions">
               <label className="button">
                 {options.photo ? "Change photo" : "Add photo"}
@@ -250,7 +250,7 @@ export function Settings() {
               defaultValue={options.duration}
               type="number"
               required
-              min="20"
+              min="5"
               max="120"
             />
           </label>
@@ -284,6 +284,15 @@ export function Settings() {
     </section>
   );
 }
+const levelsByRole: Record<string, string[]> = {
+  "software engineer": ["junior", "intern", "mid", "senior", "lead"],
+  "backend engineer": ["junior"],
+  "frontend engineer": ["junior"],
+  "data analyst": ["junior"],
+  "data scientist": ["senior"],
+  "product manager": ["mid"],
+};
+
 export function Setup() {
   const { prefs, edit, update, file, resume, missing, setReady, go, message, busy } = useStudio();
   function field(name: keyof Omit<Preferences, "phases" | "interviewer">) {
@@ -296,8 +305,8 @@ export function Setup() {
   }
   function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!prefs.phases.length || Number(prefs.minutes) < 2 + 3 * prefs.phases.length)
-      return message("Choose at least one topic. Allow three minutes per topic plus two minutes.");
+    if (!prefs.phases.length || Number(prefs.minutes) < Math.max(5, 2 + prefs.phases.length))
+      return message("Choose at least one topic. Allow one minute per topic plus two minutes.");
     if (missing) return message("Configure the selected provider or choose another interview mode.");
     setReady(true);
     go("prepare");
@@ -310,14 +319,17 @@ export function Setup() {
         <div className="grid">
           <label>
             Target role
-            <select name="role">
-              <option value="software engineer">Software engineer</option>
+            <select name="role" value={prefs.role} onChange={(e) => {
+              const role = e.target.value;
+              edit({ role, level: levelsByRole[role][0] });
+            }}>
+              {Object.keys(levelsByRole).map(role => <option key={role} value={role}>{titleCase(role)}</option>)}
             </select>
           </label>
           <label>
             Experience level
-            <select name="level">
-              <option value="junior">Junior</option>
+            <select {...field("level")}>
+              {levelsByRole[prefs.role].map(level => <option key={level} value={level}>{titleCase(level)}</option>)}
             </select>
           </label>
           <label>
@@ -329,7 +341,7 @@ export function Setup() {
             </select>
           </label>
           <label>
-            Duration in minutes
+            Maximum duration in minutes
             <input {...field("minutes")} type="number" min="5" max="120" required />
           </label>
         </div>
@@ -424,14 +436,14 @@ export function Prepare() {
       <small className="step">Step 2 of 2 · Preparation</small>
       <h1>Before you begin</h1>
       <form id="ready" onSubmit={start} className="panel">
-        <h2 id="plan">Junior Software Engineer · {prefs.minutes} min</h2>
+        <h2 id="plan">{titleCase(prefs.level)} {titleCase(prefs.role)} · Up to {prefs.minutes} min</h2>
         <p id="selected">
           {prefs.phases.map(titleCase).join(" · ")}
           {file && " · Resume attached"}
         </p>
         <p id="interviewer">Interviewer: {interviewerLabel(prefs.interviewer)}</p>
         <ol>
-          <li>Introduce yourself briefly. This warm-up is unscored.</li>
+          <li>Start with a greeting and your background. This opening is unscored.</li>
           <li id="instructions">{instructions}</li>
           <li>
             Ask your own questions at the end. Answers come only from the job description you add, and the sentence
