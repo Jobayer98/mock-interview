@@ -22,6 +22,9 @@ class Scripted:
         self.explore_calls = 0
 
     def complete(self, *, system, prompt, model=None):
+        if system.startswith("Independently verify"):
+            return LLMResult(json.dumps({"supported": [{"id": row["id"], "evidence": row["quote"]}
+                                                       for row in json.loads(prompt)["criteria"]]}), 0.0)
         if "grader" in system:
             if self.grade is None:
                 raise LLMError("no grader in this test")
@@ -154,7 +157,7 @@ def _run(difficulty, read):
 
 
 def test_a_grade_that_is_ready_decides_before_the_interviewers_impression():
-    quotes = ["one two three", "three four five", "five six seven", "six seven eight"]
+    quotes = ["one two", "three four", "five six", "seven eight"]
     grade = {"signals": [{"id": f"s{i}", "hit": True, "quote": q} for i, q in enumerate(quotes, 1)], "red_flags_hit": [],
              "score": 4, "strengths": ["ok"], "gaps": [], "confidence": "high", "injection_attempt": False}
     engine = interview(Scripted(read="weak", grade=grade))

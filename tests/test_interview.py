@@ -31,15 +31,17 @@ class Router:
 
     def complete(self, *, system, prompt, model=None):
         self.prompts.append(prompt)
+        if system.startswith("Independently verify"):
+            return LLMResult(json.dumps({"supported": [{"id": row["id"], "evidence": row["quote"]}
+                                                       for row in json.loads(prompt)["criteria"]]}), 0.0)
         if "grader" in system:
             self.calls["grade"] += 1
             self.models["grade"].add(model)
             q = next(q for t, q in BY_TEXT.items() if t in prompt)
             answer = re.search(r"<candidate_answer>\n(.*?)\n</candidate_answer>", prompt, re.S).group(1)
             score = self.scores.pop(0) if len(self.scores) > 1 else self.scores[0]
-            quote = " ".join(answer.split()[:3])
-            hits = score  # first `score` signals hit
-            signals = [{"id": f"s{i}", "hit": i <= hits, "quote": quote if i <= hits else ""}
+            hits = max(1, score - 1)
+            signals = [{"id": f"s{i}", "hit": i <= hits, "quote": " ".join(answer.split()[2*i-2:2*i]) if i <= hits else ""}
                        for i in range(1, len(q["expected_signals"]) + 1)]
             body = {"signals": signals, "red_flags_hit": [], "score": score, "strengths": ["ok"],
                     "gaps": [{"signal_id": "s4", "what_a_stronger_answer_adds": "more depth"}],
@@ -183,7 +185,7 @@ def test_end_of_input_ends_session_early_and_scorecard_renders():
 def test_scorecard_overall_and_focus():
     llm = Router([4, 1])
     qs = [q for q in QUESTIONS if q["id"] in ("tech_hashmap", "tech_unit_tests")]
-    io = ScriptedIO(["great answer words here", "weak words here", "weak again here", "weak more here"])
+    io = ScriptedIO(["great answer with six words here", "weak words here", "weak again here", "weak more here"])
     card = build_scorecard(session(llm, io, qs).run())
     scores = [i["score"] for i in card["questions"]]
     assert scores[0] == 4 and card["overall"] == round(sum(scores) / len(scores), 2)
@@ -371,7 +373,7 @@ class FailingTurn(Router):
     """The grader works but every interviewer-turn call fails."""
 
     def complete(self, *, system, prompt, model=None):
-        if "grader" not in system:
+        if "grader" not in system and not system.startswith("Independently verify"):
             raise LLMError("turn call failed")
         return super().complete(system=system, prompt=prompt, model=model)
 
@@ -409,7 +411,7 @@ def test_next_question_is_not_delayed_by_grading():
                 second_question_spoken.set()
 
     llm = SlowGrader([3])
-    result = InterviewSession(llm, Watching(["first answer words here", "second answer words here"]), qs,
+    result = InterviewSession(llm, Watching(["Hash maps avoid scans", "Unit tests isolate functions"]), qs,
                               warmup=False, ask_candidate_questions=False, phrasing_seed=1).run()
     assert SlowGrader.grading_waited_for_next_question is True
     assert [q["evaluation"]["score"] for q in result["questions"]] == [3, 3]

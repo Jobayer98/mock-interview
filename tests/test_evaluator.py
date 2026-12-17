@@ -137,8 +137,12 @@ def test_score_ceiling_rises_with_verified_evidence():
     two_hits = payload(score=4)
     two_hits["signals"][0] = {"id": "s1", "hit": True, "quote": "O(1) lookup on average"}
     two_hits["signals"][1] = {"id": "s2", "hit": True, "quote": "needs a scan"}
-    assert evaluate_answer(FakeLLM(two_hits), QUESTION, ANSWER).score == 3
-    assert evaluate_answer(FakeLLM(all_hit("O(1) lookup on average")), QUESTION, ANSWER).score == 4
+    verified = {"supported": [{"id": "s1", "evidence": "O(1) lookup on average"},
+                               {"id": "s2", "evidence": "needs a scan"}]}
+    assert evaluate_answer(FakeLLM(two_hits, verified), QUESTION, ANSWER).score == 3
+    quote = "O(1) lookup on average"
+    repeated = {"supported": [{"id": f"s{i}", "evidence": quote} for i in range(1, 5)]}
+    assert evaluate_answer(FakeLLM(all_hit(quote), repeated), QUESTION, ANSWER).score == 2
 
 
 def test_low_scores_are_left_alone():
@@ -170,3 +174,19 @@ def test_signals_are_paired_by_id_when_the_model_reorders_them():
     shuffled["signals"] = list(reversed(shuffled["signals"]))
     ev = evaluate_answer(FakeLLM(shuffled), QUESTION, ANSWER)
     assert ev.signals[0].hit is True and ev.signals[3].hit is False
+
+
+def test_missing_verifier_output_withholds_unverified_credit():
+    ev = evaluate_answer(FakeLLM(all_hit("O(1) lookup on average"), "malformed"), QUESTION, ANSWER)
+    assert not any(s.hit for s in ev.signals)
+    assert not ev.strengths and not ev.gaps and ev.confidence == "low"
+
+
+def test_catalog_top_score_requires_the_role_expectation():
+    quotes = ["a concrete proposal", "an independent check", "a measured outcome"]
+    signals = [{"id": f"s{i}", "hit": True, "quote": quote} for i, quote in enumerate(quotes, 1)]
+    supported = [{"id": row["id"], "evidence": row["quote"]} for row in signals]
+    signals.append({"id": "s4", "hit": False, "quote": ""})
+    llm = FakeLLM(payload(score=4, signals=signals), {"supported": supported})
+    ev = evaluate_answer(llm, dict(QUESTION, rubric_version="test/draft-1"), " and ".join(quotes))
+    assert ev.score == 3

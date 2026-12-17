@@ -42,6 +42,8 @@ def _practice_next(ev: dict | None) -> str | None:
 
 def _checked_grade(q: dict) -> dict | None:
     ev = q.get("evaluation")
+    if ev and ev.get("ungrounded_quotes") and not any(s["hit"] for s in ev["signals"]):
+        return None
     if not ev or "phase" not in q:
         return ev
     if ev.get("answer_revision") != answer_revision(q["answers"]) or ev.get("rubric_version") != q["rubric_version"]:

@@ -13,7 +13,7 @@ TESTS = next(q for q in QUESTIONS if q["id"] == "tech_unit_tests")
 
 
 def grade_body():
-    signals = [{"id": f"s{i}", "hit": i <= 2, "quote": "answer words" if i <= 2 else ""} for i in range(1, 5)]
+    signals = [{"id": f"s{i}", "hit": i <= 2, "quote": ("Hash maps" if i == 1 else "avoid scans") if i <= 2 else ""} for i in range(1, 5)]
     return {"signals": signals, "red_flags_hit": [], "score": 3, "strengths": [], "gaps": [], "confidence": "medium", "injection_attempt": False}
 
 
@@ -24,6 +24,9 @@ class Fake:
         self.grades = 0
 
     def complete(self, *, system, prompt, model=None):
+        if system.startswith("Independently verify"):
+            return LLMResult(json.dumps({"supported": [{"id": "s1", "evidence": "Hash maps"},
+                                                       {"id": "s2", "evidence": "avoid scans"}]}), 0.0)
         if "grader" in system:
             self.grades += 1
             return LLMResult(text=json.dumps(grade_body()), latency_s=0.0, model="fake")
@@ -60,7 +63,7 @@ def run(llm, io, questions, **kwargs):
 
 def test_disconnect_after_an_answer_still_grades_it():
     llm = Fake(move="probe")
-    result = run(llm, Script(["my answer words here"]), [HASH])
+    result = run(llm, Script(["Hash maps avoid scans"]), [HASH])
     rec = result["questions"][0]
     assert result["ended_reason"] == "disconnect" and result["ended_early"]
     assert rec["evaluation"]["score"] == 3 and llm.grades == 1 and rec["skipped"] is False
@@ -74,9 +77,9 @@ def test_disconnect_before_any_answer_grades_nothing():
 
 def test_turn_backend_can_be_separate_and_is_still_metered():
     grader, turns = Fake(), Fake()
-    result = run(grader, Script(["my answer words here"]), [HASH], turn_llm=turns)
+    result = run(grader, Script(["Hash maps avoid scans"]), [HASH], turn_llm=turns)
     assert grader.turns == 0 and turns.turns == 1 and grader.grades == 1
-    assert [c["purpose"] for c in result["llm_calls"]] == ["turn", "grade"]
+    assert [c["purpose"] for c in result["llm_calls"]] == ["turn", "grade", "verify"]
 
 
 def test_grading_failure_is_reported_without_ending_the_interview():
@@ -104,7 +107,7 @@ def test_no_follow_ups_near_the_end_of_the_session():
         clock.now = 900
 
     llm = Fake(move="probe")
-    result = run(llm, Script(["my answer words here", "unused"], on_listen=near_the_end), [HASH], time_budget_s=1000, clock=clock)
+    result = run(llm, Script(["Hash maps avoid scans", "unused"], on_listen=near_the_end), [HASH], time_budget_s=1000, clock=clock)
     assert llm.turns == 0 and result["questions"][0]["followups"] == [] and llm.grades == 1
 
 
