@@ -156,14 +156,15 @@ def _run(difficulty, read):
     return engine
 
 
-def test_a_grade_that_is_ready_decides_before_the_interviewers_impression():
+def test_fast_grading_cannot_change_the_live_path():
     quotes = ["one two", "three four", "five six", "seven eight"]
     grade = {"signals": [{"id": f"s{i}", "hit": True, "quote": q} for i, q in enumerate(quotes, 1)], "red_flags_hit": [],
              "score": 4, "strengths": ["ok"], "gaps": [], "confidence": "high", "injection_attempt": False}
     engine = interview(Scripted(read="weak", grade=grade))
     reply(engine, "one two three four five six seven eight")
     step = engine.state.calibration["path"][0]
-    assert step["source"] == "grade" and step["outcome"] == 1.0 and step["to"] == "stretch"
+    assert engine.state.records[0]["evaluation"]["score"] == 4
+    assert step["source"] == "read" and step["outcome"] == 0.2 and step["to"] == "foundation"
 
 
 def test_provider_read_steers_live_voice_turns_and_a_bad_value_is_ignored():

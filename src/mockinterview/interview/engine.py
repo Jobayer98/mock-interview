@@ -20,7 +20,7 @@ from mockinterview.evaluate.evaluator import EVALUATOR_VERSION, RUBRIC_VERSION, 
 from mockinterview.llm.base import LLM, MeteredLLM, summarize_calls
 from mockinterview.privacy import redact_answer
 
-from . import adaptive, background, calibration, candidate_questions, memory, voice, voice_plan
+from . import adaptive, background, calibration, candidate_questions, memory, pacing, voice, voice_plan
 from .interviewer import INTERVIEWER_VERSION, TurnDecision, background_decision, decide_exploration, decide_turn
 from .policy import (MAX_DEPTH_FOLLOWUPS, MAX_FOLLOWUPS, MAX_META_REPLIES, MAX_NON_ANSWERS, META_REPLY, classify_reply, followups_allowed,
                      time_is_up)
@@ -132,6 +132,11 @@ class SessionState:
     started_at: float = 0.0
     started_clock: float = 0.0
     phase_started_s: float = 0.0
+    group_started_s: float = 0.0
+    group_budget_s: float = 0.0
+    group_options: list[dict] = field(default_factory=list)
+    exchange_times: list[float] = field(default_factory=list)
+    last_exchange_s: float | None = None
     schema_version: int = STATE_SCHEMA_VERSION
     session_id: str = field(default_factory=lambda: uuid4().hex)
 
@@ -519,19 +524,26 @@ class InterviewEngine:
     def _next_question(self) -> Iterator[Action]:
         s = self.state
         s.index += 1
-        if s.index >= len(s.questions):
+        elapsed = self._elapsed()
+        exhausted = time_is_up(elapsed, s.time_budget_s)
+        if s.index < len(s.questions) and s.time_budget_s and "phase" in s.questions[s.index]:
+            exhausted |= elapsed + pacing.reserve(s) + pacing.estimate(s) > s.time_budget_s
+        if exhausted or s.index >= len(s.questions):
+            if exhausted:
+                s.ended_reason = "time"
+                yield self._say(voice.OUT_OF_TIME, "ack")
             yield from self._begin_closing()
             return
+        planned = s.questions[s.index]
+        if not planned.get("extension"):
+            s.group_options = [{k: v for k, v in planned.items() if k not in ("alternatives", "ladder")},
+                               *planned.get("ladder", [])]
+            s.group_started_s = elapsed
         q = adaptive.select_question(s)
         s.questions[s.index] = q
-        if time_is_up(self._elapsed(), s.time_budget_s):
-            s.ended_reason = "time"
-            yield self._say(voice.OUT_OF_TIME, "ack", question_id=q["id"])
-            yield from self._begin_closing()
-            return
         if "phase_budget_s" in q and s.time_budget_s is not None:
             # Time already spent is shared by the phases still to come, so one long answer cannot crowd out the rest.
-            share = (s.time_budget_s - CLOSING_RESERVE_S - self._elapsed()) / (len(s.questions) - s.index)
+            share = (s.time_budget_s - pacing.reserve(s) - self._elapsed()) / (len(s.questions) - s.index)
             q = s.questions[s.index] = {**q, "phase_budget_s": max(MIN_PHASE_S, min(q["phase_budget_s"], share))}
         if s.index == 0 and s.exploration and s.exploration["answers"] and q.get("phase") in ("technical", "practical"):
             answers = [(s.warmup_record or {}).get("answer") or "", *s.exploration["answers"]]
@@ -542,6 +554,9 @@ class InterviewEngine:
                           "evaluation": None, "error": None})
         if "phase" in q:
             s.phase_started_s = self._elapsed()
+            s.last_exchange_s = s.phase_started_s
+            if not planned.get("extension"):
+                s.group_budget_s = q["phase_budget_s"]
             s.records[-1].update({k: q[k] for k in ("phase", "phase_weight", "difficulty", "competency",
                                                       "requested_difficulty", "phase_budget_s", "plan_version")})
             if s.calibration is not None:
@@ -568,7 +583,7 @@ class InterviewEngine:
         if kind in ("skip", "dont_know"):
             rec["skipped"] = not rec["answers"]  # declining a follow-up does not undo the answer already given
             yield self._say(s.phrasing.no_problem(), "ack", question_id=q["id"])
-            yield from self._close_question()
+            yield from self._close_question(extend=False)
             return
         if kind != "answer":
             yield from self._on_non_answer(kind, q, rec)
@@ -580,6 +595,7 @@ class InterviewEngine:
                 yield Wait()
                 return
             reply = " ".join(filter(None, [rec.get("fragment"), reply]))
+        pacing.record(s, self._elapsed())
         rec["answers"].append(reply)
         parts: list[str] = []
         with self._answer_lock:
@@ -587,8 +603,9 @@ class InterviewEngine:
         try:
             yield self._acknowledge(q["id"])
             decision = self._decide_turn(q, rec, voice_move)
-            if decision is not None and decision.read:
-                rec.setdefault("reads", []).append(decision.read)
+            read = decision.read if decision else calibration.clean_read(getattr(voice_move, "read", None))
+            if read:
+                rec.setdefault("reads", []).append(read)
         finally:
             # Seal before any path can schedule a grade, including the last question.
             with self._answer_lock:
@@ -615,7 +632,7 @@ class InterviewEngine:
         if s.non_answers > MAX_NON_ANSWERS or s.meta_replies > MAX_META_REPLIES:
             rec["skipped"] = not rec["answers"]
             yield self._say(voice.MOVE_ON, "ack", question_id=q["id"])
-            yield from self._close_question()
+            yield from self._close_question(extend=False)
             return
         line, say_kind = NON_ANSWER_LINES[kind]
         yield self._say(line.format(question=s.active_question), say_kind, question_id=q["id"])
@@ -627,6 +644,11 @@ class InterviewEngine:
         followups_left = s.max_followups - len(rec["followups"])
         if "phase_budget_s" in q and self._elapsed() - s.phase_started_s >= q["phase_budget_s"]:
             return None
+        if "phase" in q and s.time_budget_s:
+            if not pacing.room_for_probe(s, self._elapsed()):
+                return None
+            if self._elapsed() - s.phase_started_s + pacing.estimate(s) > q["phase_budget_s"]:
+                return None
         if followups_left <= 0 or not followups_allowed(self._elapsed(), s.time_budget_s):
             return None
         if voice_move is not None:
@@ -669,12 +691,15 @@ class InterviewEngine:
                         fallback=decision.fallback, rejected=decision.rejected)
         yield Wait()
 
-    def _close_question(self, *, ended: bool = False) -> Iterator[Action]:
+    def _close_question(self, *, ended: bool = False, extend: bool = True) -> Iterator[Action]:
         s = self.state
-        self._schedule_grade(s.index)
         s.previous_type = s.questions[s.index]["type"]
+        # Decide from the same provisional evidence on every adapter, before any grading.
         if s.calibration is not None and not ended:
             calibration.update(s.calibration, s.records[s.index])
+        self._schedule_grade(s.index)
+        if not ended and extend:
+            pacing.add_case(s, self._elapsed())
         if ended:
             s.ended_early = True
             yield from self._finish()

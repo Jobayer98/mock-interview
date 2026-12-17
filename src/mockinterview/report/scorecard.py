@@ -148,7 +148,9 @@ def build_scorecard(session: dict) -> dict:
         "roadmap": roadmap,
         "overall": overall, "planned": len(plan) or len(items),
         "role": session.get("role"),
-        "by_phase": {i["phase"]: i["score"] for i in items if i["phase"]},
+        "by_phase": {phase: (round(mean(group), 2) if None not in group else None)
+                     for phase in dict.fromkeys(i["phase"] for i in items if i["phase"])
+                     for group in [[i["score"] for i in items if i["phase"] == phase]]},
         "by_type": by_type, "questions": items, "focus_next": [i["topic"] for i in ordered[:2] if i["score"] <= WEAK_SCORE],
         "conversation": conversation(session.get("events", [])),
         "skipped": sum(i["skipped"] for i in items), "ended_early": session["ended_early"],
