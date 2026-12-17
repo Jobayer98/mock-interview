@@ -190,3 +190,18 @@ def test_catalog_top_score_requires_the_role_expectation():
     llm = FakeLLM(payload(score=4, signals=signals), {"supported": supported})
     ev = evaluate_answer(llm, dict(QUESTION, rubric_version="test/draft-1"), " and ".join(quotes))
     assert ev.score == 3
+
+
+def test_distinct_parts_of_one_concise_answer_can_demonstrate_multiple_signals():
+    from evals.retest_interviews import sql_question
+
+    answer = "Inner keeps matches only. Left keeps all left rows. Include customers without orders."
+    shared = all_hit(answer)
+    shared["signals"][3].update(hit=False, quote="")
+    verified = {"supported": [
+        {"id": "s1", "evidence": "Inner keeps matches only"},
+        {"id": "s2", "evidence": "Left keeps all left rows"},
+        {"id": "s3", "evidence": "Include customers without orders"},
+    ]}
+    result = evaluate_answer(FakeLLM(shared, verified), sql_question(), answer)
+    assert result.score == 4 and sum(s.hit for s in result.signals) == 3
