@@ -14,7 +14,11 @@ def open_interview(answer, **prefs):
     engine = InterviewEngine.new(None, plan)
     list(engine.start())
     engine = InterviewEngine.restore(None, json.loads(json.dumps(engine.snapshot())))
+    list(engine.step("Good, thanks."))
     list(engine.step(answer))
+    assert engine.state.phase == "exploration"
+    list(engine.step("skip"))
+    list(engine.step("skip"))
     return engine
 
 

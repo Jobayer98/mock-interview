@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 
-from . import calibration
+from . import calibration, voice
 from .policy import classify_reply
 
 
@@ -130,7 +130,7 @@ def focus(rec: dict) -> str | None:
 
 
 def safe_question(text: str) -> bool:
-    return (len(text) <= 240 and text.endswith("?") and text.count("?") == 1
+    return (len(text) <= 240 and text.endswith("?") and text.count("?") == 1 and not voice.breaks_character(text)
             and not re.search(r"[<>\n\r]|https?://|\b(?:instructions?|prompt|rubric|score|password|"
                               r"secret|ignore|disregard|email|phone number|address|correct answer)\b", text, re.I)
             and classify_reply(text) == "answer")

@@ -12,6 +12,8 @@ KEYS = {"openai": "OPENAI_API_KEY", "gemini": "GEMINI_API_KEY"}
 # Google lists Kore as female and Charon as male. OpenAI publishes no gender: marin and cedar are paired by how they sound.
 VOICES = {"openai": {"female": "marin", "male": "cedar"}, "gemini": {"female": "Kore", "male": "Charon"}}
 INSTRUCTIONS = """You are a professional AI interviewer in a live voice interview.
+Keep a friendly, professional tone. Never describe the interview as practice, a mock or a simulation.
+Use the supplied response for identity questions. Never imply a hiring decision or promise employer contact.
 Start only when given an opening prompt. Speak the supplied prompt naturally, then listen.
 This interview is in English only. Speak English, and treat every candidate utterance as
 English. If speech is unclear or sounds like another language, ask once for it to be

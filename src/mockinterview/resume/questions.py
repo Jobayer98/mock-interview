@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 
 from mockinterview.llm.base import LLM, LLMError, escape_tags, extract_json
-from mockinterview.interview.voice import DEFAULT_ROLE_LABEL
+from mockinterview.interview.voice import DEFAULT_ROLE_LABEL, breaks_character
 
 from .fit import fits, match_claims
 from .profile import grounded, norm, probe_targets
@@ -62,6 +62,8 @@ def validate_question(text: str, source_quote: str, resume_text: str, seed_text:
         return "source quote not in resume"
     if not _numbers(text) <= _numbers(resume_text):
         return "number not present in resume"
+    if breaks_character(text):
+        return "breaks interview character"
     if _INSTRUCTION_LIKE.search(text):
         return "instruction-like text"
     if unknown_proper_nouns(text, f"{resume_text} {seed_text}"):

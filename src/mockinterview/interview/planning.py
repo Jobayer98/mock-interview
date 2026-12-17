@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass
 
 from mockinterview.resume.profile import probe_targets
-from .voice import DEFAULT_INTERVIEWER, GENERIC_EXPLORATIONS, GOALS, INTERVIEWERS, WARMUPS
+from .voice import DEFAULT_INTERVIEWER, GENERIC_EXPLORATIONS, GOALS, INTERVIEWERS, WARMUPS, breaks_character
 
 # Interview order: core competencies, then a practical scenario, then how they work.
 PHASES = ("technical", "problem_solving", "communication", "practical", "behavioral", "adaptability")
@@ -93,7 +93,7 @@ def _label(value) -> str | None:
     if not isinstance(value, str):
         return None
     text = " ".join(value.split())
-    if not _LABEL.match(text) or _UNSAFE_LABEL.search(text) or text.isdigit() or redact_answer(text) != text:
+    if not _LABEL.match(text) or _UNSAFE_LABEL.search(text) or breaks_character(text) or text.isdigit() or redact_answer(text) != text:
         return None
     return text
 
@@ -108,22 +108,33 @@ def exploration_prompt(profile: dict | None, rng, avoid: tuple[str, ...] = ()) -
 
     `avoid` holds background questions from earlier sessions, so a returning candidate is asked about something else.
     """
-    options = []
-    trusted = profile if profile and not profile["injection_attempt"] else None
-    if trusted:
-        for project in trusted["projects"]:
-            if name := _label(project.get("name")):
-                options.append((f"I saw {name} on your resume. Could you tell me about it?", "resume_project"))
-        for job in trusted["experience"]:
-            title, company = _label(job.get("title")), _label(job.get("company"))
-            if title and company:
-                options.append((f"I noticed your role as {title} at {company}. What did that involve day to day?", "resume_experience"))
-        for course in trusted["education"]:
-            degree, institution = _label(course.get("degree")), _label(course.get("institution"))
-            if degree and institution:
-                options.append((f"I saw you studied {degree} at {institution}. Which part of it did you enjoy most?", "resume_education"))
+    options = [(prompt, source) for _, source, prompt in _resume_topics(profile)]
     options += [(line, "generic") for line in rng.sample(GENERIC_EXPLORATIONS, len(GENERIC_EXPLORATIONS))]
     return _least_recent(options, avoid, text=lambda option: option[0])
+
+
+def _resume_topics(profile: dict | None):
+    """Keep only vetted labels for matching against the introduction."""
+    if not profile or profile.get("injection_attempt"):
+        return
+    for project in profile.get("projects", []):
+        if name := _label(project.get("name")):
+            yield name, "resume_project", f"I saw {name} on your resume. Could you tell me about it?"
+    for job in profile.get("experience", []):
+        title, company = _label(job.get("title")), _label(job.get("company"))
+        if title and company:
+            yield company, "resume_experience", f"I noticed your role as {title} at {company}. What did that involve day to day?"
+    for course in profile.get("education", []):
+        degree, institution = _label(course.get("degree")), _label(course.get("institution"))
+        if degree and institution:
+            yield institution, "resume_education", f"I saw you studied {degree} at {institution}. Which part of it did you enjoy most?"
+
+
+def plan_opening(first: dict, profile: dict | None, rng, openers=(), background=()) -> None:
+    first["warmup_prompt"] = rng.choice([line for line in WARMUPS if line not in openers] or WARMUPS)
+    first["exploration_prompt"], first["exploration_source"] = exploration_prompt(profile, rng, background)
+    first["background_labels"] = [[label, source] for label, source, _ in _resume_topics(profile)][:16]
+    first["goals_prompt"] = _least_recent(rng.sample(GOALS, len(GOALS)), background)
 
 
 def build_plan(prefs: Preferences, profile: dict | None = None, *, seed: int | None = None,
@@ -162,7 +173,5 @@ def build_plan(prefs: Preferences, profile: dict | None = None, *, seed: int | N
         ladder = [dict(q, **settings, goal_fit=priority(q)[2]) for q in pool if q != item
                   and (q["id"] not in previous or (item["id"] in previous and q["id"] != latest))]
         selected.append(dict(item, **settings, alternatives=alternatives, ladder=ladder, goal_fit=priority(item)[2]))
-    selected[0]["warmup_prompt"] = rng.choice([line for line in WARMUPS if line not in openers] or WARMUPS)
-    selected[0]["exploration_prompt"], selected[0]["exploration_source"] = exploration_prompt(profile, rng, background)
-    selected[0]["goals_prompt"] = _least_recent(rng.sample(GOALS, len(GOALS)), background)
+    plan_opening(selected[0], profile, rng, openers, background)
     return selected

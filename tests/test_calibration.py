@@ -201,7 +201,7 @@ def test_the_level_path_is_saved_with_the_session_and_survives_a_restart():
     actions = reply(restored)
     actions += reply(restored, "No")
     session = next(a for a in actions if isinstance(a, Finished)).session
-    assert session["calibration"]["path"][0]["to"] == "stretch" and session["versions"]["interviewer"] == "interviewer/0.10"
+    assert session["calibration"]["path"][0]["to"] == "stretch" and session["versions"]["interviewer"] == "interviewer/0.12"
 
 
 # --- a human opening ---
@@ -404,8 +404,9 @@ def test_the_opening_takes_one_step_at_a_time_and_never_asks_two_things():
     assert [a.kind for a in opening] == ["intro", "warmup"] and opening[1].text in voice.GREETINGS
     assert engine.state.phase == "rapport" and not any(a.text.count("?") for a in opening[:1])
     answered = spoken(engine.step("I'm doing well, thanks."))
-    assert [a.kind for a in answered] == ["ack", "warmup"] and answered[0].text in voice.RAPPORT_GOOD
-    assert answered[1].text in voice.WARMUPS and engine.state.phase == "warmup"
+    assert [a.kind for a in answered] == ["ack", "intro", "warmup"] and answered[0].text in voice.RAPPORT_GOOD
+    assert "your background" in answered[1].text
+    assert answered[2].text in voice.WARMUPS and engine.state.phase == "warmup"
     background = spoken(engine.step("I'm a student who likes building web apps."))
     assert engine.state.phase == "exploration" and background[-1].kind == "warmup"
     everything = [a.text for a in opening + answered + background]

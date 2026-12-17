@@ -58,7 +58,7 @@ class InterviewSession:
     turn_llm: LLM | None = None  # optional separate backend, e.g. with a short timeout for the conversation path
     time_budget_s: float | None = None
     clock: Callable[[], float] = time.time
-    explore: bool = False  # the full lifecycle: greeting, background conversation and open candidate questions
+    explore: bool | None = None  # planned interviews include the full opening by default
     calibrate: bool = False
     job_description: str = ""
     interviewer: str = DEFAULT_INTERVIEWER

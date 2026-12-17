@@ -3,13 +3,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import random
 from pathlib import Path
 import sys
 import textwrap
 
 from mockinterview.bank.loader import load_questions
 from mockinterview.storage import delete_session, generate_report, purge_expired, save_completion, session_folder, session_path
-from mockinterview.interview.planning import PHASES, DIFFICULTIES, Preferences, build_plan
+from mockinterview.interview.planning import PHASES, DIFFICULTIES, Preferences, build_plan, plan_opening
 from mockinterview.interview.session import InterviewSession, plan_questions
 from mockinterview.llm.base import LLMError, MeteredLLM
 from mockinterview.llm.anthropic import AnthropicLLM
@@ -148,6 +149,7 @@ def main(argv: list[str] | None = None) -> int:
         questions = plan_questions(load_questions(), seed=args.seed, n_behavioral=beh, n_technical=tech)
         if min(tech, beh) < 0 or not questions or len(questions) != tech + beh:
             ap.error("Requested counts exceed the available bank or are invalid.")
+        plan_opening(questions[0], profile, random.Random(args.seed))
     else:
         from mockinterview.report.history import recent_practice
         previous, openers, background = recent_practice(session_folder())
@@ -159,10 +161,10 @@ def main(argv: list[str] | None = None) -> int:
               f"({len(profile['dropped_ungrounded_bullets'])} unverifiable lines ignored; email/phone removed before analysis).")
         if profile["injection_attempt"]:
             print("Note: the resume contained text aimed at the AI. It was ignored, and standard questions will be used.")
-    print("\nThis is a practice interview with an AI interviewer, who will stay in character.\nHow this works: press Enter on a blank line to send each answer. Type 'skip' to pass on a question, or 'stop' to end the interview.")
+    print("\nYou'll speak with an AI interviewer. Press Enter on a blank line to send each answer. Type 'skip' to pass on a question, or 'stop' to end the interview.")
     session = InterviewSession(llm, ConsoleIO(), questions, model=args.model, turn_model=args.turn_model,
                                turn_llm=turns, time_budget_s=args.minutes * 60,
-                               explore=not legacy, calibrate=not legacy, job_description=prefs.job_description,
+                               explore=True, calibrate=not legacy, job_description=prefs.job_description,
                                interviewer=prefs.interviewer)
     result = session.run()
     path = None

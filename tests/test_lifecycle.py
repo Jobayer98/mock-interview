@@ -80,8 +80,9 @@ def say(engine, text):
 
 def test_a_full_interview_goes_through_every_stage_in_order():
     result, io = run("What is the tech stack?", "No, that's all.")
-    assert io.said[0].startswith(voice.opening()) and "your background" in io.said[0] and "practical scenario" in io.said[0]
+    assert io.said[0] == voice.opening()
     assert io.said[1] in voice.GREETINGS
+    assert "your background" in io.said[3] and "practical scenario" in io.said[3]
     asked = [io.said.index(next(line for line in io.said if text in line)) for text in (
         result["warmup"]["question"], result["exploration"]["prompt"], result["exploration"]["goals_prompt"],
         *[q["question"] for q in result["questions"]], voice.CANDIDATE_QUESTIONS)]

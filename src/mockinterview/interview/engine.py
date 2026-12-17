@@ -20,23 +20,19 @@ from mockinterview.evaluate.evaluator import EVALUATOR_VERSION, RUBRIC_VERSION, 
 from mockinterview.llm.base import LLM, MeteredLLM, summarize_calls
 from mockinterview.privacy import redact_answer
 
-import re
-
-from . import adaptive, calibration, candidate_questions, voice, voice_plan
-from .interviewer import INTERVIEWER_VERSION, TurnDecision, decide_exploration, decide_turn
+from . import adaptive, background, calibration, candidate_questions, memory, voice, voice_plan
+from .interviewer import INTERVIEWER_VERSION, TurnDecision, background_decision, decide_exploration, decide_turn
 from .policy import (MAX_DEPTH_FOLLOWUPS, MAX_FOLLOWUPS, MAX_META_REPLIES, MAX_NON_ANSWERS, META_REPLY, classify_reply, followups_allowed,
                      time_is_up)
 
 STATE_SCHEMA_VERSION = 1
 MEMORY_ITEMS = 4
 MAX_EXPLORATION_NON_ANSWERS = 2
-LONG_GREETING_WORDS = 18  # a reply this long to "how are you" has already introduced them
 RECENT_OPENERS = 3
 FRAGMENT_WORDS = 3  # live speech this short is more likely a cut-off start than a whole answer
 WARMUP_MEMORY_WORDS = 40
 CLOSING_RESERVE_S = 60  # kept free for the candidate's questions and the goodbye
 MIN_PHASE_S = 45
-GOALS_CUTOFF_FRACTION = 0.2  # a short interview that is already this far in goes straight to the scored questions
 GRADER_THREADS = 2
 CONTINUATION_KINDS = {"answer", "filler", "thinking"}  # anything else, such as stop or distress, always gets its own turn
 SAY_KINDS = frozenset({"intro", "warmup", "ack", "question", "follow_up", "clarify", "meta_guard", "support", "closing", "outro"})
@@ -118,7 +114,7 @@ class SessionState:
     role_facts: list[str] = field(default_factory=list)  # safe sentences from the candidate's job description, for their questions
     role_facts_used: list[str] = field(default_factory=list)
     questions_answered: int = 0
-    phase: str = "new"  # new, warmup, exploration, question, closing, finished
+    phase: str = "new"  # new, rapport, warmup, exploration, question, closing, finished
     index: int = -1
     previous_type: str = "start"
     active_question: str = ""
@@ -173,8 +169,10 @@ class InterviewEngine:
     @classmethod
     def new(cls, llm: LLM, questions: list[dict], *, model: str | None = None, turn_model: str | None = None, max_followups: int = MAX_FOLLOWUPS,
             warmup: bool = True, ask_candidate_questions: bool = True, time_budget_s: float | None = None, phrasing_seed: int | None = None,
-            explore: bool = False, calibrate: bool = False, job_description: str = "", interviewer: str = voice.DEFAULT_INTERVIEWER,
+            explore: bool | None = None, calibrate: bool = False, job_description: str = "", interviewer: str = voice.DEFAULT_INTERVIEWER,
             turn_llm: LLM | None = None, clock: Callable[[], float] = time.time, grade_in_background: bool = True) -> "InterviewEngine":
+        if explore is None:
+            explore = bool(questions and "exploration_prompt" in questions[0])
         state = SessionState(questions=questions, model=model, turn_model=turn_model, max_followups=max_followups, warmup=warmup,
                              explore=explore and warmup, calibrate=calibrate, interviewer=interviewer, role_facts=candidate_questions.role_facts(job_description),
                              ask_candidate_questions=ask_candidate_questions, time_budget_s=time_budget_s, phrasing=voice.Phrasing(phrasing_seed),
@@ -238,6 +236,7 @@ class InterviewEngine:
         text = redact_answer(reply)
         last = next((e for e in reversed(s.events) if e["type"] == "candidate"), None)
         if (s.phase not in ("warmup", "exploration", "question", "closing") or classify_reply(text) != "answer"
+                or (s.phase in ("warmup", "exploration") and background.skip_requested(text))
                 or last is None or last["reply_kind"] not in ("answer", "continuation")):
             return None
         where = last["question_id"]
@@ -249,8 +248,17 @@ class InterviewEngine:
                 self._regrade(index)
         elif where == "exploration" and s.exploration["answers"]:
             s.exploration["answers"][-1] += f" {text}"
+            if s.memory and s.memory[-1][0] == "exploration":
+                s.memory[-1][1] = " ".join(s.exploration["answers"][-1].split()[:WARMUP_MEMORY_WORDS])
         elif where in ("warmup", "rapport") and s.warmup_record and s.warmup_record["answer"]:
             s.warmup_record["answer"] += f" {text}"
+            introduction = s.warmup_record["answer"]
+            if s.memory and s.memory[-1][0] == "warmup":
+                s.memory[-1][1] = " ".join(introduction.split()[:WARMUP_MEMORY_WORDS])
+            # An interrupted introduction may name the project only after the first pause.
+            if s.phase == "exploration" and not s.exploration["answers"] and not s.exploration.get("goals_prompt"):
+                s.exploration = background.start(s.questions[0], introduction)
+                s.active_question = s.exploration["prompt"]
         else:
             return None
         self._log("candidate", text=text, question_id=where, reply_kind="continuation")
@@ -293,6 +301,8 @@ class InterviewEngine:
             self._log("candidate", text="[no answer]", question_id=question_id, reply_kind="silence")
             return "skip"
         kind = classify_reply(reply)
+        if question_id in ("rapport", "warmup", "exploration") and kind == "answer" and background.skip_requested(reply):
+            kind = "skip_opening"
         self._log("candidate", text="[not stored]" if kind == "crisis" else reply, question_id=question_id, reply_kind=kind)
         return kind
 
@@ -315,9 +325,7 @@ class InterviewEngine:
         first = s.questions[0] if s.questions else {}
         if s.calibrate:
             s.calibration = calibration.begin(first.get("requested_difficulty"))
-        structure = [q["phase"] for q in s.questions if "phase" in q] if s.explore else []
-        yield self._say(voice.opening(first.get("role_label", voice.DEFAULT_ROLE_LABEL), self.interviewer_name, phases=structure,
-                                      questions_at_end=s.ask_candidate_questions), "intro")
+        yield self._say(voice.opening(first.get("role_label", voice.DEFAULT_ROLE_LABEL), self.interviewer_name), "intro")
         if s.warmup and s.explore:
             # Human opening: say hello and ask one thing. The introduction is the next turn.
             s.phase, s.active_question = "rapport", s.phrasing.greeting()
@@ -339,18 +347,15 @@ class InterviewEngine:
             yield from self._finish()
             return
         kind = self._classify_and_log(reply, "rapport")
+        if kind == "skip_opening":
+            yield from self._skip_opening()
+            return
         if kind in ("crisis", "stop"):
             s.ended_early = True
             yield self._end_for(kind, "rapport")
             yield from self._finish()
             return
-        prompt = s.questions[0].get("warmup_prompt", voice.WARMUP) if s.questions else voice.WARMUP
-        if kind == "answer" and len(reply.split()) >= LONG_GREETING_WORDS:
-            # They already introduced themselves, so do not ask again.
-            s.phase, s.active_question, s.non_answers = "warmup", prompt, 0
-            yield from self._on_warmup(reply, kind)
-            return
-        if kind in ("repeat", "clarify", "thinking", "filler", "meta", "distress", "unclear", "identity"):
+        if kind in NON_ANSWER_LINES:
             s.non_answers += 1
             if s.non_answers <= MAX_EXPLORATION_NON_ANSWERS:
                 line, say_kind = NON_ANSWER_LINES[kind]
@@ -358,6 +363,14 @@ class InterviewEngine:
                 yield Wait()
                 return
         yield self._say(s.phrasing.rapport_reply(reply) if kind == "answer" else s.phrasing.no_problem(), "ack", question_id="rapport")
+        structure = voice.agenda([q.get("phase", q["type"]) for q in s.questions], s.ask_candidate_questions)
+        if structure:
+            yield self._say(structure, "intro")
+        if kind == "answer" and background.introduced(reply):
+            # Record the actual greeting as the prompt. No second acknowledgement or introduction.
+            yield from self._on_warmup(reply, kind)
+            return
+        prompt = s.questions[0].get("warmup_prompt", voice.WARMUP) if s.questions else voice.WARMUP
         s.phase, s.active_question, s.non_answers = "warmup", prompt, 0
         yield self._say(prompt, "warmup", question_id="warmup")
         yield Wait()
@@ -370,41 +383,53 @@ class InterviewEngine:
             yield from self._finish()
             return
         kind = kind or self._classify_and_log(reply, "warmup")
+        if kind == "skip_opening":
+            yield from self._skip_opening()
+            return
         if kind in ("crisis", "stop"):
             s.ended_early = True
             yield self._end_for(kind, "warmup")
             yield from self._finish()
             return
-        if kind == "identity":
-            yield self._say(voice.IDENTITY.format(question=s.active_question or voice.WARMUP), "clarify", question_id="warmup")
-            yield Wait()
-            return
-        if kind == "unclear" and s.non_answers < MAX_EXPLORATION_NON_ANSWERS:
-            s.non_answers += 1  # ask again before taking it as a decline
-            yield self._say(voice.UNCLEAR, "clarify", question_id="warmup")
+        if kind in NON_ANSWER_LINES and s.non_answers < MAX_EXPLORATION_NON_ANSWERS:
+            s.non_answers += 1
+            line, say_kind = NON_ANSWER_LINES[kind]
+            yield self._say(line.format(question=s.active_question or voice.WARMUP), say_kind, question_id="warmup")
             yield Wait()
             return
         if kind == "answer":
             s.memory.append(["warmup", " ".join(reply.split()[:WARMUP_MEMORY_WORDS])])
-            yield self._acknowledge("warmup")
+            if s.phase != "rapport":
+                yield self._acknowledge("warmup")
             s.warmup_record = {"question": s.active_question or voice.WARMUP, "answer": reply}
-            if s.explore and s.questions and s.questions[0].get("exploration_prompt"):
-                yield from self._begin_exploration()
-                return
         else:
             distressed = kind == "distress"
             yield self._say(voice.SUPPORT if distressed else s.phrasing.no_problem(), "support" if distressed else "ack", question_id="warmup")
             s.warmup_record = {"question": s.active_question or voice.WARMUP, "answer": None}
+        if s.explore and s.questions and self._opening_time_left():
+            yield from self._begin_exploration()
+        else:
+            yield from self._next_question()
+
+    def _skip_opening(self) -> Iterator[Action]:
+        yield self._say("Of course. Let's get started.", "ack", question_id=self.state.phase)
         yield from self._next_question()
+
+    def _opening_time_left(self) -> bool:
+        s = self.state
+        if s.time_budget_s is None:
+            return True
+        reserve = MIN_PHASE_S * len(s.questions) + (CLOSING_RESERVE_S if s.ask_candidate_questions else 0)
+        return self._elapsed() < min(s.time_budget_s * background.OPENING_FRACTION, s.time_budget_s - reserve)
 
     def _begin_exploration(self) -> Iterator[Action]:
         """A short, ungraded conversation about their own work. It uses no rubric and never reaches the grader."""
         s = self.state
-        prompt = s.questions[0]["exploration_prompt"]
+        s.exploration = background.start(s.questions[0], s.warmup_record["answer"] or "")
+        prompt = s.exploration["prompt"]
         s.phase, s.active_question = "exploration", prompt
-        s.exploration = {"prompt": prompt, "source": s.questions[0].get("exploration_source"), "answers": [], "followups": [],
-                         "reads": [], "non_answers": 0}
-        yield self._say(f"{s.phrasing.exploration_lead()} {prompt}", "warmup", question_id="exploration")
+        lead = s.phrasing.exploration_lead() if s.exploration["source"] == "generic" else ""
+        yield self._say(f"{lead} {prompt}".strip(), "warmup", question_id="exploration")
         yield Wait()
 
     def _on_exploration(self, reply: str | None, voice_move: voice_plan.VoiceChoice | str | None = None) -> Iterator[Action]:
@@ -415,6 +440,9 @@ class InterviewEngine:
             yield from self._finish()
             return
         kind = self._classify_and_log(reply, "exploration")
+        if kind == "skip_opening":
+            yield from self._skip_opening()
+            return
         if kind in ("crisis", "stop"):
             s.ended_early = True
             yield self._end_for(kind, "exploration")
@@ -434,53 +462,53 @@ class InterviewEngine:
             yield self._say(line.format(question=s.active_question), say_kind, question_id="exploration")
             yield Wait()
             return
+        ex["non_answers"] = 0
         ex["answers"].append(reply)
-        s.memory.append(["exploration", " ".join(reply.split()[:WARMUP_MEMORY_WORDS])])
-        yield self._acknowledge("exploration")
+        s.memory = [*s.memory, ["exploration", " ".join(reply.split()[:WARMUP_MEMORY_WORDS])]][-MEMORY_ITEMS:]
         if ex.get("goals_prompt"):
-            yield from self._next_question()  # where they want to go is the last background question
+            yield from self._next_question()
             return
-        decision = self._explore_followup(reply, voice_move) if not ex["followups"] else None
-        if decision is not None and decision.read:
+        intent = background.next_intent(ex, (s.warmup_record or {}).get("answer") or "")
+        if not intent or not self._opening_time_left():
+            yield from self._end_exploration()
+            return
+        yield self._acknowledge("exploration")
+        if intent in ("ownership", "measurement"):
+            decision = TurnDecision("probe", background.QUESTIONS[intent])
+        else:
+            decision = self._explore_followup(reply, voice_move)
+        if decision.read:
             ex["reads"].append(decision.read)
-        if (decision is not None and decision.move != "probe" and len(reply.split()) >= 5
-                and followups_allowed(self._elapsed(), s.time_budget_s)):
-            # A person would ask about what they just heard. When no grounded question was proposed, ask a safe one.
-            decision = TurnDecision("probe", s.phrasing.exploration_followup(), read=decision.read)
-        if decision is not None and decision.move == "probe" and decision.utterance:
-            ex["followups"].append(decision.utterance)
-            s.active_question = decision.utterance
-            yield self._say(decision.utterance, "follow_up", question_id="exploration", move="probe", target=None, fallback=False, rejected=None)
-            yield Wait()
+        history = [{"question": ex["prompt"], "followups": ex["followups"]}]
+        line = decision.utterance
+        if not line or adaptive.repeated(line, history):
+            line = background.QUESTIONS.get(intent) or s.phrasing.exploration_followup()
+        if adaptive.repeated(line, history) or not self._opening_time_left():
+            yield from self._end_exploration()
             return
-        yield from self._end_exploration()
+        ex.setdefault("intents", []).append(intent)
+        ex["followups"].append(line)
+        s.active_question = line
+        yield self._say(line, "follow_up", question_id="exploration", move="probe", target=intent,
+                        fallback=line != decision.utterance, rejected=None)
+        yield Wait()
 
-    def _explore_followup(self, reply: str, voice_move) -> TurnDecision | None:
+    def _explore_followup(self, reply: str, voice_move) -> TurnDecision:
         s = self.state
-        if not followups_allowed(self._elapsed(), s.time_budget_s):
-            return None
         if voice_move is not None:
             # The provider words its own follow-up. Code checks it against what the candidate actually said.
             choice = voice_move if isinstance(voice_move, voice_plan.VoiceChoice) else voice_plan.VoiceChoice(voice_move)
-            decision = TurnDecision("advance", read=calibration.clean_read(choice.read))
-            text, anchor = choice.question, choice.anchor
-            if (choice.move == "probe" and isinstance(text, str) and isinstance(anchor, str) and 2 <= len(anchor) <= 100
-                    and len(text.split()) <= 25 and adaptive.safe_question(text) and text == redact_answer(text)
-                    and re.search(rf"(?<!\w){re.escape(anchor)}(?!\w)", reply, re.I)
-                    and adaptive.concepts(anchor) & adaptive.concepts(text) and not adaptive.repeated(text, s.records)
-                    and text.casefold() != s.exploration["prompt"].casefold()):
-                decision = TurnDecision("probe", text, remember=anchor, read=decision.read)
-            return decision
-        return decide_exploration(self._turn_llm, s.exploration["prompt"], reply, model=s.turn_model, avoid=list(s.recent_openers),
+            return background_decision(choice.move, choice.question, choice.anchor, choice.read, reply)
+        return decide_exploration(self._turn_llm, s.active_question, reply, model=s.turn_model, avoid=list(s.recent_openers),
+                                  earlier=[quote for _, quote in s.memory[:-1]],
                                   name=self.interviewer_name)
 
     def _end_exploration(self) -> Iterator[Action]:
         """Ask what they want to do next, unless they have already said it or the time is needed for the scored questions."""
         s = self.state
         prompt = s.questions[0].get("goals_prompt")
-        said = [e["text"] for e in s.events if e["type"] == "candidate"]
-        late = s.time_budget_s is not None and self._elapsed() > s.time_budget_s * GOALS_CUTOFF_FRACTION
-        if not prompt or s.exploration.get("goals_prompt") or late or voice.goals_covered(said):
+        said = [e["text"] for e in s.events if e["type"] == "candidate" and e["reply_kind"] in ("answer", "continuation")]
+        if not prompt or s.exploration.get("goals_prompt") or not self._opening_time_left() or voice.goals_covered(said):
             yield from self._next_question()
             return
         s.exploration.update(goals_prompt=prompt, non_answers=0)
@@ -505,8 +533,10 @@ class InterviewEngine:
             # Time already spent is shared by the phases still to come, so one long answer cannot crowd out the rest.
             share = (s.time_budget_s - CLOSING_RESERVE_S - self._elapsed()) / (len(s.questions) - s.index)
             q = s.questions[s.index] = {**q, "phase_budget_s": max(MIN_PHASE_S, min(q["phase_budget_s"], share))}
-        # Moving to another competency is the interviewer's business. The candidate just hears the next question.
-        lead_in = "" if "phase" in q else s.phrasing.transition(s.previous_type, q["type"])
+        if s.index == 0 and s.exploration and s.exploration["answers"] and q.get("phase") in ("technical", "practical"):
+            answers = [(s.warmup_record or {}).get("answer") or "", *s.exploration["answers"]]
+            yield self._say(background.bridge(q["topic"], answers), "ack", question_id=q["id"])
+        lead_in = "" if "phase" in q or s.explore else s.phrasing.transition(s.previous_type, q["type"])
         s.records.append({"question_id": q["id"], "type": q["type"], "topic": q["topic"], "question": q["question"],
                           "answers": [], "followups": [], "fallback_followups": 0, "depth_followups": 0, "turn_errors": 0, "skipped": False,
                           "evaluation": None, "error": None})
@@ -603,14 +633,19 @@ class InterviewEngine:
             return voice_plan.decide(q, rec, voice_move, s.records)
         return decide_turn(self._turn_llm, q, rec["answers"], rec["followups"], followups_left=followups_left,
                            depth_allowed=q.get("difficulty") != "foundation" and rec["depth_followups"] < MAX_DEPTH_FOLLOWUPS, model=s.turn_model,
-                           earlier=[quote for question_id, quote in s.memory if question_id != q["id"]],
+                           earlier=memory.retrieve(s, q),
                            resume_claim=(q.get("personalized_from") or {}).get("quote"), avoid_openers=list(s.recent_openers),
                            name=self.interviewer_name)
 
     def _apply_turn(self, q: dict, rec: dict, decision: TurnDecision) -> Iterator[Action]:
         s = self.state
-        if decision.utterance and "phase" in q and adaptive.repeated(decision.utterance, s.records):
-            decision = voice_plan.decide(q, rec, adaptive.focus(rec) or "probe", s.records)
+        if decision.utterance and "phase" in q and (decision.fallback or adaptive.repeated(decision.utterance, s.records)):
+            # Preserve the read even when we have to replace unsafe wording.
+            fallback = decision.fallback
+            rejected = decision.rejected
+            choice = voice_plan.VoiceChoice(adaptive.focus(rec) or "clarify", read=decision.read)
+            decision = voice_plan.decide(q, rec, choice, s.records)
+            decision.fallback, decision.rejected = fallback, rejected
         self._record_step(rec, decision.step, "error" if decision.move == "advance" and decision.fallback else decision.target or decision.intent)
         if decision.remember:
             s.memory = [*s.memory, [q["id"], decision.remember]][-MEMORY_ITEMS:]
@@ -653,7 +688,9 @@ class InterviewEngine:
             yield from self._finish()
             return
         s.phase, s.active_question, s.non_answers = "closing", voice.HAVE_QUESTIONS, 0
-        yield self._say(voice.CANDIDATE_QUESTIONS, "closing")
+        topic = (s.exploration or {}).get("topic")
+        thanks = f"Thank you for telling me about {topic}. " if topic and s.exploration.get("covered") is not None else ""
+        yield self._say(thanks + voice.CANDIDATE_QUESTIONS, "closing")
         yield Wait()
 
     def _on_closing(self, reply: str | None) -> Iterator[Action]:

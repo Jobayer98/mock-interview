@@ -29,7 +29,7 @@ def test_reconnect_and_duplicate_turn(tmp_path, target, action):
     llm = Model(target)
     session_id = uuid4().hex
     checkpoint = Checkpoint(tmp_path, session_id, llm)
-    checkpoint.start(build_plan(Preferences(phases=("technical",))), 10)
+    checkpoint.start(build_plan(Preferences(phases=("technical",))), 10, explore=False)
     checkpoint.answer(1, "I am a recent graduate.")
     checkpoint = Checkpoint(tmp_path, session_id, llm)
     with pytest.raises(SequenceError):

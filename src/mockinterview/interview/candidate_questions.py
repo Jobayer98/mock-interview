@@ -41,7 +41,7 @@ def role_facts(job_description: str) -> list[str]:
     facts = []
     for part in re.split(r"[\r\n]+|(?<=[.!?])\s+", job_description):
         text = " ".join(part.split()).strip(" -*•·–\t")
-        if not 4 <= len(text.split()) <= 30 or "?" in text or _UNSAFE.search(text) or redact_answer(text) != text:
+        if not 4 <= len(text.split()) <= 30 or "?" in text or _UNSAFE.search(text) or voice.breaks_character(text) or redact_answer(text) != text:
             continue
         facts.append(text if text[-1] in ".!" else text + ".")
     return list(dict.fromkeys(facts))[:MAX_FACTS]

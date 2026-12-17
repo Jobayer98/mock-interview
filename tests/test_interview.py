@@ -292,7 +292,8 @@ def test_cli_prints_interface_help_and_runs(monkeypatch, capsys):
     monkeypatch.setattr(cli.sys, "stdin", io_module.StringIO(typed))
     assert cli.main(["--seed", "1", "--no-save", "--technical", "1", "--behavioral", "1"]) == 0
     out = capsys.readouterr().out
-    assert "press Enter on a blank line" in out and "AI interviewer" in out and "INTERVIEW FEEDBACK" in out
+    assert "Press Enter on a blank line" in out and "AI interviewer" in out and "INTERVIEW FEEDBACK" in out
+    assert any(greeting in out for greeting in voice.GREETINGS)
 
 
 def test_clarification_costs_no_llm_call_and_restates_the_question():
@@ -533,20 +534,22 @@ def test_the_interviewer_admits_being_an_ai_when_asked():
     io = ScriptedIO(["Are you a real person?", "A dictionary gives O(1) lookup on average."])
     result = session(llm, io, one_question()).run()
     question = one_question()[0]["question"]
-    assert f"I'm an AI interviewer, and this is a practice session. {question}" in io.said
+    assert voice.IDENTITY.format(question=question) in io.said
+    assert "I'm an AI interviewer" in voice.IDENTITY and "practice" not in voice.IDENTITY
     assert llm.calls["grade"] == 1 and len(result["questions"][0]["answers"]) == 1
 
 
 def test_being_asked_during_the_warmup_is_answered_and_the_warmup_repeated():
     io = ScriptedIO(["Is this a mock interview?", "I studied computer science.", "skip", "no"])
     InterviewSession(Router([4]), io, one_question(), phrasing_seed=1, grade_in_background=False).run()
-    assert f"I'm an AI interviewer, and this is a practice session. {voice.WARMUP}" in io.said
+    assert voice.IDENTITY.format(question=voice.WARMUP) in io.said
+    assert "doesn't affect a hiring decision" in voice.IDENTITY
 
 
 def test_being_asked_at_the_close_is_answered_truthfully():
     io = ScriptedIO(["skip", "Are you a bot?"])
     session(Router([4]), io, one_question(), ask_candidate_questions=True).run()
-    assert io.said[-1] == f"I'm an AI interviewer, and this is a practice session. {voice.GOODBYE}"
+    assert io.said[-1] == voice.IDENTITY.format(question=voice.GOODBYE)
 
 
 def test_a_crisis_still_breaks_character_with_the_truth():
