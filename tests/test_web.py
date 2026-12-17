@@ -308,4 +308,4 @@ def test_web_cli_override_without_key(monkeypatch):
     app = factory.call_args.args[0]
     assert isinstance(app.grader, server.ClaudeCliLLM)
     assert isinstance(app.turns, server.ClaudeCliLLM)
-    assert app.turns.timeout_s == 30
+    assert app.turns.timeout_s == 6

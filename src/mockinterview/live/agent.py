@@ -33,7 +33,7 @@ logger = logging.getLogger(__name__)
 
 GRADE_MODEL = "claude-sonnet-5-5"
 TURN_MODEL = "claude-haiku-5-5"
-TURN_TIMEOUT_S = 30.0
+TURN_TIMEOUT_S = 6.0
 SESSION_BUDGET_S = 30 * 60
 STT_MODEL = os.environ.get("MOCKINTERVIEW_STT", "deepgram/nova-3:en")  # English only (I1)
 TTS_MODEL = os.environ.get("MOCKINTERVIEW_TTS", "cartesia/sonic-3")

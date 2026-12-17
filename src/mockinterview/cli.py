@@ -45,7 +45,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--model", default="claude-sonnet-5-5", help="strong model used to grade each closed question")
     ap.add_argument("--turn-model", default="claude-haiku-5-5", help="fast model that decides and words each interviewer turn")
-    ap.add_argument("--turn-timeout", type=float, default=30.0, help="seconds to wait for an interviewer turn before moving on")
+    ap.add_argument("--turn-timeout", type=float, default=6.0, help="seconds to wait for an interviewer turn before moving on")
     ap.add_argument("--minutes", type=float, default=30.0, help="session time budget")
     ap.add_argument("--technical", type=int, help="legacy two-category interview")
     ap.add_argument("--behavioral", type=int, help="legacy two-category interview")

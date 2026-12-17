@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
 from pathlib import Path
 from threading import Lock
 
@@ -10,6 +11,8 @@ from mockinterview.storage import atomic_write, read_checkpoint, save_completion
 from . import voice_plan
 from .engine import Finished, InterviewEngine, ReportPending, Say
 from .voice import DEFAULT_INTERVIEWER
+
+_PLANNERS = ThreadPoolExecutor(max_workers=2, thread_name_prefix="planning")
 
 
 class SequenceError(ValueError):
@@ -30,12 +33,15 @@ def replay(events: list[dict]) -> list[dict]:
 class Checkpoint:
     """One owner per session. Keep only committed state between requests."""
 
-    def __init__(self, folder: Path, session_id: str, grader: LLM, turns: LLM | None = None):
+    def __init__(self, folder: Path, session_id: str, grader: LLM, turns: LLM | None = None, *, background=False):
         self.folder = folder
         self.path = session_path(folder / "active", session_id)
         self.grader = grader
         self.turns = turns
         self.lock = Lock()
+        self.background = background
+        self.connected = False
+        self.tailoring = None
         self._live_engine = None
         self._planning = None
         self._plan_started = False
@@ -50,12 +56,31 @@ class Checkpoint:
         engine = self._live_engine[1]
         if not self._plan_started and not any(q.get("prepared_probe") for q in state["questions"]):
             planner = MeteredLLM(self.turns or self.grader, purpose="voice_plan")
-            pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="voice-plan")
-            self._planning = (pool.submit(voice_plan.prepare, planner, state["questions"]), planner)
+            self._planning = (_PLANNERS.submit(voice_plan.prepare, planner, state["questions"]), planner)
             self._plan_started = True
-            pool.shutdown(wait=False)
+        self.connected = True
         return {"plan": [{"phase": q.get("phase", q["topic"])}
                          for q in state["questions"]], **voice_plan.context(engine.state)}
+
+    def tailor(self, questions, profile, text):
+        """Optional enrichment can finish while the candidate and interviewer exchange greetings."""
+        from mockinterview.resume.questions import personalize_plan
+        planner = MeteredLLM(self.grader, purpose="resume")
+        self.tailoring = (_PLANNERS.submit(personalize_plan, planner, deepcopy(questions), profile, text), planner)
+
+    def _collect_tailoring(self, engine):
+        if not self.tailoring or not self.tailoring[0].done():
+            return
+        task, planner = self.tailoring
+        self.tailoring = None
+        engine.state.llm_calls.extend(planner.log)
+        if task.exception() is not None:
+            return
+        replacements = {q["seed_id"]: q for q in task.result()[0] if q.get("seed_id")}
+        # Extra cases can shift later indices while the planning call runs.
+        for idx, planned in enumerate(engine.state.questions):
+            if idx > engine.state.index and planned["id"] in replacements and not planned.get("extension"):
+                engine.state.questions[idx] = replacements[planned["id"]]
 
     def interviewer(self) -> str:
         """Which voice to ask the provider for. Read from the saved interview, so it always matches the spoken name."""
@@ -76,13 +101,14 @@ class Checkpoint:
             if question["id"] in probes:
                 question["prepared_probe"] = probes[question["id"]]
 
-    def start(self, questions: list[dict], minutes: float, **options) -> dict:
+    def start(self, questions: list[dict], minutes: float, *, history_scope="", **options) -> dict:
         with self.lock:
             if (self.folder / self.path.name).exists():
                 raise SequenceError("Session already complete")
             engine = InterviewEngine.new(self.grader, questions, turn_llm=self.turns, time_budget_s=minutes * 60,
                                          grade_in_background=False, **options)
             engine.state.session_id = self.path.stem
+            engine.state.history_scope = history_scope
             return self._commit(engine, 0, list(engine.start()))
 
     def _commit(self, engine, seq, actions, *, live=False):
@@ -106,6 +132,8 @@ class Checkpoint:
             if live:
                 response["context"] = voice_plan.context(engine.state)
             atomic_write(self.path, {"state": state, "response": response}, create=seq == 0)
+            if engine.commit_before_grade:
+                engine.submit_pending()
         return response
 
     def finalize(self):
@@ -145,11 +173,13 @@ class Checkpoint:
             # Keep pending grading futures across live turns. Drop the cache before
             # stepping so a failed commit can only retry from the disk checkpoint.
             cached, self._live_engine = self._live_engine, None
-            if live and cached and cached[0] == last["seq"]:
+            if cached and cached[0] == last["seq"]:
                 engine = cached[1]
             else:
                 state = read_checkpoint(self.path)["state"]
-                engine = InterviewEngine.restore(self.grader, state, turn_llm=self.turns, grade_in_background=live)
+                engine = InterviewEngine.restore(self.grader, state, turn_llm=self.turns, grade_in_background=live or self.background)
+            engine.commit_before_grade = self.background
+            self._collect_tailoring(engine)
             if live:
                 self._collect_plan(engine)
             move = voice_move if isinstance(voice_move, str) and voice_move in voice_plan.MOVES else "advance"
@@ -164,6 +194,6 @@ class Checkpoint:
             if actions is None:
                 actions = list(engine.step(text.strip(), voice_move=choice))
             response = self._commit(engine, seq, actions, live=live)
-            if live and (not response["finished"] or response.get("report_pending")):
+            if (live or self.background) and (not response["finished"] or response.get("report_pending")):
                 self._live_engine = (seq, engine)
             return response

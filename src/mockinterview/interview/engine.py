@@ -34,6 +34,7 @@ WARMUP_MEMORY_WORDS = 40
 CLOSING_RESERVE_S = 60  # kept free for the candidate's questions and the goodbye
 MIN_PHASE_S = 45
 GRADER_THREADS = 2
+_GRADE_WORKERS = ThreadPoolExecutor(max_workers=GRADER_THREADS, thread_name_prefix="grader")
 CONTINUATION_KINDS = {"answer", "filler", "thinking"}  # anything else, such as stop or distress, always gets its own turn
 SAY_KINDS = frozenset({"intro", "warmup", "ack", "question", "follow_up", "clarify", "meta_guard", "support", "closing", "outro"})
 
@@ -137,6 +138,7 @@ class SessionState:
     group_options: list[dict] = field(default_factory=list)
     exchange_times: list[float] = field(default_factory=list)
     last_exchange_s: float | None = None
+    history_scope: str = ""
     schema_version: int = STATE_SCHEMA_VERSION
     session_id: str = field(default_factory=lambda: uuid4().hex)
 
@@ -166,7 +168,7 @@ class InterviewEngine:
         self._grade_in_background = grade_in_background
         self._defer_report = False
         self._silent = False
-        self._pool: ThreadPoolExecutor | None = None
+        self.commit_before_grade = False
         self._futures: dict[int, Future] = {}
         self._answer_lock = Lock()
         self._continuations: list[str] | None = None
@@ -203,7 +205,7 @@ class InterviewEngine:
 
     def step(self, reply: str | None, *, voice_move: voice_plan.VoiceChoice | str | None = None) -> Iterator[Action]:
         """Process the candidate's reply. None means they have gone. Contact details are removed here, before anything is stored (I4)."""
-        self._defer_report = voice_move is not None
+        self._defer_report = self.commit_before_grade or voice_move is not None
         handlers = {"rapport": self._on_rapport, "warmup": self._on_warmup, "exploration": self._on_exploration,
                     "question": self._on_question, "closing": self._on_closing}
         if self.state.phase not in handlers:
@@ -655,7 +657,7 @@ class InterviewEngine:
             return voice_plan.decide(q, rec, voice_move, s.records)
         return decide_turn(self._turn_llm, q, rec["answers"], rec["followups"], followups_left=followups_left,
                            depth_allowed=q.get("difficulty") != "foundation" and rec["depth_followups"] < MAX_DEPTH_FOLLOWUPS, model=s.turn_model,
-                           earlier=memory.retrieve(s, q),
+                           earlier=memory.retrieve(s, q), retries=0 if self.commit_before_grade else 1,
                            resume_claim=(q.get("personalized_from") or {}).get("quote"), avoid_openers=list(s.recent_openers),
                            name=self.interviewer_name)
 
@@ -788,12 +790,9 @@ class InterviewEngine:
         if s.phase != "finished":
             raise EngineStateError("The interview is still active")
         feedback_wait_s = self.settle_grades()
-        if self._pool is not None:
-            self._pool.shutdown()
-            self._pool = None
         first = s.questions[0] if s.questions else {}
         return Finished({
-            "session_id": s.session_id, "role": first.get("role_label", voice.DEFAULT_ROLE_LABEL),
+            "session_id": s.session_id, "history_scope": s.history_scope, "role": first.get("role_label", voice.DEFAULT_ROLE_LABEL),
             "plan": [{"phase": q["phase"], "weight": q["phase_weight"], "question_id": q["id"],
                       "difficulty": q["difficulty"], "rubric_version": q["rubric_version"]} for q in s.questions if "phase" in q],
             "versions": {"rubric": first.get("rubric_version", RUBRIC_VERSION), "evaluator": EVALUATOR_VERSION, "interviewer": INTERVIEWER_VERSION,
@@ -815,12 +814,20 @@ class InterviewEngine:
         if not self.state.records[index]["answers"]:
             return
         self.state.pending_grades.append(index)
-        if self._grade_in_background:
-            if self._pool is None:
-                self._pool = ThreadPoolExecutor(max_workers=GRADER_THREADS, thread_name_prefix="grader")
-            self._futures[index] = self._pool.submit(self._grade, index)
-        else:
+        if not self._grade_in_background:
             self._store_grade(index, lambda: self._grade(index))
+        elif not self.commit_before_grade:
+            self.submit_pending()
+
+    def submit_pending(self) -> None:
+        """Submit committed revisions once. A restored checkpoint can recreate interrupted jobs."""
+        for index in self.state.pending_grades:
+            if index in self._futures:
+                continue
+            rec = self.state.records[index]
+            self._futures[index] = _GRADE_WORKERS.submit(
+                evaluate_exchange, self._grade_llm, self.state.questions[index], list(rec["answers"]),
+                list(rec["followups"]), model=self.state.model)
 
     def _store_grade(self, index: int, fetch_evaluation: Callable[[], Evaluation]) -> None:
         rec = self.state.records[index]

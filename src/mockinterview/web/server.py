@@ -9,7 +9,8 @@ import json
 import os
 import tempfile
 import time
-from collections import deque
+from collections import deque, OrderedDict
+from weakref import WeakValueDictionary
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Lock
@@ -24,7 +25,6 @@ from mockinterview.llm.base import LLM, LLMError, MeteredLLM
 from mockinterview.report.history import recent_practice
 from mockinterview.resume.loaders import MAX_BYTES, load_resume
 from mockinterview.resume.profile import ProfileError, extract_profile
-from mockinterview.resume.questions import personalize_plan
 from mockinterview.storage import delete_session, generate_report, session_folder, session_path
 from mockinterview.web import realtime
 
@@ -33,22 +33,52 @@ class LocalApp:
     def __init__(self, folder: Path, grader: LLM, turns: LLM):
         self.folder, self.grader, self.turns = folder, grader, turns
         self.lock = Lock()
-        self.requests = deque()
-        self.live_checkpoint = None
-        self.openers = deque(maxlen=3)
+        self.requests = OrderedDict()
+        self._locks = WeakValueDictionary()
+        self._sessions = OrderedDict()
 
-    def dispatch(self, route: str, data: dict):
+    @property
+    def live_checkpoint(self):
+        """Most recent connected session for local diagnostics only."""
+        with self.lock:
+            return next((c for c in reversed(self._sessions.values()) if c.connected), None)
+
+    def _release(self, sid):
+        with self.lock:
+            self._sessions.pop(sid, None)
+
+
+    def dispatch(self, route: str, data: dict, *, scope=""):
         # A single local writer owns the checkpoint, including retries after reload.
         with self.lock:
             now = time.monotonic()
-            while self.requests and self.requests[0] < now - 60:
-                self.requests.popleft()
-            if len(self.requests) >= 60:
+            requests = self.requests.setdefault(scope, deque())
+            self.requests.move_to_end(scope)
+            if len(self.requests) > 128:
+                self.requests.popitem(last=False)
+            while requests and requests[0] < now - 60:
+                requests.popleft()
+            if len(requests) >= 60:
                 raise SequenceError("Slow down")
-            self.requests.append(now)
+            requests.append(now)
             sid = data["session_id"]
             path = session_path(self.folder, sid)
-            saved = Checkpoint(self.folder, sid, self.grader, self.turns)
+            guard = self._locks.setdefault(sid, Lock())
+        # The registry lock never spans network calls, disk I/O or a wait on another session.
+        with guard:
+            with self.lock:
+                saved = self._sessions.get(sid)
+                if saved is None:
+                    saved = Checkpoint(self.folder, sid, self.grader, self.turns, background=True)
+                    if route != "/analyze":
+                        self._sessions[sid] = saved
+                        for old in list(self._sessions):
+                            if len(self._sessions) <= 64:
+                                break
+                            if old not in self._locks:
+                                self._sessions.pop(old)
+                else:
+                    self._sessions.move_to_end(sid)
             if route == "/voice":
                 if not saved.path.is_file():
                     raise SequenceError("Voice session is stale")
@@ -56,9 +86,7 @@ class LocalApp:
                 if current["finished"] or current["seq"] != data["seq"]:
                     raise SequenceError("Voice session is stale")
                 credentials = realtime.negotiate({**data, "interviewer": saved.interviewer()})
-                if not self.live_checkpoint or self.live_checkpoint.path != saved.path:
-                    self.live_checkpoint = saved
-                credentials["context"] = self.live_checkpoint.connect_voice()
+                credentials["context"] = saved.connect_voice()
                 credentials["check_ins"] = list(CHECK_INS)
                 return credentials
             if route == "/analyze":
@@ -71,53 +99,48 @@ class LocalApp:
                     raise ValueError("Consent required")
                 if path.exists() or saved.path.exists():
                     return saved.current()
-                return self._start(sid, data)
+                return self._start(saved, data, scope)
             if route == "/current":
                 return saved.current()
             if route == "/answer":
-                if "voice_move" in data and (not self.live_checkpoint or self.live_checkpoint.path != saved.path):
+                if "voice_move" in data and not saved.connected:
                     raise SequenceError("Reconnect the voice session")
-                if self.live_checkpoint and self.live_checkpoint.path == saved.path:
-                    response = self.live_checkpoint.answer(data["seq"], data["text"], live=True,
-                                                           probe=data.get("probe"), anchor=data.get("anchor"),
-                                                           read=data.get("read"), continued=data.get("continued"),
-                                                           silent=data.get("silent"),
-                                                           voice_move=(data["voice_move"] or "advance")
-                                                           if "voice_move" in data else None)
-                    if response["finished"] and not response.get("report_pending"):
-                        self.live_checkpoint = None
-                    return response
-                return saved.answer(data["seq"], data["text"])
+                response = saved.answer(data["seq"], data["text"], live=saved.connected,
+                                        probe=data.get("probe"), anchor=data.get("anchor"), read=data.get("read"),
+                                        continued=data.get("continued"), silent=data.get("silent"),
+                                        voice_move=(data["voice_move"] or "advance") if "voice_move" in data else None)
+                if response["finished"] and not response.get("report_pending"):
+                    self._release(sid)
+                return response
             if route == "/delete":
-                if self.live_checkpoint and self.live_checkpoint.path == saved.path:
-                    self.live_checkpoint = None
+                self._release(sid)
                 delete_session(self.folder, sid)
                 return {"deleted": True}
             if route == "/report":
                 if not path.exists() and saved.path.exists():
-                    if self.live_checkpoint and self.live_checkpoint.path == saved.path:
-                        self.live_checkpoint.finalize()
-                        self.live_checkpoint = None
-                    else:
-                        saved.finalize()
+                    saved.finalize()
+                self._release(sid)
                 return generate_report(path)
             raise ValueError("Unknown operation")
 
-    def _start(self, sid, data):
+    def _start(self, saved, data, scope):
         prefs = Preferences(**data["preferences"])
         grade = MeteredLLM(self.grader)
         profile = None
         if data.get("resume"):
             profile, text = self._analyze(grade, data["resume"])
-        previous, openers, background = recent_practice(self.folder)
-        questions = build_plan(prefs, profile, previous=previous, background=background,
-                               openers=tuple(dict.fromkeys((*self.openers, *openers)))[:3])
+        role = f"{prefs.level} {prefs.role}"
+        with self.lock:
+            planning_guard = self._locks.setdefault((scope, role), Lock())
+        # Reserve the initial plan before another tab picks from the same rotation.
+        with planning_guard:
+            previous, openers, background = recent_practice(self.folder, scope=scope, role=role, include_active=True)
+            questions = build_plan(prefs, profile, previous=previous, background=background, openers=openers)
+            saved.grader = grade
+            response = saved.start(questions, prefs.minutes, history_scope=scope, explore=True, calibrate=True,
+                                   job_description=prefs.job_description, interviewer=prefs.interviewer)
         if profile:
-            questions, _ = personalize_plan(grade.for_purpose("resume"), questions, profile, text)
-        response = Checkpoint(self.folder, sid, grade, self.turns).start(questions, prefs.minutes, explore=True, calibrate=True,
-                                                                              job_description=prefs.job_description,
-                                                                              interviewer=prefs.interviewer)
-        self.openers.appendleft(questions[0]["warmup_prompt"])
+            saved.tailor(questions, profile, text)
         # Shown to the candidate so they can see what the interview was tailored from. Not saved in the checkpoint.
         return {**response, "resume": self._summary(profile)} if profile else response
 
@@ -207,7 +230,7 @@ def make_server(app: LocalApp, port=8765):
                     return self.send(403, {})
                 # A public browser ID alone cannot open another browser's local interview.
                 data["session_id"] = hashlib.sha256((owner + data["session_id"]).encode()).hexdigest()[:32]
-                value = app.dispatch(self.path, data)
+                value = app.dispatch(self.path, data, scope=hashlib.sha256(owner.encode()).hexdigest())
             except realtime.VoiceError as error:
                 return self.send(503, {"error": str(error)})
             except SequenceError:
@@ -233,7 +256,7 @@ def main(argv=None):
     backend = ClaudeCliLLM if provider == "cli" else AnthropicLLM
     try:
         app = LocalApp(session_folder(), backend(os.getenv("MOCKINTERVIEW_GRADE_MODEL", "claude-sonnet-5-5")),
-                       backend(os.getenv("MOCKINTERVIEW_TURN_MODEL", "claude-haiku-5-5"), timeout_s=30))
+                       backend(os.getenv("MOCKINTERVIEW_TURN_MODEL", "claude-haiku-5-5"), timeout_s=6))
     except LLMError as error:
         raise SystemExit(f"{error}. For private testing, run python -m mockinterview.web --provider cli") from None
     with make_server(app) as server:
