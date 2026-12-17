@@ -7,7 +7,7 @@ from mockinterview.llm.base import LLMResult
 from mockinterview.resume.profile import extract_profile
 
 
-@pytest.mark.parametrize("kwargs", [{"role": "analyst"}, {"level": "senior"}, {"minutes": float("nan")},
+@pytest.mark.parametrize("kwargs", [{"role": "analyst"}, {"role": "frontend engineer", "level": "lead"}, {"minutes": float("nan")},
                                     {"phases": ()}, {"phases": ("technical", "technical")}, {"minutes": 5},
                                     {"difficulty": "unknown"}])
 def test_reject_invalid_preferences(kwargs):

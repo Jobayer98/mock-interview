@@ -83,8 +83,73 @@ _PHASE_PROBES = {
 }
 
 
+TECH_CLARIFICATIONS = (
+    "Could you walk me through your reasoning?",
+    "What assumption matters most here?",
+    "Which detail would you check first?",
+    "How would you explain that decision?",
+    "What led you to that conclusion?",
+    "Which part would you want to verify?",
+)
+
+
+# When an interview has multiple cases in one competency, each follow-up
+# should seek new evidence. Never recycle a probe from a preceding case.
+_FURTHER_PROBES = {
+    "technical": (
+        "Which assumption is most likely to break?",
+        "What result would rule out that explanation?",
+        "How would you reproduce the problem on a small scale?",
+        "Where would you expect the first sign of failure?",
+        "What alternative would you compare against?",
+        "Which boundary case would you try next?",
+    ),
+    "problem_solving": (
+        "Which observation would help narrow this down?",
+        "What other explanation would fit the same evidence?",
+        "How could you test that cheaply?",
+        "What would you do if the results were inconclusive?",
+        "Which unknown would you resolve first?",
+        "Where could the evidence be misleading?",
+    ),
+    "practical": (
+        "How would you know it was safe to proceed?",
+        "Which step would you try with a small group first?",
+        "What would you monitor afterwards?",
+        "How would you recover if the change failed?",
+        "What could you deliver with half the time?",
+        "Which part would you want someone else to check?",
+    ),
+    "communication": (
+        "How would you check that your message was understood?",
+        "What would you say if someone pushed back?",
+        "Which detail would you simplify for a new colleague?",
+        "What would the listener need to do next?",
+        "How would you convey what is still uncertain?",
+    ),
+    "behavioral": (
+        "Which part was your own decision?",
+        "What changed as a result?",
+        "What other options did you consider?",
+        "How did you know whether that helped?",
+        "What would you carry into a similar situation?",
+    ),
+    "adaptability": (
+        "How would you decide when to change direction?",
+        "What would you need to learn first?",
+        "Which part of the original plan could stay?",
+        "How would you get useful feedback quickly?",
+        "What new risk would you watch for?",
+    ),
+}
+
+
 def choices(q: dict, rec: dict, records: list[dict]) -> dict[str, str]:
     clarify, example, depth = _PHASE_PROBES.get(q.get("phase"), _PHASE_PROBES["technical"])
+    if q.get("phase") == "technical":
+        start = q.get("probe_variant", 0)
+        order = TECH_CLARIFICATIONS[start:] + TECH_CLARIFICATIONS[:start]
+        clarify = next((line for line in order if not adaptive.repeated(line, records)), order[0])
     options = {
         "clarify": clarify,
         "example": example,
@@ -92,6 +157,15 @@ def choices(q: dict, rec: dict, records: list[dict]) -> dict[str, str]:
     probe = q.get("prepared_probe") or next((h for h in q["follow_up_hints"] if h.endswith("?")), None)
     if probe:
         options["probe"] = probe
+    if q.get("extension"):
+        # Retain accepted provider wording. Supply distinct neutral fallbacks only
+        # where the preferred question has already been asked.
+        spare = iter(_FURTHER_PROBES.get(q["phase"], ()))
+        for intent in ("probe", "clarify", "example"):
+            if intent not in options or adaptive.repeated(options[intent], records):
+                alternative = next((s for s in spare if not adaptive.repeated(s, records)), None)
+                if alternative:
+                    options[intent] = alternative
     if q.get("difficulty") != "foundation" and rec["depth_followups"] < MAX_DEPTH_FOLLOWUPS:
         options["depth"] = depth
     used = {a.get("intent") for a in rec.get("adaptations", [])} | adaptive.covered(rec)

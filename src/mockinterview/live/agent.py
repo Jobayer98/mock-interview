@@ -112,7 +112,7 @@ def build_engine() -> InterviewEngine:
         text, _ = load_resume(resume)
         resume_llm = grader.for_purpose("resume")
         profile = extract_profile(resume_llm, text, model=GRADE_MODEL)
-    previous, openers, background = recent_practice(session_folder())
+    previous, openers, background = recent_practice(session_folder(), role="junior software engineer")
     questions = build_plan(Preferences(minutes=SESSION_BUDGET_S / 60), profile, previous=previous, openers=openers, background=background)
     if profile:
         questions, _ = personalize_plan(resume_llm, questions, profile, text, model=GRADE_MODEL)

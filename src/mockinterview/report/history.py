@@ -4,21 +4,25 @@ from __future__ import annotations
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from mockinterview.storage import read_session
+from mockinterview.storage import read_checkpoint, read_session
 
 
 RECENT_OPENERS = 3
 
 
-def recent_practice(folder: Path) -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
+def recent_practice(folder: Path, *, scope: str = "", role: str | None = None,
+                    include_active: bool = False) -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
     """Question IDs, openers and background questions that earlier sessions asked, newest first.
 
     Used only to avoid repeats. Never reuse or mention another session's answers: every interview starts fresh.
     """
+    from mockinterview.interview.voice_plan import TECH_CLARIFICATIONS
     recent = []
     for path in folder.glob("*.json"):
         try:
             session = read_session(path)["session"]
+            if session.get("history_scope", "") != scope or (role and session.get("role") != role):
+                continue
             if session.get("ended_reason") != "crisis":
                 ids = [q["question_id"].removesuffix("+p") for q in session["questions"]]
                 opener = (session.get("warmup") or {}).get("question", "")
@@ -26,9 +30,24 @@ def recent_practice(folder: Path) -> tuple[tuple[str, ...], tuple[str, ...], tup
                     opener = next((e["text"] for e in session.get("events", []) if e.get("kind") == "warmup"), "")
                 talk = session.get("exploration") or {}
                 background = [text for text in (talk.get("prompt"), talk.get("goals_prompt")) if text]
+                background.extend(line for q in reversed(session["questions"])
+                                  for line in reversed(q.get("followups", [])) if line in TECH_CLARIFICATIONS)
                 recent.append((session["started_at"], ids, opener, background))
         except (KeyError, ValueError, TypeError, OSError, AttributeError):
             continue
+    if include_active:
+        for path in (folder / "active").glob("*.json"):
+            try:
+                state = read_checkpoint(path)["state"]
+                if state.get("history_scope", "") != scope or state.get("ended_reason") == "crisis":
+                    continue
+                plan = state["questions"]
+                if not plan or (role and plan[0].get("role_label") != role):
+                    continue
+                ids = [q["id"].removesuffix("+p") for q in plan]
+                recent.append((state["started_at"], ids, plan[0].get("warmup_prompt", ""), []))
+            except (KeyError, ValueError, TypeError, OSError, AttributeError):
+                continue
     recent.sort(key=lambda row: row[0], reverse=True)
     return (tuple(qid for _, seen, _, _ in recent for qid in seen), tuple(opener for _, _, opener, _ in recent[:RECENT_OPENERS]),
             tuple(text for *_, asked in recent for text in asked))

@@ -1,11 +1,14 @@
 """Candidate preferences and deterministic selection from versioned role configurations."""
 from __future__ import annotations
 
+from copy import deepcopy
+from functools import lru_cache
 import math
 import re
 from dataclasses import dataclass
 
 from mockinterview.resume.profile import probe_targets
+from .catalog import PROFILES, cases
 from .voice import DEFAULT_INTERVIEWER, GENERIC_EXPLORATIONS, GOALS, INTERVIEWERS, WARMUPS, breaks_character
 
 # Interview order: core competencies, then a practical scenario, then how they work.
@@ -25,23 +28,27 @@ class Preferences:
     interviewer: str = DEFAULT_INTERVIEWER
 
     def __post_init__(self):
-        if (self.role.lower().strip(), self.level.lower().strip()) != ("software engineer", "junior"):
-            raise ValueError("Only junior software engineer interviews are supported.")
+        object.__setattr__(self, "role", self.role.lower().strip())
+        object.__setattr__(self, "level", self.level.lower().strip())
+        if (self.role, self.level) not in PROFILES:
+            raise ValueError("Unsupported role and experience level.")
         if not self.phases or len(set(self.phases)) != len(self.phases) or set(self.phases) - set(PHASES):
             raise ValueError("Choose distinct supported phases.")
         if self.interviewer not in INTERVIEWERS:
             raise ValueError("Choose a female or male interviewer.")
         if self.difficulty not in DIFFICULTIES:
             raise ValueError("Choose foundation, standard or stretch difficulty.")
-        if not math.isfinite(self.minutes) or not 2 + 3 * len(self.phases) <= self.minutes <= 120:
-            raise ValueError("Allow two minutes for opening and closing plus three per phase, up to 120 minutes.")
+        if not math.isfinite(self.minutes) or not max(5, 2 + len(self.phases)) <= self.minutes <= 120:
+            raise ValueError("Allow two minutes plus one per phase, with a total of 5 to 120 minutes.")
         if len(self.job_description) > 20000 or len(self.goals) > 1000:
             raise ValueError("Shorten the job description or practice goals.")
 
 
 def _topics(text: str, bank: list[dict]) -> set[str]:
-    words = set(re.findall(r"[\w+#-]+", text.casefold()))
-    return {q["topic"] for q in bank if words.intersection(q.get("topic_keywords", []))}
+    # Match phrases as units. "Data analyst" alone is not evidence for data structures.
+    return {q["topic"] for q in bank if any(
+        re.search(rf"(?<!\w){re.escape(term)}(?!\w)", text.casefold())
+        for term in q.get("topic_keywords", []) if term not in {"data", "structures", "systems", "testing", "design"})}
 
 
 def candidate_context(prefs: Preferences, profile: dict | None, bank: list[dict]) -> dict:
@@ -52,7 +59,7 @@ def candidate_context(prefs: Preferences, profile: dict | None, bank: list[dict]
     demonstrated = _topics(" ".join(skills + [c["text"] for c in claims]), bank)
     requested = _topics(prefs.job_description, bank)
     return {
-        "role": "junior software engineer", "minutes": prefs.minutes, "difficulty": prefs.difficulty,
+        "role": f"{prefs.level} {prefs.role}", "minutes": prefs.minutes, "difficulty": prefs.difficulty,
         "phases": list(prefs.phases), "job_topics": sorted(requested),
         "goal_topics": sorted(_topics(prefs.goals, bank)), "resume_topics": sorted(demonstrated),
         "topics_to_verify": sorted(requested - demonstrated) if trusted else [],
@@ -60,14 +67,19 @@ def candidate_context(prefs: Preferences, profile: dict | None, bank: list[dict]
     }
 
 
-# Each selected phase gets one scored question plus bounded probes.
+# Phase weights are shared between the primary question and any additional cases.
 WEIGHTS = {"technical": 25, "problem_solving": 20, "communication": 10, "practical": 20, "behavioral": 15, "adaptability": 10}
-PLAN_VERSION = "phases/4"
+PLAN_VERSION = "phases/6"
 _TOPIC_PHASE = {"problem_solving": "problem_solving", "testing": "practical", "teamwork": "behavioral",
                 "accountability": "behavioral", "learning": "adaptability"}
 
 
 def phase_bank() -> list[dict]:
+    return deepcopy(_validated_bank())
+
+
+@lru_cache(maxsize=1)
+def _validated_bank() -> list[dict]:
     from mockinterview.bank.loader import QUESTIONS_FILE, load_questions, validate_questions
 
     bank = load_questions() + load_questions(QUESTIONS_FILE.with_name("phases.yaml"))
@@ -142,36 +154,52 @@ def build_plan(prefs: Preferences, profile: dict | None = None, *, seed: int | N
     """`previous`, `openers` and `background` are what earlier sessions asked, newest first. They are only used to avoid repeats."""
     import random
 
-    bank = phase_bank()
+    profile_key = prefs.role, prefs.level
+    if profile_key == ("software engineer", "junior"):
+        bank = phase_bank()
+        # Keep the benchmark bank stable and add distinct scenarios to the runtime pool.
+        extra_phases = prefs.phases if prefs.minutes >= 40 else ("technical", "practical")
+        bank.extend(cases(*profile_key, extra_phases, DIFFICULTIES))
+    else:
+        bank = list(cases(*profile_key, prefs.phases, DIFFICULTIES))
     context = candidate_context(prefs, profile, bank)
     rng = random.Random(seed)
     rng.shuffle(bank)
-    weights = sum(WEIGHTS[p] for p in prefs.phases)
+    phase_weights = dict(zip(PHASES, PROFILES[profile_key].weights))
+    weights = sum(phase_weights[p] for p in prefs.phases)
+    recent = {qid: index for index, qid in reversed(list(enumerate(previous)))}
+    from .voice_plan import TECH_CLARIFICATIONS
     selected = []
     for phase in sorted(prefs.phases, key=PHASES.index):
         pool = [q for q in bank if q["phase"] == phase and not (not selected and q.get("avoid_as_opener"))]
         if not pool:
             raise ValueError("Missing questions for the selected phase")
 
-        def priority(q):
-            topic = q["topic"]
-            fit = sum(topic in context[key] for key in ("job_topics", "goal_topics", "resume_topics"))
-            age = previous.index(q["id"]) if q["id"] in previous else len(previous)
-            return (age, q["difficulty"] == prefs.difficulty, fit)
-
-        item = max(pool, key=priority)
-        settings = dict(phase_weight=WEIGHTS[phase] / weights, competency=phase,
+        settings = dict(phase_weight=phase_weights[phase] / weights, competency=phase,
                         phase_budget_s=(prefs.minutes - 2) * 60 / len(prefs.phases),
                         plan_version=PLAN_VERSION, requested_difficulty=prefs.difficulty)
-        # Equally suitable items stay available for what we learn from the conversation (same level, same fit).
-        alternatives = [dict(q, **settings) for q in pool if q != item and priority(q) == priority(item)
-                        and q["difficulty"] == item["difficulty"]]
-        # The rest of the phase ladder lets the engine pick the level the candidate is working at. Questions asked in
-        # earlier sessions are left out. Once the whole phase has been asked, only the latest one stays out, so two
-        # sessions in a row never share a question. goal_fit keeps their goals and resume first.
-        latest = min((q["id"] for q in pool if q["id"] in previous), key=previous.index, default=None)
-        ladder = [dict(q, **settings, goal_fit=priority(q)[2]) for q in pool if q != item
-                  and (q["id"] not in previous or (item["id"] in previous and q["id"] != latest))]
-        selected.append(dict(item, **settings, alternatives=alternatives, ladder=ladder, goal_fit=priority(item)[2]))
+        # History contains only vetted public questions and never candidate answers.
+        clarifications = rng.sample(TECH_CLARIFICATIONS, len(TECH_CLARIFICATIONS))
+        first_probe = _least_recent(clarifications, background)
+        entries = []
+        for q in pool:
+            fit = sum(q["topic"] in context[key] for key in ("job_topics", "goal_topics", "resume_topics"))
+            entries.append(dict(q, **settings, goal_fit=fit, freshness=recent.get(q["id"], len(previous)),
+                                probe_variant=TECH_CLARIFICATIONS.index(first_probe)))
+        # Keep one full ladder for difficulty changes. Rotate within a level before reusing any case.
+        rank = lambda q: (q["difficulty"] == prefs.difficulty, q["freshness"], q["goal_fit"])
+        # Sample tied topics before cases. Adding SQL scenarios should not turn
+        # unrelated interviews into SQL interviews simply by weight of numbers.
+        by_topic = {}
+        for entry in entries:
+            by_topic.setdefault(entry["topic"], []).append(entry)
+        topics = list(by_topic)
+        rng.shuffle(topics)
+        entries = [q for topic in topics for q in by_topic[topic]]
+        item = max(entries, key=rank)
+        latest = min((q for q in entries if q["id"] in recent), key=lambda q: q["freshness"], default=None)
+        others = [q for q in entries if q is not item and q is not latest]
+        selected.append(dict(item, alternatives=[q for q in others if rank(q) == rank(item)],
+                             ladder=others))
     plan_opening(selected[0], profile, rng, openers, background)
     return selected

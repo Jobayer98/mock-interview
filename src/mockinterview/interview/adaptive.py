@@ -45,6 +45,10 @@ def select_question(state) -> dict:
     fit = lambda item: (abs(calibration.rank(item.get("difficulty")) - goal), calibration.rank(item.get("difficulty")) > goal)
     best = min(fit(item) for item in pool)
     pool = [item for item in pool if fit(item) == best]
+    freshest = max(item.get("freshness", 0) for item in pool)
+    pool = [item for item in pool if item.get("freshness", 0) == freshest]
+    topics = {r["topic"] for r in state.records}
+    pool = [item for item in pool if item["topic"] not in topics] or pool
     top = max(item.get("goal_fit", 0) for item in pool)
     pool = [item for item in pool if item.get("goal_fit", 0) == top]
     if len(pool) == 1:
@@ -52,7 +56,9 @@ def select_question(state) -> dict:
         return chosen if chosen is primary else {**chosen, "rubric": {int(k): v for k, v in chosen["rubric"].items()}}
     answers = [e["text"] for e in reversed(state.events)
                if e["type"] == "candidate" and e.get("reply_kind") in ("answer", "continuation")][:6]
-    topics = {r["topic"] for r in state.records}
+    intro = (state.warmup_record or {}).get("answer")
+    if intro and intro not in answers:
+        answers.append(intro)
 
     def relevance(item):
         terms = set(item["topic_keywords"]) | {item["topic"].replace("_", " ")}
@@ -62,8 +68,8 @@ def select_question(state) -> dict:
         for i, answer in enumerate(answers):
             text = answer.casefold()[:2000]
             matches = sum(bool(re.search(p, text)) for p in patterns)
-            matches += 3 * sum(bool(re.search(p, text)) for p in aliases)
-            score += (6 - i) * matches
+            matches = max(matches, 3 * sum(bool(re.search(p, text)) for p in aliases))
+            score += max(1, 6 - i) * matches
         return item["topic"] not in topics, score
 
     chosen = max(pool, key=relevance)

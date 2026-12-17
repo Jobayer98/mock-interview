@@ -39,7 +39,9 @@ def test_rotate_openers_and_revisit_oldest_when_bank_exhausted():
     for _ in range(4):
         item = build_plan(prefs, seed=1, previous=ids, openers=openers)[0]
         assert item["warmup_prompt"] not in openers
-        assert item["id"] == ids[-1]
+        eligible = [q["id"] for q in phase_bank() if q["phase"] == "communication"
+                    and q["difficulty"] == prefs.difficulty and not q.get("avoid_as_opener")]
+        assert item["id"] == eligible[-1]
         openers += (item["warmup_prompt"],)
 
 

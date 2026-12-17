@@ -40,7 +40,7 @@ class ConsoleIO:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Junior software engineer mock interview (text)")
+    ap = argparse.ArgumentParser(description="Adaptive interview (text)")
     ap.add_argument("--provider", choices=("cli", "api"), default="cli")
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--model", default="claude-sonnet-5-5", help="strong model used to grade each closed question")
@@ -120,7 +120,7 @@ def main(argv: list[str] | None = None) -> int:
     except LLMError as error:
         ap.error(str(error))
     legacy = args.technical is not None or args.behavioral is not None
-    if legacy and (args.phases or args.job_description or args.goals or args.difficulty != "standard"):
+    if legacy and (args.role != "software engineer" or args.level != "junior" or args.phases or args.job_description or args.goals or args.difficulty != "standard"):
         ap.error("Choose either category counts or phase preferences.")
     try:
         prefs = Preferences(args.role, args.level, args.minutes, args.difficulty,
@@ -152,7 +152,7 @@ def main(argv: list[str] | None = None) -> int:
         plan_opening(questions[0], profile, random.Random(args.seed))
     else:
         from mockinterview.report.history import recent_practice
-        previous, openers, background = recent_practice(session_folder())
+        previous, openers, background = recent_practice(session_folder(), role=f"{prefs.level} {prefs.role}")
         questions = build_plan(prefs, profile, seed=args.seed, previous=previous, openers=openers, background=background)
         print("Draft practice plan (intro and closing ungraded):", ", ".join(q["phase"] for q in questions))
     if profile is not None:
